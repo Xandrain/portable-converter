@@ -57,6 +57,7 @@ TOOLS: dict[str, ToolSpec] = {
     ),
     "pdfinfo": ToolSpec("poppler", ("Library/bin/pdfinfo.exe", "**/pdfinfo.exe"), ("pdfinfo",)),
     "gs": ToolSpec("ghostscript", ("bin/gswin64c.exe", "**/gswin64c.exe"), ("gswin64c", "gs")),
+    "pdf2docx": ToolSpec("pdf2docx", ("pdf2docx_cli.exe", "pdf2docx_cli"), ("pdf2docx_cli",)),
 }
 
 PACKAGE_LABELS = {
@@ -67,6 +68,7 @@ PACKAGE_LABELS = {
     "resvg": "resvg",
     "poppler": "Poppler",
     "ghostscript": "Ghostscript",
+    "pdf2docx": "pdf2docx (PyMuPDF)",
 }
 
 

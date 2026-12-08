@@ -14,6 +14,7 @@ from universal_converter.adapters.ffmpeg import FFmpegAdapter
 from universal_converter.adapters.ghostscript import GhostscriptAdapter
 from universal_converter.adapters.magick import MagickAdapter
 from universal_converter.adapters.pandoc import MarkdownPdfAdapter, PandocAdapter
+from universal_converter.adapters.pdf2docx import Pdf2DocxAdapter
 from universal_converter.adapters.poppler import PopplerAdapter
 from universal_converter.adapters.soffice import SofficeAdapter
 from universal_converter.adapters.svg import SvgAdapter, SvgChainAdapter
@@ -30,6 +31,7 @@ ADAPTER_CLASSES: dict[str, type[Adapter]] = {
         SvgAdapter,
         SvgChainAdapter,
         GhostscriptAdapter,
+        Pdf2DocxAdapter,
     )
 }
 
@@ -42,6 +44,7 @@ __all__ = [
     "MagickAdapter",
     "MarkdownPdfAdapter",
     "PandocAdapter",
+    "Pdf2DocxAdapter",
     "PopplerAdapter",
     "SofficeAdapter",
     "Step",

@@ -79,7 +79,7 @@ def test_phase2_routes():
     assert m.route("md", "docx") == "pandoc"
     assert m.route("docx", "md") == "pandoc"
     assert m.route("docx", "pdf") == "soffice"
-    assert m.outputs_for("pdf") == ["pdf", "txt", "jpg", "png", "tiff"]
+    assert m.outputs_for("pdf") == ["pdf", "docx", "txt", "jpg", "png", "tiff"]
     assert m.route("pdf", "pdf") == "ghostscript"
     assert m.route("pdf", "png") == "poppler"
     assert m.route("svg", "png") == "resvg"

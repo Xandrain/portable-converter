@@ -21,12 +21,14 @@ The GUI (PySide6) drives bundled command-line engines as subprocesses:
 | [resvg](https://github.com/linebender/resvg) | SVG rendering | Apache-2.0 OR MIT |
 | [Poppler](https://poppler.freedesktop.org/) | PDF to image / text | GPL-2.0-or-later |
 | [Ghostscript](https://www.ghostscript.com/) (optional) | Compress PDF | AGPL-3.0-or-later |
+| [pdf2docx](https://github.com/ArtifexSoftware/pdf2docx) + [PyMuPDF](https://pymupdf.readthedocs.io/) (optional) | PDF to Word, best effort | AGPL-3.0-or-later (PyMuPDF) |
 
 Versions, download URLs and SHA-256 hashes are pinned in [`engines.json`](engines.json);
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) is generated from it
 (`python tools/notices.py`).
 
-> Status: **phase 2**: images, video/audio, Office documents, Markdown, PDF input and SVG.
+> Status: **phase 3**: images, video/audio, Office documents, Markdown, PDF input and SVG,
+> plus PDF to Word, trimming and GPU video encoding.
 
 ## What it converts
 
@@ -43,6 +45,7 @@ Versions, download URLs and SHA-256 hashes are pinned in [`engines.json`](engine
 | DOCX, ODT, RTF, HTML | Markdown | Pandoc |
 | PDF | PNG, JPG, TIFF (one image per page), TXT | Poppler |
 | PDF | PDF (**Compress PDF**) | Ghostscript (optional engine) |
+| PDF | DOCX (**best effort**) | pdf2docx_cli (optional engine) |
 | SVG | PNG | resvg |
 | SVG | JPG, WEBP, TIFF, BMP, GIF, ICO, PDF | resvg, then ImageMagick |
 
@@ -51,6 +54,23 @@ A PDF with several pages turned into images gives a folder named after the file
 DPI). Compress PDF uses Quality: High = print (`/printer`), Medium = screen (`/ebook`),
 Small file = smallest (`/screen`); a file that cannot be made smaller is copied as is.
 Removing `engines/ghostscript/` removes the AGPL engine and hides Compress PDF.
+
+**PDF to Word** is best effort (the app says so): text, simple tables and pictures are
+kept, complex layouts are approximated and scanned pages stay pictures (no OCR). It runs
+`engines/pdf2docx/pdf2docx_cli.exe`, a separate program compiled with Nuitka by
+`tools/build_pdf2docx.py` from `tools/pdf2docx/` (pdf2docx 0.5.13 + PyMuPDF 1.28.2, every
+wheel pinned by SHA-256 in `requirements.txt`), so the AGPL code never runs inside the app.
+`fetch_engines.py` builds it (`"archive": "build"` in `engines.json`). Removing
+`engines/pdf2docx/` hides the route. To bump it: edit `requirements.in`, run
+`pip-compile --generate-hashes --strip-extras`, then `fetch_engines.py --pin pdf2docx`.
+
+**Trim** (Start / End, e.g. `0:30` to `1:45`) cuts every video, animated GIF and audio
+output of the batch; trimmed files are always re-encoded. It is not saved between sessions.
+
+**Use GPU encoding when available** (on by default) encodes H.264 (MP4, MOV, MKV) with
+NVIDIA NVENC, Intel Quick Sync or AMD AMF: the first one whose test encode works is used
+for the session. Without a usable GPU, or if a file fails on the GPU, x264 on the CPU is
+used. WebM (VP9), AVI and GIF always use the CPU.
 
 With several files selected, only the formats valid for all of them are offered.
 Settings: **Quality** (High / Medium / Small file: CRF, bitrates, JPEG/WebP quality;

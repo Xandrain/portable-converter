@@ -30,7 +30,7 @@ BATCH_TIMEOUT_S = 15 * 60
 REQUIRED_TOOLS = (
     "ffmpeg", "ffprobe", "magick", "soffice", "pandoc", "resvg", "pdfinfo", "pdftoppm", "pdftotext",
 )  # fmt: skip
-OPTIONAL_TOOLS = ("gs",)
+OPTIONAL_TOOLS = ("gs", "pdf2docx")
 
 # (input file name, output format) pairs, grouped in batches; later batches can use the
 # outputs of earlier ones.
@@ -67,11 +67,20 @@ BATCHES: list[list[tuple[str, str]]] = [
         ("readme été.pdf", "txt"),
         ("long.pdf", "jpg"),
         ("long.pdf", "pdf"),
+        ("long.pdf", "docx"),
     ],
 ]
 
+# Trimmed conversions (Trim 0:00.5 to 0:01.5 of 2 s samples): outputs must last ~1 s.
+TRIM_BATCH: list[tuple[str, str]] = [
+    ("clip vidéo.mp4", "mp4"),
+    ("clip vidéo.mp4", "agif"),
+    ("tone.wav", "mp3"),
+]
+TRIM_START, TRIM_END = 0.5, 1.5
+
 # Routes that use an optional engine: skipped (not failed) when it is not installed.
-OPTIONAL_ROUTES = {("pdf", "pdf")}
+OPTIONAL_ROUTES = {("pdf", "pdf"), ("pdf", "docx")}
 
 SVG_SAMPLE = """<svg xmlns="http://www.w3.org/2000/svg"
      width="120" height="80" viewBox="0 0 120 80">
@@ -208,11 +217,12 @@ def run_batch(
     pairs: list[tuple[str, str]],
     report: Reporter,
     pump: Callable[[], None],
+    settings: ConversionSettings | None = None,
 ) -> None:
     from PySide6.QtCore import QEventLoop, QTimer
 
     queue = JobQueue(core.registry)
-    settings = ConversionSettings(quality=Quality.SMALL)
+    settings = settings or ConversionSettings(quality=Quality.SMALL)
     expected: list[tuple[str, str, int]] = []
     next_id = 1
     for name, out in pairs:
@@ -260,10 +270,28 @@ def run_batch(
                 report.check(len(files) > 1, label, f"{output.name}/: {len(files)} files")
                 continue
             size = output.stat().st_size if output.exists() else 0
+            if settings.trimmed and size > 0:
+                length = media_duration(core, output)
+                want = (settings.trim_end or 0) - (settings.trim_start or 0)
+                ok = length is not None and abs(length - want) < 0.35
+                report.check(ok, label + " (trimmed)", f"{output.name}, {length} s")
+                continue
             report.check(size > 0, label, f"{output.name}, {size} bytes")
         else:
             report.check(False, label, f"{job.state.value}: {job.message}")
     report.line(f"  batch time: {elapsed:.1f} s")
+
+
+def media_duration(core: ConverterCore, path: Path) -> float | None:
+    ffprobe = core.registry.command("ffprobe")
+    if not ffprobe:
+        return None
+    r = _run([*ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+              str(path)])  # fmt: skip
+    try:
+        return round(float(r.stdout.decode().strip()), 2)
+    except ValueError:
+        return None
 
 
 def ui_smoke(core: ConverterCore, folder: Path, report: Reporter) -> None:
@@ -317,6 +345,13 @@ def run_self_test(core: ConverterCore, *, keep: bool = False) -> int:
         for i, batch in enumerate(BATCHES, 1):
             report.line(f"Batch {i}")
             run_batch(core, folder, batch, report, pump)
+        report.line("Trimmed batch")
+        trim = ConversionSettings(quality=Quality.SMALL, trim_start=TRIM_START, trim_end=TRIM_END)
+        run_batch(core, folder, TRIM_BATCH, report, pump, trim)
+        from universal_converter.adapters.ffmpeg import _HW_CACHE
+
+        for exe, encoder in _HW_CACHE.items():
+            report.line(f"[INFO] GPU encoder for {exe}: {encoder or 'none (CPU x264)'}")
         ui_smoke(core, folder, report)
     finally:
         if not keep and report.failures == 0:

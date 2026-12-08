@@ -65,6 +65,43 @@ MAX_EDGE = {
 }
 
 
+def parse_time(text: str) -> float | None:
+    """Parse a trim time: ``""`` -> None, ``90``, ``1:30``, ``1:02:03.5`` -> seconds.
+
+    Raises ValueError for anything else (negative, letters, minutes >= 60...).
+    """
+    text = text.strip().replace(",", ".")
+    if not text:
+        return None
+    parts = text.split(":")
+    if len(parts) > 3 or any(not p for p in parts):
+        raise ValueError(text)
+    try:
+        values = [float(p) for p in parts]
+    except ValueError:
+        raise ValueError(text) from None
+    if any(v < 0 for v in values) or any(v >= 60 for v in values[1:]):
+        raise ValueError(text)
+    if any(not p.replace(".", "", 1).isdigit() for p in parts) or "." in "".join(parts[:-1]):
+        raise ValueError(text)  # only digits; decimals only on the seconds
+    seconds = 0.0
+    for v in values:
+        seconds = seconds * 60 + v
+    return seconds
+
+
+def format_time(seconds: float | None) -> str:
+    """Inverse of :func:`parse_time` (``75.5`` -> ``1:15.5``)."""
+    if seconds is None:
+        return ""
+    whole = int(seconds)
+    frac = round(seconds - whole, 3)
+    h, rem = divmod(whole, 3600)
+    m, s = divmod(rem, 60)
+    sec = f"{s:02d}" + (f"{frac:.3f}".rstrip("0").lstrip("0") if frac else "")
+    return f"{h}:{m:02d}:{sec}" if h else f"{m}:{sec}"
+
+
 @dataclass(frozen=True)
 class ConversionSettings:
     quality: Quality = Quality.MEDIUM
@@ -72,18 +109,30 @@ class ConversionSettings:
     compression: Compression = Compression.BALANCED
     pdf_dpi: int = DEFAULT_PDF_DPI
     """Resolution used to turn PDF pages into images."""
+    trim_start: float | None = None
+    """Video/audio: start the output at this time (seconds); None = from the beginning."""
+    trim_end: float | None = None
+    """Video/audio: stop the output at this time of the source; None = to the end."""
+    gpu: bool = True
+    """Encode H.264 with the graphics card (NVENC, Quick Sync, AMF) when one works."""
+
+    @property
+    def trimmed(self) -> bool:
+        return bool(self.trim_start) or self.trim_end is not None
 
     @property
     def max_edge(self) -> int | None:
         """Longest edge in pixels, or None to keep the original size."""
         return MAX_EDGE.get(self.resolution)
 
-    def to_dict(self) -> dict[str, str]:
+    def to_dict(self) -> dict[str, str | int | bool]:
         return {
             "quality": self.quality.value,
             "resolution": self.resolution.value,
             "compression": self.compression.value,
             "pdf_dpi": self.pdf_dpi,
+            "gpu": self.gpu,
+            # Trim times are per batch: never saved, so they cannot surprise later.
         }
 
     @classmethod
@@ -99,6 +148,7 @@ class ConversionSettings:
             resolution=pick(Resolution, "resolution", Resolution.ORIGINAL),
             compression=pick(Compression, "compression", Compression.BALANCED),
             pdf_dpi=dpi if (dpi := data.get("pdf_dpi")) in PDF_DPI_CHOICES else DEFAULT_PDF_DPI,
+            gpu=data.get("gpu", True) is not False,
         )
 
 
@@ -113,6 +163,19 @@ X264_PRESET = {
     Compression.BALANCED: "medium",
     Compression.MAXIMUM: "slow",
 }
+# Hardware H.264 encoders: constant-quality values close to the x264 CRF above, and
+# the speed preset for each Compression choice.
+NVENC_CQ = {Quality.HIGH: 19, Quality.MEDIUM: 24, Quality.SMALL: 29}
+NVENC_PRESET = {Compression.FAST: "p2", Compression.BALANCED: "p5", Compression.MAXIMUM: "p7"}
+QSV_QUALITY = {Quality.HIGH: 20, Quality.MEDIUM: 25, Quality.SMALL: 30}
+QSV_PRESET = {
+    Compression.FAST: "veryfast",
+    Compression.BALANCED: "medium",
+    Compression.MAXIMUM: "veryslow",
+}
+AMF_QP = {Quality.HIGH: 20, Quality.MEDIUM: 24, Quality.SMALL: 29}
+AMF_QUALITY = {Compression.FAST: "speed", Compression.BALANCED: "balanced",
+               Compression.MAXIMUM: "quality"}  # fmt: skip
 VP9_CPU_USED = {Compression.FAST: 5, Compression.BALANCED: 3, Compression.MAXIMUM: 1}
 
 # Animated GIF: frames per second and default width (when resolution is Original).

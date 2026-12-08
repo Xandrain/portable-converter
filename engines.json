@@ -183,6 +183,24 @@
       ],
       "optional": true,
       "notes": "Optional: Compress PDF. Official AGPL Windows installer, unpacked with 7-Zip (not run). Its resources are compiled into gsdll64.dll."
+    },
+    {
+      "name": "pdf2docx",
+      "version": "0.5.13+pymupdf1.28.2",
+      "url": "https://pypi.org/project/pdf2docx/0.5.13/",
+      "sha256": "b96f9397791eaf9d6b85a8a5f48995948d52a6958968feb0c0ef64a3ac43e8fe",
+      "license": "AGPL-3.0-or-later",
+      "archive": "build",
+      "build": "tools/build_pdf2docx.py",
+      "inputs": "tools/pdf2docx/requirements.txt",
+      "homepage": "https://github.com/ArtifexSoftware/pdf2docx",
+      "source_url": "https://github.com/pymupdf/PyMuPDF/archive/refs/tags/1.28.2.tar.gz",
+      "optional": true,
+      "license_urls": [
+        "https://raw.githubusercontent.com/pymupdf/PyMuPDF/1.28.2/COPYING",
+        "https://raw.githubusercontent.com/ArtifexSoftware/pdf2docx/v0.5.13/LICENSE"
+      ],
+      "notes": "Optional: PDF to Word (best effort). pdf2docx 0.5.13 (MIT) on PyMuPDF 1.28.2 (AGPL; last 1.x, 2.x pulls in onnxruntime). Built from tools/pdf2docx/ with Nuitka into a separate pdf2docx_cli.exe so the AGPL code stays out of the app process. Wheels pinned by SHA-256 in requirements.txt. Updated with the application, not downloaded."
     }
   ]
 }

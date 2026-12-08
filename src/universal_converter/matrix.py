@@ -58,6 +58,8 @@ RULES: tuple[Rule, ...] = (
     # PDF input: pages to images and text (Poppler), Compress PDF (Ghostscript, optional).
     Rule(("pdf",), PDF_OUT, "poppler"),
     Rule(("pdf",), ("pdf",), "ghostscript"),
+    # PDF to Word, best effort (pdf2docx + PyMuPDF, optional separate program).
+    Rule(("pdf",), ("docx",), "pdf2docx"),
     # SVG (resvg, then ImageMagick for the other formats and for resizing).
     Rule(("svg",), ("png",), "resvg"),
     Rule(("svg",), SVG_CHAIN_OUT, "resvg+magick"),

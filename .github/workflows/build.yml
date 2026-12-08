@@ -27,7 +27,7 @@ jobs:
           path: |
             engines
             licenses
-          key: engines-${{ hashFiles('engines.json') }}-v1
+          key: engines-${{ hashFiles('engines.json', 'tools/pdf2docx/**', 'tools/build_pdf2docx.py') }}-v1
       - name: Fetch engines
         run: python tools/fetch_engines.py
 

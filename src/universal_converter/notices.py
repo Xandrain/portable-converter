@@ -24,6 +24,7 @@ ENGINE_ROLES = {
     "resvg": "SVG rendering",
     "poppler": "PDF pages to images, PDF to text",
     "ghostscript": "Compress PDF (optional)",
+    "pdf2docx": "PDF to Word, best effort (optional)",
 }
 
 

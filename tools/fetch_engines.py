@@ -23,6 +23,11 @@ Usage::
                                                   # engines.json (when bumping a version)
     python tools/fetch_engines.py --pin           # pin every engine that has no hash yet
 
+Engines with ``"archive": "build"`` are not downloaded: their ``build`` script (relative
+to the repository) compiles them into the staging folder and writes their licences
+itself. Their ``sha256`` pins the build's ``inputs`` file (a requirements file whose
+wheels are themselves pinned by hash), so changing it triggers a rebuild.
+
 Glob syntax for ``keep`` / ``remove`` / ``license_files``: paths are relative to the
 engine folder and use ``/``; ``*`` matches inside one path segment, ``**`` matches any
 number of segments (``share/**`` = everything under ``share``).
@@ -76,10 +81,16 @@ class Engine:
     homepage: str = ""
     optional: bool = False
     notes: str = ""
+    build: str = ""
+    """``archive: build`` only: script building the engine (repository-relative)."""
+    inputs: str = ""
+    """``archive: build`` only: file whose SHA-256 is pinned (repository-relative)."""
 
     @property
     def archive_type(self) -> str:
         if self.archive:
+            if self.archive not in (*EXTRACTORS, "build"):
+                raise FetchError(f"{self.name}: unknown archive type {self.archive!r}")
             return self.archive
         path = self.url.split("?", 1)[0].lower()
         for ext in ("zip", "7z", "msi"):
@@ -124,6 +135,8 @@ def load_manifest(path: Path) -> list[Engine]:
         eng.sha256 = eng.sha256.lower()
         if eng.sha256 and not _SHA_RE.match(eng.sha256):
             raise FetchError(f"{eng.name}: sha256 must be 64 hex characters")
+        if eng.archive_type == "build" and not (eng.build and eng.inputs):
+            raise FetchError(f"{eng.name}: 'build' engines need 'build' and 'inputs'")
         eng.archive_type  # noqa: B018 - validates the archive type early
         seen.add(eng.name)
         engines.append(eng)
@@ -457,6 +470,10 @@ def install(
         return False
     if not quiet:
         print(f"[{eng.name}] {eng.version}")
+    if eng.archive_type == "build":
+        return install_built(
+            eng, engines_root=engines_root, licenses_root=licenses_root, cache=cache, quiet=quiet
+        )
     archive = fetch_archive(eng, cache / "downloads", quiet=quiet)
 
     staging_parent = cache / "staging"
@@ -499,12 +516,69 @@ def install(
     return True
 
 
+def install_built(
+    eng: Engine, *, engines_root: Path, licenses_root: Path, cache: Path, quiet: bool = False
+) -> bool:
+    """Install an ``archive: build`` engine by running its build script."""
+    inputs = REPO_ROOT / eng.inputs
+    digest = sha256_file(inputs)
+    if eng.sha256 and digest != eng.sha256:
+        raise FetchError(
+            f"{eng.name}: {eng.inputs} SHA-256 is {digest}, engines.json pins {eng.sha256}"
+        )
+    staging_parent = cache / "staging"
+    staging_parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=staging_parent, prefix=f"{eng.name}-") as tmp:
+        content = Path(tmp) / "x"
+        script = REPO_ROOT / eng.build
+        cmd = [
+            sys.executable,
+            str(script),
+            "--dest",
+            str(content),
+            "--licenses",
+            str(licenses_root / eng.name),
+        ]
+        if not quiet:
+            print("  building:", " ".join(cmd), flush=True)
+        subprocess.run(cmd, check=True)
+        for url in eng.license_urls:
+            name = url.split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1]
+            target = licenses_root / eng.name / name
+            if target.exists():  # e.g. COPYING of two packages: keep both
+                target = target.with_name(f"{url.split('/')[4]}-{name}")
+            download(url, target, quiet=True)
+        stamp = {
+            "name": eng.name,
+            "version": eng.version,
+            "sha256": digest,
+            "url": eng.url,
+            "license": eng.license,
+        }
+        (content / STAMP_NAME).write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
+        dest = engines_root / eng.name
+        engines_root.mkdir(parents=True, exist_ok=True)
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.move(str(content), str(dest))
+    if not quiet:
+        size = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file())
+        print(f"  installed to {dest} ({size >> 20} MiB)")
+    return True
+
+
 def pin(eng: Engine, manifest: Path, cache: Path) -> str:
-    """Download ``eng.url`` and write its SHA-256 into the manifest file."""
-    dest = cache / "downloads" / eng.filename
-    print(f"[{eng.name}] downloading {eng.url} to compute its SHA-256")
-    download(eng.url, dest)
-    digest = sha256_file(dest)
+    """Download ``eng.url`` and write its SHA-256 into the manifest file.
+
+    For ``archive: build`` engines, hash the local ``inputs`` file instead.
+    """
+    if eng.archive_type == "build":
+        digest = sha256_file(REPO_ROOT / eng.inputs)
+    else:
+        dest = cache / "downloads" / eng.filename
+        print(f"[{eng.name}] downloading {eng.url} to compute its SHA-256")
+        download(eng.url, dest)
+        digest = sha256_file(dest)
     raw = json.loads(manifest.read_text(encoding="utf-8"))
     for entry in raw["engines"]:
         if entry["name"] == eng.name:

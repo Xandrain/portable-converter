@@ -1,20 +1,45 @@
-"""FFmpeg adapter: video, audio, animated GIF and audio extraction."""
+"""FFmpeg adapter: video, audio, animated GIF and audio extraction.
+
+Phase 3 options:
+
+* **Trim**: ``settings.trim_start`` / ``trim_end`` (seconds of the source) cut every
+  video, GIF and audio output of the batch. A trimmed file is always re-encoded (a
+  stream copy could only cut at keyframes).
+* **GPU encoding** (``settings.gpu``, on by default): H.264 outputs (MP4, MOV, MKV) use
+  the first hardware encoder that works on this PC, NVIDIA NVENC, Intel Quick Sync or
+  AMD AMF. Each is tried once per session with a tiny test encode (cached); if none
+  works, or the GPU encode of a file fails, x264 on the CPU is used.
+"""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Generator
 from dataclasses import dataclass, field
 
-from universal_converter.adapters.base import Adapter, ConversionError, Step, StepGenerator, Task
+from universal_converter.adapters.base import (
+    Adapter,
+    ConversionError,
+    Step,
+    StepGenerator,
+    StepResult,
+    Task,
+)
 from universal_converter.formats import Family
 from universal_converter.presets import (
     AAC_BITRATE,
+    AMF_QP,
+    AMF_QUALITY,
     FLAC_LEVEL,
     GIF_FPS,
     GIF_WIDTH,
     MP3_VBR,
     MPEG4_QSCALE,
+    NVENC_CQ,
+    NVENC_PRESET,
     OPUS_BITRATE,
+    QSV_PRESET,
+    QSV_QUALITY,
     VORBIS_Q,
     VP9_CPU_USED,
     VP9_CRF,
@@ -25,6 +50,18 @@ from universal_converter.presets import (
 )
 
 PROBE_TIMEOUT = 60
+GPU_TEST_TIMEOUT = 30
+SOFTWARE_H264 = "libx264"
+H264_OUTPUTS = ("mp4", "mov", "mkv")
+
+# Hardware H.264 encoders, in the order they are tried, with their display names.
+HW_ENCODERS = {
+    "h264_nvenc": "NVIDIA",
+    "h264_qsv": "Intel Quick Sync",
+    "h264_amf": "AMD",
+}
+# ffmpeg executable -> working hardware encoder (or None), found once per session.
+_HW_CACHE: dict[str, str | None] = {}
 
 # Codecs each container accepts as-is: a container change with these codecs is a
 # lossless remux (stream copy) instead of a re-encode.
@@ -153,11 +190,80 @@ def audio_codec_args(fmt_id: str, settings: ConversionSettings, channels: int | 
     raise ConversionError(f"Unsupported audio format: {fmt_id}")
 
 
+def trim_window(task: Task, info: MediaInfo) -> tuple[float, float | None]:
+    """(start, length) in seconds for the trim settings; length None = to the end."""
+    s = task.settings
+    start = s.trim_start or 0.0
+    end = s.trim_end
+    if end is not None and end <= start:
+        raise ConversionError("The trim end time must be after the start time.")
+    if info.duration is not None and start >= info.duration:
+        raise ConversionError(
+            f"The trim start ({start:g} s) is after the end of this file ({info.duration:.1f} s)."
+        )
+    if end is not None and info.duration is not None:
+        end = min(end, info.duration)
+    return start, (end - start) if end is not None else None
+
+
+def output_duration(task: Task, info: MediaInfo) -> float | None:
+    """Expected length of the output, for the progress bar."""
+    start, length = trim_window(task, info)
+    if length is not None:
+        return length
+    return info.duration - start if info.duration is not None else None
+
+
+def h264_args(encoder: str, settings: ConversionSettings) -> list[str]:
+    """Video codec options for libx264 or one of the hardware encoders."""
+    q, c = settings.quality, settings.compression
+    if encoder == "h264_nvenc":
+        return [
+            "-c:v", "h264_nvenc", "-preset", NVENC_PRESET[c], "-tune", "hq",
+            "-rc", "vbr", "-cq", str(NVENC_CQ[q]), "-b:v", "0", "-pix_fmt", "yuv420p",
+        ]  # fmt: skip
+    if encoder == "h264_qsv":
+        return [
+            "-c:v", "h264_qsv", "-preset", QSV_PRESET[c],
+            "-global_quality", str(QSV_QUALITY[q]), "-pix_fmt", "nv12",
+        ]  # fmt: skip
+    if encoder == "h264_amf":
+        qp = str(AMF_QP[q])
+        return [
+            "-c:v", "h264_amf", "-quality", AMF_QUALITY[c],
+            "-rc", "cqp", "-qp_i", qp, "-qp_p", qp, "-qp_b", qp, "-pix_fmt", "yuv420p",
+        ]  # fmt: skip
+    return [
+        "-c:v", "libx264", "-preset", X264_PRESET[c], "-crf", str(X264_CRF[q]),
+        "-pix_fmt", "yuv420p",
+    ]  # fmt: skip
+
+
+def gpu_test_args(encoder: str) -> list[str]:
+    """A tiny encode that fails quickly when the encoder or its driver is missing."""
+    pix = "nv12" if encoder == "h264_qsv" else "yuv420p"
+    return [
+        "-hide_banner", "-nostdin", "-v", "error",
+        "-f", "lavfi", "-i", "color=c=black:s=640x360:r=25:d=0.4",
+        "-frames:v", "10", "-c:v", encoder, "-pix_fmt", pix, "-f", "null", "-",
+    ]  # fmt: skip
+
+
+def uses_h264(task: Task, info: MediaInfo) -> bool:
+    """True when the conversion encodes H.264 video (where a GPU encoder can help)."""
+    return (
+        task.output_fmt.family is not Family.AUDIO
+        and task.output_fmt.id in H264_OUTPUTS
+        and info.has_video
+        and not can_remux(task, info)
+    )
+
+
 def can_remux(task: Task, info: MediaInfo) -> bool:
     """True when the streams can be copied into the new container without re-encoding."""
     out = task.output_fmt.id
     s = task.settings
-    if task.input_fmt.id == out or out not in REMUX_VIDEO:
+    if task.input_fmt.id == out or out not in REMUX_VIDEO or s.trimmed:
         return False
     if s.quality != Quality.HIGH or s.max_edge is not None or not info.has_video:
         return False
@@ -166,7 +272,7 @@ def can_remux(task: Task, info: MediaInfo) -> bool:
     return not info.has_audio or info.audio_codec in REMUX_AUDIO[out]
 
 
-def video_codec_args(task: Task, info: MediaInfo) -> list[str]:
+def video_codec_args(task: Task, info: MediaInfo, encoder: str = SOFTWARE_H264) -> list[str]:
     s = task.settings
     out = task.output_fmt.id
     if out == "agif":
@@ -180,10 +286,7 @@ def video_codec_args(task: Task, info: MediaInfo) -> list[str]:
     if out in ("mp4", "mov", "mkv"):
         args = [
             *maps,
-            "-c:v", "libx264",
-            "-preset", X264_PRESET[s.compression],
-            "-crf", str(X264_CRF[s.quality]),
-            "-pix_fmt", "yuv420p",
+            *h264_args(encoder, s),
             *vf,
             "-c:a", "aac", "-b:a", AAC_BITRATE[s.quality],
         ]  # fmt: skip
@@ -225,7 +328,7 @@ class FFmpegAdapter(Adapter):
             str(task.source),
         ]  # fmt: skip
 
-    def build_command(self, task: Task, info: MediaInfo) -> list[str]:
+    def build_command(self, task: Task, info: MediaInfo, encoder: str = SOFTWARE_H264) -> list[str]:
         out_family = task.output_fmt.family
         if out_family is Family.AUDIO:
             if not info.has_audio:
@@ -235,11 +338,16 @@ class FFmpegAdapter(Adapter):
         else:
             if not info.has_video:
                 raise ConversionError("This file has no video track.")
-            opts = video_codec_args(task, info)
+            opts = video_codec_args(task, info, encoder)
+        start, length = trim_window(task, info)
+        seek = ["-ss", f"{start:.3f}"] if start > 0 else []
+        limit = ["-t", f"{length:.3f}"] if length is not None else []
         return [
             "-hide_banner", "-nostdin", "-y",
+            *seek,
             "-i", str(task.source),
             *opts,
+            *limit,
             "-progress", "pipe:1", "-nostats",
             str(task.part),
         ]  # fmt: skip
@@ -254,11 +362,44 @@ class FFmpegAdapter(Adapter):
         if not result.ok:
             self.check_result(result, "Reading the file")
         info = parse_probe(result.stdout)
+        duration = output_duration(task, info)
+        encoder = SOFTWARE_H264
+        if task.settings.gpu and uses_h264(task, info):
+            encoder = yield from self.find_gpu_encoder()
+        hw = encoder != SOFTWARE_H264
         result = yield Step(
             "ffmpeg",
-            self.build_command(task, info),
-            progress=self.parse_progress(info.duration),
-            label="Converting",
+            self.build_command(task, info, encoder),
+            progress=self.parse_progress(duration),
+            label=f"Converting (GPU: {HW_ENCODERS[encoder]})" if hw else "Converting",
         )
+        if hw and not result.ok and not result.timed_out:
+            # Some files exceed what the GPU accepts (size, profile, busy sessions):
+            # do this one on the CPU.
+            task.part.unlink(missing_ok=True)
+            result = yield Step(
+                "ffmpeg",
+                self.build_command(task, info, SOFTWARE_H264),
+                progress=self.parse_progress(duration),
+                label="Converting (CPU)",
+            )
         self.check_result(result, "FFmpeg")
         self.validate_output(task)
+
+    def find_gpu_encoder(self) -> Generator[Step, StepResult, str]:
+        """First hardware H.264 encoder that works here, else libx264 (cached)."""
+        key = " ".join(self.registry.command("ffmpeg") or ["ffmpeg"])
+        if key not in _HW_CACHE:
+            found = None
+            for encoder in HW_ENCODERS:
+                result = yield Step(
+                    "ffmpeg",
+                    gpu_test_args(encoder),
+                    timeout=GPU_TEST_TIMEOUT,
+                    label="Checking the graphics card",
+                )
+                if result.ok:
+                    found = encoder
+                    break
+            _HW_CACHE[key] = found
+        return _HW_CACHE[key] or SOFTWARE_H264

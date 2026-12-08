@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
 )
 
 from universal_converter import APP_NAME, __version__, formats
+from universal_converter.adapters.pdf2docx import BEST_EFFORT_NOTE
 from universal_converter.batch import collect_files, plan_tasks
 from universal_converter.core import ConverterCore
 from universal_converter.formats import FAMILY_LABELS, Family
@@ -53,11 +54,13 @@ from universal_converter.presets import (
     ConversionSettings,
     Quality,
     Resolution,
+    parse_time,
 )
 from universal_converter.settings import AppSettings
 from universal_converter.ui.dialogs import EnginesDialog, LicensesDialog, about_text
 
 log = logging.getLogger(__name__)
+TIME_HELP = "use 90, 1:30 or 1:02:30"
 
 COL_NAME, COL_TYPE, COL_SIZE, COL_FOLDER, COL_STATUS, COL_PROGRESS = range(6)
 HINT_WARNING = "color: #a05a00;"
@@ -79,6 +82,8 @@ def format_label(fmt_id: str, input_ids: set[str]) -> str:
     fmt = formats.get(fmt_id)
     if fmt_id == "pdf" and input_ids == {"pdf"}:
         return "PDF - Compress PDF  (Documents)"
+    if fmt_id == "docx" and input_ids == {"pdf"}:
+        return "DOCX - Word, best effort  (Documents)"
     return f"{fmt.display}  ({FAMILY_LABELS[fmt.family]})"
 
 
@@ -89,6 +94,8 @@ def format_hint(fmt_id: str, input_ids: set[str]) -> str:
             "One image per page: a PDF with several pages gives a folder named after "
             "the file. Set the resolution with 'PDF pages'."
         )
+    if "pdf" in input_ids and fmt_id == "docx":
+        return BEST_EFFORT_NOTE
     if "pdf" in input_ids and fmt_id == "txt":
         return "Extracts the text layer. Scanned PDFs have no text (no OCR)."
     if fmt_id == "pdf" and "pdf" in input_ids:
@@ -323,6 +330,33 @@ class MainWindow(QMainWindow):
         )
         set_form.addRow("Compression:", self.cmb_compression)
         set_form.addRow("PDF pages:", self.cmb_dpi)
+
+        trim_row = QHBoxLayout()
+        self.edit_trim_start = QLineEdit()
+        self.edit_trim_start.setPlaceholderText("Start, e.g. 0:30")
+        self.edit_trim_end = QLineEdit()
+        self.edit_trim_end.setPlaceholderText("End, e.g. 1:45")
+        for edit in (self.edit_trim_start, self.edit_trim_end):
+            edit.setClearButtonEnabled(True)
+            edit.setToolTip(
+                "Keep only part of every video, animated GIF and audio file of the batch.\n"
+                "Times are in the original file: seconds (90), minutes:seconds (1:30) or "
+                "hours:minutes:seconds (1:02:30.5).\nLeave Start empty to begin at the "
+                "start, End empty to go to the end. Images and documents are not affected."
+            )
+            edit.textChanged.connect(self._update_trim_state)
+        trim_row.addWidget(self.edit_trim_start)
+        trim_row.addWidget(QLabel("to"))
+        trim_row.addWidget(self.edit_trim_end)
+        set_form.addRow("Trim:", trim_row)
+        self.chk_gpu = QCheckBox("Use GPU encoding when available")
+        self.chk_gpu.setToolTip(
+            "Encode MP4, MOV and MKV (H.264) with the graphics card (NVIDIA, Intel Quick "
+            "Sync or AMD) when one works on this PC: much faster, files slightly bigger at "
+            "the same quality.\nUncheck to always use the CPU (x264). Without a usable GPU "
+            "the CPU is used automatically."
+        )
+        set_form.addRow("", self.chk_gpu)
         middle.addWidget(set_box, 2)
         root.addLayout(middle)
 
@@ -367,17 +401,49 @@ class MainWindow(QMainWindow):
         self.cmb_compression.setCurrentIndex(
             max(0, self.cmb_compression.findData(c.compression.value))
         )
+        self.chk_gpu.setChecked(c.gpu)
         dpi_index = self.cmb_dpi.findData(c.pdf_dpi)
         self.cmb_dpi.setCurrentIndex(
             dpi_index if dpi_index >= 0 else self.cmb_dpi.findData(DEFAULT_PDF_DPI)
         )
 
+    def trim_times(self) -> tuple[float | None, float | None]:
+        """(start, end) from the Trim fields; raises ValueError with a message."""
+        try:
+            start = parse_time(self.edit_trim_start.text())
+        except ValueError:
+            raise ValueError(f"The trim start time is not valid ({TIME_HELP}).") from None
+        try:
+            end = parse_time(self.edit_trim_end.text())
+        except ValueError:
+            raise ValueError(f"The trim end time is not valid ({TIME_HELP}).") from None
+        if start is not None and end is not None and end <= start:
+            raise ValueError("The trim end time must be after the start time.")
+        return start, end
+
+    def _update_trim_state(self) -> None:
+        """Show invalid trim times in red while typing."""
+        for edit in (self.edit_trim_start, self.edit_trim_end):
+            try:
+                parse_time(edit.text())
+                ok = True
+            except ValueError:
+                ok = False
+            edit.setStyleSheet("" if ok else "color: #c0392b;")
+
     def conversion_settings(self) -> ConversionSettings:
+        try:
+            start, end = self.trim_times()
+        except ValueError:
+            start = end = None
         return ConversionSettings(
             quality=Quality(self.cmb_quality.currentData()),
             resolution=Resolution(self.cmb_resolution.currentData()),
             compression=Compression(self.cmb_compression.currentData()),
             pdf_dpi=int(self.cmb_dpi.currentData() or DEFAULT_PDF_DPI),
+            trim_start=start,
+            trim_end=end,
+            gpu=self.chk_gpu.isChecked(),
         )
 
     def _save_settings(self) -> None:
@@ -540,7 +606,7 @@ class MainWindow(QMainWindow):
         if not self.rows or self.cmb_format.currentData() is None:
             return
         hint = format_hint(self.cmb_format.currentData(), {r.fmt.id for r in self.rows})
-        self.lbl_hint.setStyleSheet(HINT_INFO)
+        self.lbl_hint.setStyleSheet(HINT_WARNING if hint == BEST_EFFORT_NOTE else HINT_INFO)
         self.lbl_hint.setText(hint)
         self.lbl_hint.setVisible(bool(hint))
 
@@ -593,6 +659,9 @@ class MainWindow(QMainWindow):
             self.cmb_resolution,
             self.cmb_compression,
             self.cmb_dpi,
+            self.edit_trim_start,
+            self.edit_trim_end,
+            self.chk_gpu,
         ):
             w.setEnabled(not running)
         self.act_add_files.setEnabled(not running)
@@ -610,6 +679,11 @@ class MainWindow(QMainWindow):
     def start_conversion(self) -> None:
         output_id = self.cmb_format.currentData()
         if not output_id or not self.rows or self.queue.running:
+            return
+        try:
+            self.trim_times()
+        except ValueError as exc:
+            QMessageBox.warning(self, APP_NAME, str(exc))
             return
         out_dir = self.output_dir()
         if out_dir is not None:

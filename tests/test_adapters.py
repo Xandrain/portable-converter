@@ -268,6 +268,8 @@ def test_soffice_no_output(tmp_path, paths):
     gen = a.run(t)
     step = next(gen)
     work = Path(step.args[-1]).parents[1]
+    retry = gen.send(StepResult(0))  # first attempt lost: retried once
+    assert retry.tool == "soffice"
     with pytest.raises(ConversionError, match="could not convert"):
         gen.send(StepResult(0, stdout="Error: source file could not be loaded"))
     assert not work.exists()

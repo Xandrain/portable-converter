@@ -22,6 +22,7 @@ from universal_converter.adapters.base import (
 )
 
 TIMEOUT = 300
+ATTEMPTS = 2
 
 # --convert-to argument and extension of the produced file, by output format.
 EXPORT_FILTERS: dict[str, tuple[str, str]] = {
@@ -84,17 +85,19 @@ class SofficeAdapter(Adapter):
     def run(self, task: Task) -> StepGenerator:
         work, staged, outdir = self.stage_input(task)
         try:
-            result = yield Step(
-                "soffice",
-                self.build_command(task, staged, outdir),
-                timeout=TIMEOUT,
-                label="Converting",
-            )
-            self.check_result(result, "LibreOffice")
             _convert_to, ext = EXPORT_FILTERS[task.output_fmt.id]
             produced = outdir / f"{staged.stem}.{ext}"
+            command = self.build_command(task, staged, outdir)
+            result = None
+            for _attempt in range(ATTEMPTS):
+                result = yield Step("soffice", command, timeout=TIMEOUT, label="Converting")
+                self.check_result(result, "LibreOffice")
+                if produced.is_file():
+                    break
+                # A brand-new profile makes LibreOffice restart itself once, and the
+                # first conversion is sometimes lost (exit 0, no file): try again.
             if not produced.is_file():
-                detail = result.error_tail()
+                detail = result.error_tail() if result else ""
                 raise ConversionError(
                     "LibreOffice could not convert this file" + (f": {detail}" if detail else ".")
                 )

@@ -191,8 +191,8 @@ def test_manifest_build_entries(tmp_path):
 def test_pdf2docx_pin_matches_requirements():
     """engines.json pins the hashed requirements file: bump both together."""
     eng = next(e for e in fe.load_manifest(REPO / "engines.json") if e.name == "pdf2docx")
-    digest = hashlib.sha256((REPO / eng.inputs).read_bytes()).hexdigest()
-    assert eng.sha256 == digest, "run: python tools/fetch_engines.py --pin pdf2docx"
+    hint = "run: python tools/fetch_engines.py --pin pdf2docx"
+    assert eng.sha256 == fe.inputs_digest(REPO / eng.inputs), hint
     assert (REPO / eng.build).is_file()
     reqs = (REPO / eng.inputs).read_text(encoding="utf-8")
     assert "pdf2docx==0.5.13" in reqs and "pymupdf==" in reqs and "--hash=sha256:" in reqs
@@ -390,3 +390,10 @@ def test_no_gpu_when_disabled_or_not_h264(tmp_path, paths, clean_gpu_cache):
         step = gen.send(StepResult(0, stdout=probe_json()))
         assert step.args[-1] == str(t.part), t.output_fmt.id
     assert ffmpeg_mod._HW_CACHE == {}
+
+
+def test_inputs_digest_ignores_crlf(tmp_path):
+    lf, crlf = tmp_path / "lf.txt", tmp_path / "crlf.txt"
+    lf.write_bytes(b"a==1\n  --hash=sha256:x\n")
+    crlf.write_bytes(b"a==1\r\n  --hash=sha256:x\r\n")
+    assert fe.inputs_digest(lf) == fe.inputs_digest(crlf)

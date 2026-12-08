@@ -516,12 +516,17 @@ def install(
     return True
 
 
+def inputs_digest(path: Path) -> str:
+    """SHA-256 of a text build input, with LF line endings (git may check out CRLF)."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def install_built(
     eng: Engine, *, engines_root: Path, licenses_root: Path, cache: Path, quiet: bool = False
 ) -> bool:
     """Install an ``archive: build`` engine by running its build script."""
     inputs = REPO_ROOT / eng.inputs
-    digest = sha256_file(inputs)
+    digest = inputs_digest(inputs)
     if eng.sha256 and digest != eng.sha256:
         raise FetchError(
             f"{eng.name}: {eng.inputs} SHA-256 is {digest}, engines.json pins {eng.sha256}"
@@ -573,7 +578,7 @@ def pin(eng: Engine, manifest: Path, cache: Path) -> str:
     For ``archive: build`` engines, hash the local ``inputs`` file instead.
     """
     if eng.archive_type == "build":
-        digest = sha256_file(REPO_ROOT / eng.inputs)
+        digest = inputs_digest(REPO_ROOT / eng.inputs)
     else:
         dest = cache / "downloads" / eng.filename
         print(f"[{eng.name}] downloading {eng.url} to compute its SHA-256")

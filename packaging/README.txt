@@ -22,12 +22,19 @@ Use
 Converted files never overwrite existing files: "name (1).ext" is used instead.
 If a file fails, hover over its status to see the reason.
 
+A PDF turned into images gives one image per page; a PDF with several pages gives a
+folder named after the file. Choosing PDF as the output for PDF files compresses them
+(Compress PDF), according to the Quality setting.
+
 Folders
 -------
-engines\    FFmpeg, LibreOffice, ImageMagick, Pandoc, resvg, Poppler (unmodified builds)
+engines\    FFmpeg, LibreOffice, ImageMagick, Pandoc, resvg, Poppler, Ghostscript
+            (unmodified builds; delete engines\ghostscript to remove the optional
+            AGPL engine used by Compress PDF)
 licenses\   licence texts and source code links of every engine
 data\       settings, logs (data\logs), temporary files
 engines.json  versions and SHA-256 of the bundled engines
+THIRD_PARTY_NOTICES.md  list of the third-party components and their licences
 
 Troubleshooting
 ---------------

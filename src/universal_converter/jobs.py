@@ -93,13 +93,16 @@ def kill_tree(process: QProcess) -> None:
     """Kill a process and its children (soffice.com starts soffice.bin on Windows)."""
     pid = process.processId()
     if sys.platform == "win32" and pid:
-        with contextlib.suppress(OSError):
-            subprocess.run(
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            result = subprocess.run(
                 ["taskkill", "/F", "/T", "/PID", str(pid)],
                 capture_output=True,
                 check=False,
+                timeout=15,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
+            if result.returncode == 0:
+                return  # QProcess reports the end through finished()
     process.kill()
 
 

@@ -101,13 +101,21 @@
         "www/**",
         "images/**",
         "*.html",
-        "ChangeLog*"
+        "ChangeLog*",
+        "identify.exe",
+        "mogrify.exe",
+        "compare.exe",
+        "composite.exe",
+        "conjure.exe",
+        "stream.exe",
+        "montage.exe",
+        "convert.exe"
       ],
       "license_files": [
         "LICENSE*",
         "NOTICE*"
       ],
-      "notes": "Portable Q16 x64 (no installer, no registry). Includes libheif for HEIC."
+      "notes": "Portable Q16 x64 (no installer, no registry). Includes libheif for HEIC. Only magick.exe is kept: the other tools are identical 31 MiB static copies."
     },
     {
       "name": "resvg",

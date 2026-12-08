@@ -142,16 +142,25 @@ def test_pool_limits_concurrency(env, tmp_path):
     adapter = FakeAdapter(registry, paths, log=log, seconds=0.4)
     for i in range(4):
         queue.add(make_task(i, out, "sleep"), adapter)
-    run_queue(queue)
-    events = []
-    for line in log.read_text().splitlines():
-        kind, t = line.split()
-        events.append((float(t), 1 if kind == "start" else -1))
+    # Count running jobs from the queue's own signals: process start-up times on a busy
+    # CI machine make wall-clock overlaps of the child processes unreliable.
     running = peak = 0
-    for _t, delta in sorted(events):
-        running += delta
+
+    def started(_job_id):
+        nonlocal running, peak
+        running += 1
         peak = max(peak, running)
+
+    def finished(*_args):
+        nonlocal running
+        running -= 1
+
+    queue.job_started.connect(started)
+    queue.job_finished.connect(finished)
+    run_queue(queue)
     assert peak == 2
+    assert all(j.state is JobState.DONE for j in queue.jobs)
+    assert len(log.read_text().splitlines()) == 8
     slots = {j.slot for j in queue.jobs}
     assert slots == {0, 1}
 

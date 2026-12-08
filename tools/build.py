@@ -9,8 +9,9 @@ Steps:
 1. Nuitka ``--standalone`` (a folder, never ``--onefile``: fewer antivirus false
    positives, and the Qt DLLs stay replaceable as the LGPL requires) compiles
    ``packaging/UniversalConverter.py`` into ``build/nuitka/UniversalConverter.dist``.
-2. ``dist/UniversalConverter/`` receives that folder plus ``engines/``, ``licenses/``,
-   ``engines.json``, ``LICENSE``, ``README.txt`` and an empty ``data/``.
+2. ``dist/UniversalConverter/`` receives that folder plus ``engines/``, ``licenses/``
+   (with the Python, Qt/PySide6 and Nuitka licences added), ``engines.json``,
+   ``THIRD_PARTY_NOTICES.md``, ``LICENSE``, ``README.txt`` and an empty ``data/``.
 3. ``dist/UniversalConverter-<version>-win64.zip`` is created from it.
 
 Run ``python tools/fetch_engines.py`` first so the engines are included.
@@ -24,10 +25,29 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.request
 import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+USER_AGENT = "universal-converter-build"
+# (licenses/ folder, file name, URL, only when the folder has no licence yet)
+RUNTIME_LICENSE_URLS = (
+    ("pyside6", "LGPL-3.0.txt", "https://www.gnu.org/licenses/lgpl-3.0.txt", False),
+    ("pyside6", "GPL-3.0.txt", "https://www.gnu.org/licenses/gpl-3.0.txt", False),
+    (
+        "nuitka",
+        "LICENSE.txt",
+        "https://raw.githubusercontent.com/Nuitka/Nuitka/main/LICENSE.txt",
+        True,
+    ),
+    (
+        "python",
+        "LICENSE.txt",
+        "https://raw.githubusercontent.com/python/cpython/3.12/LICENSE",
+        True,
+    ),
+)
 APP_DIR_NAME = "UniversalConverter"
 BUILD = REPO / "build" / "nuitka"
 DIST = REPO / "dist"
@@ -89,6 +109,8 @@ def assemble(nuitka_dist: Path, *, require_engines: bool) -> None:
         shutil.copytree(folder, APP / "engines" / folder.name)
     if (REPO / "licenses").is_dir():
         shutil.copytree(REPO / "licenses", APP / "licenses", ignore=shutil.ignore_patterns(".*"))
+    write_runtime_licenses(APP / "licenses")
+    shutil.copy2(REPO / "THIRD_PARTY_NOTICES.md", APP / "THIRD_PARTY_NOTICES.md")
     shutil.copy2(REPO / "engines.json", APP / "engines.json")
     shutil.copy2(REPO / "LICENSE", APP / "LICENSE.txt")
     shutil.copy2(REPO / "packaging" / "README.txt", APP / "README.txt")
@@ -99,6 +121,57 @@ def assemble(nuitka_dist: Path, *, require_engines: bool) -> None:
         "You can delete this folder's contents at any time while the app is closed.\n",
         encoding="utf-8",
     )
+
+
+def write_runtime_licenses(target: Path) -> None:
+    """Licence texts of the Python runtime, PySide6/Shiboken6 (Qt) and Nuitka."""
+    from importlib import metadata
+
+    python_license = Path(sys.base_prefix) / "LICENSE.txt"
+    if python_license.is_file():
+        (target / "python").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(python_license, target / "python" / "LICENSE.txt")
+    for folder, dists in (
+        ("pyside6", ("PySide6", "PySide6_Essentials", "shiboken6")),
+        ("nuitka", ("Nuitka",)),
+    ):
+        for dist_name in dists:
+            try:
+                dist = metadata.distribution(dist_name)
+            except metadata.PackageNotFoundError:
+                continue
+            for file in dist.files or []:
+                name = Path(str(file)).name.upper()
+                if name.startswith(("LICENSE", "COPYING", "NOTICE")):
+                    src = Path(str(file.locate()))
+                    if src.is_file():
+                        dest = target / folder / f"{dist_name}-{src.name}"
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(src, dest)
+    # Qt's own LGPL text ships inside PySide6 (Qt/... or the wheel's licence files).
+    try:
+        import PySide6
+
+        for src in Path(PySide6.__file__).parent.glob("**/LICENSE*"):
+            dest = target / "pyside6" / f"Qt-{src.name}"
+            if src.is_file() and not dest.exists():
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dest)
+    except ImportError:
+        pass
+    # The wheels do not always ship their licence texts: fetch the official ones.
+    for folder, filename, url, only_if_missing in RUNTIME_LICENSE_URLS:
+        dest = target / folder / filename
+        has_any = (target / folder).is_dir() and any((target / folder).iterdir())
+        if dest.exists() or (only_if_missing and has_any):
+            continue
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                dest.write_bytes(response.read())
+        except OSError as exc:
+            print(f"warning: cannot download {url}: {exc}")
 
 
 def clean_runtime_data() -> None:

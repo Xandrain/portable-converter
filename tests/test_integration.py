@@ -11,8 +11,7 @@ import pytest
 from universal_converter.core import ConverterCore
 from universal_converter.engines import EngineRegistry
 from universal_converter.paths import AppPaths, detect_app_root
-
-TOOLS = ("ffmpeg", "ffprobe", "magick", "soffice")
+from universal_converter.selftest import OPTIONAL_TOOLS, REQUIRED_TOOLS
 
 
 @pytest.fixture
@@ -21,12 +20,14 @@ def core(tmp_path):
     paths = AppPaths(tmp_path / "app")
     paths.ensure_dirs()
     registry = EngineRegistry.load(AppPaths(repo))
-    missing = registry.missing(TOOLS)
+    missing = registry.missing(REQUIRED_TOOLS)
     if missing:
         pytest.skip(f"engines not installed: {', '.join(missing)}")
     # Use the repository's engines with a throw-away data folder.
-    for tool in TOOLS:
-        registry.overrides[tool] = registry.command(tool)
+    for tool in (*REQUIRED_TOOLS, *OPTIONAL_TOOLS):
+        command = registry.command(tool)
+        if command:
+            registry.overrides[tool] = command
     registry.paths = paths
     return ConverterCore(paths, registry)
 

@@ -44,6 +44,9 @@ from universal_converter.formats import FAMILY_LABELS, Family
 from universal_converter.jobs import STATE_LABELS, JobQueue, JobState
 from universal_converter.presets import (
     COMPRESSION_LABELS,
+    DEFAULT_PDF_DPI,
+    PDF_DPI_CHOICES,
+    PDF_DPI_LABELS,
     QUALITY_LABELS,
     RESOLUTION_LABELS,
     Compression,
@@ -52,11 +55,13 @@ from universal_converter.presets import (
     Resolution,
 )
 from universal_converter.settings import AppSettings
-from universal_converter.ui.dialogs import EnginesDialog, about_text
+from universal_converter.ui.dialogs import EnginesDialog, LicensesDialog, about_text
 
 log = logging.getLogger(__name__)
 
 COL_NAME, COL_TYPE, COL_SIZE, COL_FOLDER, COL_STATUS, COL_PROGRESS = range(6)
+HINT_WARNING = "color: #a05a00;"
+HINT_INFO = "color: palette(placeholder-text);"
 HEADERS = ["File", "Type", "Size", "Folder", "Status", "Progress"]
 
 
@@ -67,6 +72,33 @@ def human_size(size: int) -> str:
             return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
         value /= 1024
     return f"{size} B"  # pragma: no cover
+
+
+def format_label(fmt_id: str, input_ids: set[str]) -> str:
+    """Text of an output format in the list ("PDF - Compress PDF" for PDF inputs)."""
+    fmt = formats.get(fmt_id)
+    if fmt_id == "pdf" and input_ids == {"pdf"}:
+        return "PDF - Compress PDF  (Documents)"
+    return f"{fmt.display}  ({FAMILY_LABELS[fmt.family]})"
+
+
+def format_hint(fmt_id: str, input_ids: set[str]) -> str:
+    """A short note on what a conversion does, or ""."""
+    if "pdf" in input_ids and fmt_id in ("png", "jpg", "tiff"):
+        return (
+            "One image per page: a PDF with several pages gives a folder named after "
+            "the file. Set the resolution with 'PDF pages'."
+        )
+    if "pdf" in input_ids and fmt_id == "txt":
+        return "Extracts the text layer. Scanned PDFs have no text (no OCR)."
+    if fmt_id == "pdf" and "pdf" in input_ids:
+        return (
+            "PDF files are compressed (pictures downsampled) according to Quality. "
+            "If a file cannot be made smaller, it is copied as is."
+        )
+    if fmt_id == "md" and input_ids & {"docx", "odt", "rtf", "html"}:
+        return "Markdown keeps the text structure (headings, lists, tables), not the layout."
+    return ""
 
 
 @dataclass
@@ -233,10 +265,10 @@ class MainWindow(QMainWindow):
         self.cmb_format = QComboBox()
         self.cmb_format.setMinimumWidth(260)
         self.cmb_format.currentIndexChanged.connect(self._update_buttons)
+        self.cmb_format.currentIndexChanged.connect(self._update_format_hint)
         out_form.addRow("Output format:", self.cmb_format)
         self.lbl_hint = QLabel()
         self.lbl_hint.setWordWrap(True)
-        self.lbl_hint.setStyleSheet("color: #a05a00;")
         self.lbl_hint.hide()
         out_form.addRow("", self.lbl_hint)
 
@@ -262,7 +294,9 @@ class MainWindow(QMainWindow):
         self.cmb_quality.setToolTip(
             "High: best quality, bigger files. When only the container changes (e.g. MKV "
             "to MP4), High copies the streams without re-encoding.\n"
-            "Medium: good balance.\nSmall file: lower quality, smaller files."
+            "Medium: good balance.\nSmall file: lower quality, smaller files.\n"
+            "Compress PDF: High keeps print quality, Medium suits reading on screen, "
+            "Small file gives the smallest PDF."
         )
         self.cmb_resolution = QComboBox()
         for r in Resolution:
@@ -280,7 +314,15 @@ class MainWindow(QMainWindow):
         )
         set_form.addRow("Quality:", self.cmb_quality)
         set_form.addRow("Resolution:", self.cmb_resolution)
+        self.cmb_dpi = QComboBox()
+        for dpi in PDF_DPI_CHOICES:
+            self.cmb_dpi.addItem(PDF_DPI_LABELS[dpi], dpi)
+        self.cmb_dpi.setToolTip(
+            "Resolution of the images made from PDF pages (PDF to PNG, JPG or TIFF). "
+            "Higher values give sharper but much bigger images."
+        )
         set_form.addRow("Compression:", self.cmb_compression)
+        set_form.addRow("PDF pages:", self.cmb_dpi)
         middle.addWidget(set_box, 2)
         root.addLayout(middle)
 
@@ -325,12 +367,17 @@ class MainWindow(QMainWindow):
         self.cmb_compression.setCurrentIndex(
             max(0, self.cmb_compression.findData(c.compression.value))
         )
+        dpi_index = self.cmb_dpi.findData(c.pdf_dpi)
+        self.cmb_dpi.setCurrentIndex(
+            dpi_index if dpi_index >= 0 else self.cmb_dpi.findData(DEFAULT_PDF_DPI)
+        )
 
     def conversion_settings(self) -> ConversionSettings:
         return ConversionSettings(
             quality=Quality(self.cmb_quality.currentData()),
             resolution=Resolution(self.cmb_resolution.currentData()),
             compression=Compression(self.cmb_compression.currentData()),
+            pdf_dpi=int(self.cmb_dpi.currentData() or DEFAULT_PDF_DPI),
         )
 
     def _save_settings(self) -> None:
@@ -457,7 +504,8 @@ class MainWindow(QMainWindow):
 
     def _refresh_formats(self) -> None:
         current = self.cmb_format.currentData() or self.settings.last_format
-        outputs = self.core.matrix.common_outputs(r.fmt.id for r in self.rows)
+        input_ids = {r.fmt.id for r in self.rows}
+        outputs = self.core.matrix.common_outputs(input_ids)
         self.cmb_format.blockSignals(True)
         self.cmb_format.clear()
         last_family: Family | None = None
@@ -466,7 +514,7 @@ class MainWindow(QMainWindow):
             if last_family is not None and fmt.family is not last_family:
                 self.cmb_format.insertSeparator(self.cmb_format.count())
             last_family = fmt.family
-            self.cmb_format.addItem(f"{fmt.display}  ({FAMILY_LABELS[fmt.family]})", fid)
+            self.cmb_format.addItem(format_label(fid, input_ids), fid)
         index = self.cmb_format.findData(current) if current else -1
         self.cmb_format.setCurrentIndex(index if index >= 0 else (0 if outputs else -1))
         self.cmb_format.blockSignals(False)
@@ -476,6 +524,7 @@ class MainWindow(QMainWindow):
             self.lbl_hint.hide()
         elif not outputs:
             self.cmb_format.setPlaceholderText("No common output format")
+            self.lbl_hint.setStyleSheet(HINT_WARNING)
             self.lbl_hint.setText(
                 "The selected files have no output format in common. Convert one type of "
                 "file at a time (e.g. remove the documents to convert the images)."
@@ -483,7 +532,17 @@ class MainWindow(QMainWindow):
             self.lbl_hint.show()
         else:
             self.lbl_hint.hide()
+        self._update_format_hint()
         self._update_buttons()
+
+    def _update_format_hint(self) -> None:
+        """Explain what a few special outputs do (shown under the format list)."""
+        if not self.rows or self.cmb_format.currentData() is None:
+            return
+        hint = format_hint(self.cmb_format.currentData(), {r.fmt.id for r in self.rows})
+        self.lbl_hint.setStyleSheet(HINT_INFO)
+        self.lbl_hint.setText(hint)
+        self.lbl_hint.setVisible(bool(hint))
 
     # ------------------------------------------------------------------ output folder
 
@@ -533,6 +592,7 @@ class MainWindow(QMainWindow):
             self.cmb_quality,
             self.cmb_resolution,
             self.cmb_compression,
+            self.cmb_dpi,
         ):
             w.setEnabled(not running)
         self.act_add_files.setEnabled(not running)
@@ -667,11 +727,7 @@ class MainWindow(QMainWindow):
         EnginesDialog(self.core, self).exec()
 
     def open_licenses(self) -> None:
-        folder = self.paths.licenses
-        if folder.is_dir():
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
-        else:
-            QMessageBox.information(self, APP_NAME, f"The licenses folder is missing:\n{folder}")
+        LicensesDialog(self.core, self).exec()
 
     def show_about(self) -> None:
         QMessageBox.about(self, f"About {APP_NAME}", about_text(self.core))

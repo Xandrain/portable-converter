@@ -27,6 +27,11 @@ from universal_converter.presets import ConversionSettings, Quality
 
 BATCH_TIMEOUT_S = 15 * 60
 
+REQUIRED_TOOLS = (
+    "ffmpeg", "ffprobe", "magick", "soffice", "pandoc", "resvg", "pdfinfo", "pdftoppm", "pdftotext",
+)  # fmt: skip
+OPTIONAL_TOOLS = ("gs",)
+
 # (input file name, output format) pairs, grouped in batches; later batches can use the
 # outputs of earlier ones.
 BATCHES: list[list[tuple[str, str]]] = [
@@ -45,12 +50,49 @@ BATCHES: list[list[tuple[str, str]]] = [
         ("notes été.txt", "pdf"),
         ("notes été.txt", "docx"),
         ("page.html", "odt"),
+        ("page.html", "md"),
+        ("readme été.md", "html"),
+        ("readme été.md", "docx"),
+        ("readme été.md", "pdf"),
+        ("long.md", "pdf"),
+        ("logo été.svg", "png"),
+        ("logo été.svg", "ico"),
+        ("logo été.svg", "jpg"),
     ],
     [
         ("notes été.docx", "pdf"),
+        ("notes été.docx", "md"),
         ("rose été.jpg", "tiff"),
+        ("readme été.pdf", "png"),
+        ("readme été.pdf", "txt"),
+        ("long.pdf", "jpg"),
+        ("long.pdf", "pdf"),
     ],
 ]
+
+# Routes that use an optional engine: skipped (not failed) when it is not installed.
+OPTIONAL_ROUTES = {("pdf", "pdf")}
+
+SVG_SAMPLE = """<svg xmlns="http://www.w3.org/2000/svg"
+     width="120" height="80" viewBox="0 0 120 80">
+  <rect x="4" y="4" width="112" height="72" rx="12" fill="#2a7ae2"/>
+  <circle cx="40" cy="40" r="22" fill="#ffd23f"/>
+  <text x="72" y="48" font-family="sans-serif" font-size="20" fill="white">é</text>
+</svg>
+"""
+
+MARKDOWN_SAMPLE = """# Self-test été
+
+Some **bold**, *italic* and `code`, accents é è à ç ü, and 東京.
+
+- first item
+- second item
+
+| Format | Engine |
+|--------|--------|
+| MD     | Pandoc |
+| PDF    | LibreOffice |
+"""
 
 
 class Reporter:
@@ -146,6 +188,13 @@ def make_samples(core: ConverterCore, folder: Path, report: Reporter) -> None:
     (folder / "notes été.txt").write_text(
         "Universal Converter self-test\n\nAccents: é è à ç ü, “quotes”, 東京\n", encoding="utf-8"
     )
+    (folder / "readme été.md").write_text(MARKDOWN_SAMPLE, encoding="utf-8")
+    # Long enough for several PDF pages (multi-page PDF to images gives a folder).
+    paragraphs = "\n\n".join(
+        f"Paragraph {i}. " + "Lorem ipsum dolor sit amet. " * 12 for i in range(60)
+    )
+    (folder / "long.md").write_text("# Long document\n\n" + paragraphs + "\n", encoding="utf-8")
+    (folder / "logo été.svg").write_text(SVG_SAMPLE, encoding="utf-8")
     (folder / "page.html").write_text(
         "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Test</title></head>"
         "<body><h1>Self-test</h1><p>Paragraph with <b>bold</b> and é.</p></body></html>",
@@ -169,6 +218,10 @@ def run_batch(
     for name, out in pairs:
         src = folder / name
         label = f"{name} -> {out}"
+        in_id = src.suffix.lower().lstrip(".")
+        if (in_id, out) in OPTIONAL_ROUTES and core.matrix.route(in_id, out) is None:
+            report.line(f"[SKIP] {label}: optional engine not installed")
+            continue
         if not src.is_file():
             report.check(False, label, "input file missing")
             continue
@@ -201,8 +254,13 @@ def run_batch(
     for label, _out, job_id in expected:
         job = queue.job(job_id)
         if job.state is JobState.DONE:
-            size = job.task.output.stat().st_size if job.task.output.exists() else 0
-            report.check(size > 0, label, f"{job.task.output.name}, {size} bytes")
+            output = job.task.output
+            if output.is_dir():
+                files = sorted(p for p in output.iterdir() if p.is_file())
+                report.check(len(files) > 1, label, f"{output.name}/: {len(files)} files")
+                continue
+            size = output.stat().st_size if output.exists() else 0
+            report.check(size > 0, label, f"{output.name}, {size} bytes")
         else:
             report.check(False, label, f"{job.state.value}: {job.message}")
     report.line(f"  batch time: {elapsed:.1f} s")
@@ -243,12 +301,14 @@ def run_self_test(core: ConverterCore, *, keep: bool = False) -> int:
     report.line(f"App folder: {paths.root}")
     for pkg in core.registry.packages.values():
         report.line(f"  {pkg.label:<12} {pkg.installed_version or 'not installed'}")
-    for tool in ("ffmpeg", "ffprobe", "magick", "soffice"):
+    for tool in REQUIRED_TOOLS:
         report.check(
             core.registry.available(tool),
             f"engine {tool}",
             str(core.registry.tool_path(tool) or "missing"),
         )
+    for tool in OPTIONAL_TOOLS:
+        report.line(f"[INFO] optional engine {tool}: {core.registry.tool_path(tool) or 'missing'}")
 
     folder = paths.temp / f"self-test {time.strftime('%Y%m%d-%H%M%S')} été"
     folder.mkdir(parents=True, exist_ok=True)

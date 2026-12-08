@@ -20,13 +20,15 @@ The GUI (PySide6) drives bundled command-line engines as subprocesses:
 | [ImageMagick](https://imagemagick.org/) portable Q16 | Raster images, HEIC, ICO | ImageMagick (Apache-2.0 style) |
 | [resvg](https://github.com/linebender/resvg) | SVG rendering | Apache-2.0 OR MIT |
 | [Poppler](https://poppler.freedesktop.org/) | PDF to image / text | GPL-2.0-or-later |
+| [Ghostscript](https://www.ghostscript.com/) (optional) | Compress PDF | AGPL-3.0-or-later |
 
-Versions, download URLs and SHA-256 hashes are pinned in [`engines.json`](engines.json).
+Versions, download URLs and SHA-256 hashes are pinned in [`engines.json`](engines.json);
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) is generated from it
+(`python tools/notices.py`).
 
-> Status: **phase 1** (MVP): images, video/audio and Office documents with the GUI.
-> Markdown (Pandoc), PDF input (Poppler) and SVG (resvg) come in phase 2.
+> Status: **phase 2**: images, video/audio, Office documents, Markdown, PDF input and SVG.
 
-## What phase 1 converts
+## What it converts
 
 | Input | Outputs | Engine |
 |---|---|---|
@@ -36,6 +38,19 @@ Versions, download URLs and SHA-256 hashes are pinned in [`engines.json`](engine
 | MP3, WAV, AAC, FLAC, OGG | MP3, WAV, AAC, FLAC, OGG | FFmpeg |
 | DOCX, DOC, ODT, RTF, TXT, HTML | PDF, DOCX, ODT, RTF, TXT, HTML | LibreOffice |
 | PPTX, PPT, ODP, XLSX, XLS, ODS | PDF | LibreOffice |
+| Markdown | HTML, DOCX, ODT, RTF, TXT | Pandoc |
+| Markdown | PDF | Pandoc to DOCX, then LibreOffice |
+| DOCX, ODT, RTF, HTML | Markdown | Pandoc |
+| PDF | PNG, JPG, TIFF (one image per page), TXT | Poppler |
+| PDF | PDF (**Compress PDF**) | Ghostscript (optional engine) |
+| SVG | PNG | resvg |
+| SVG | JPG, WEBP, TIFF, BMP, GIF, ICO, PDF | resvg, then ImageMagick |
+
+A PDF with several pages turned into images gives a folder named after the file
+(`report/report-01.png`, `report-02.png`...). **PDF pages** sets the resolution (72 to 600
+DPI). Compress PDF uses Quality: High = print (`/printer`), Medium = screen (`/ebook`),
+Small file = smallest (`/screen`); a file that cannot be made smaller is copied as is.
+Removing `engines/ghostscript/` removes the AGPL engine and hides Compress PDF.
 
 With several files selected, only the formats valid for all of them are offered.
 Settings: **Quality** (High / Medium / Small file: CRF, bitrates, JPEG/WebP quality;
@@ -49,11 +64,12 @@ High copies the streams without re-encoding when only the container changes),
 |---|---|
 | `engines.py` | `EngineRegistry`: installed engine packages (from `engines.json` + `.engine.json` stamps) and tool paths |
 | `formats.py`, `matrix.py` | Known formats and the declarative `ConversionMatrix` (input -> outputs -> adapter) |
-| `adapters/` | One adapter per engine (`build_command`, `parse_progress`, `validate_output`) |
+| `adapters/` | One adapter per engine (`build_command`, `parse_progress`, `validate_output`); chained routes (Markdown to PDF, SVG to JPG) reuse two adapters |
 | `jobs.py` | `JobQueue`: per-engine pools (FFmpeg video 1, audio CPU/2, ImageMagick CPU, LibreOffice 2 with separate profiles), `QProcess`, timeouts, cancel, `.uc-part` files |
 | `batch.py` | Folder scanning and output naming (`name (1).ext`, never overwrites) |
 | `ui/` | Main window and dialogs |
 | `selftest.py` | `--self-test`: converts generated samples with every engine |
+| `notices.py` | Third-party components (from `engines.json`) for `THIRD_PARTY_NOTICES.md` and Help > Licenses |
 
 LibreOffice inputs are copied to `data/temp` under an ASCII name before conversion.
 Logs are written to `data/logs/converter.log`.
@@ -81,7 +97,7 @@ Requires Python 3.12.
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install -e ".[dev]"
-python tools/fetch_engines.py        # downloads ~1 GB of engines into engines/
+python tools/fetch_engines.py        # downloads the engines into engines/ (~1 GB installed)
 python -m universal_converter        # start the app
 python -m universal_converter --self-test   # convert samples with every engine
 pytest                               # tests
@@ -109,6 +125,13 @@ runs the packaged app's `--self-test` and uploads the zip as an artifact.
 a version bump. The **Engines** GitHub Actions workflow (run it manually) does the
 same on a clean Windows machine and reports the result.
 
+`fetch_engines.py` needs 7-Zip (`7z.exe`) for Ghostscript, whose official build is an
+installer: it is unpacked, never run. Use `--skip-optional` to leave Ghostscript out.
+
+LibreOffice is trimmed for headless conversion (about 440 MiB instead of 1 GB): English
+UI only, one icon theme, no help, Python, Java, Base/Firebird, PDF import or bundled
+extensions; see `remove` and `move` in `engines.json`. ImageMagick keeps only `magick.exe`.
+
 Note: LibreOffice does not work reliably from a path containing non-ASCII characters
 (é, ü, ...). The app warns about it at start-up; prefer a path such as `C:\Tools\Converter`.
 
@@ -116,4 +139,4 @@ Note: LibreOffice does not work reliably from a path containing non-ASCII charac
 
 Universal Converter is free software released under the
 [GNU General Public License v3.0 or later](LICENSE). Each bundled engine keeps its own
-licence; see `licenses/<engine>/` in a build.
+licence; see `THIRD_PARTY_NOTICES.md`, `licenses/<engine>/` in a build and Help > Licenses.

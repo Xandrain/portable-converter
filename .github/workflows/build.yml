@@ -120,7 +120,8 @@ jobs:
           Set-Content "$upd\staged\READY.json" '{"version": "test"}'
           $p = Start-Process $launcher -ArgumentList "--version" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "good update: exit code $($p.ExitCode)" }
-          foreach ($left in "staged", "PENDING", "previous", "ROLLED_BACK") {
+          # previous\ only keeps the old launcher, which ran the update (deleted next start).
+          foreach ($left in "staged", "PENDING", "previous\app", "ROLLED_BACK") {
             if (Test-Path "$upd\$left") { throw "good update: $left is still there" }
           }
           "good update applied and confirmed"
@@ -133,7 +134,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "broken update: exit code $($p.ExitCode)" }
           if ((Get-Item "$root\app\UniversalConverterApp.exe").Length -ne $size) { throw "broken update was not rolled back" }
           if (-not (Test-Path "$root\data\logs\version.txt")) { throw "previous version did not start" }
-          foreach ($left in "staged", "PENDING", "previous", "failed", "ROLLED_BACK") {
+          foreach ($left in "staged", "PENDING", "previous", "failed\app", "ROLLED_BACK") {
             if (Test-Path "$upd\$left") { throw "broken update: $left is still there" }
           }
           "broken update rolled back"

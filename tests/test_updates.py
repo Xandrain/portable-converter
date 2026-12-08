@@ -263,3 +263,15 @@ def test_controller_check_and_install(tmp_path, qapp, monkeypatch):
     assert changed == [True]
     assert reg.packages["ffmpeg"].installed_version == "9.2"
     parent.deleteLater()
+
+
+def test_cleanup_removes_previous_app_once_confirmed(tmp_path):
+    paths, _reg = make_root(tmp_path)
+    folder = upd.update_dir(paths)
+    (folder / "previous").mkdir(parents=True)
+    (folder / "PENDING").write_text("")
+    upd.cleanup_leftovers(paths)
+    assert (folder / "previous").exists()  # not confirmed yet: the launcher may roll back
+    (folder / "PENDING").unlink()
+    upd.cleanup_leftovers(paths)
+    assert not (folder / "previous").exists()

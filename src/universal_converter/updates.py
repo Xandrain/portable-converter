@@ -338,7 +338,17 @@ def _rmtree(path: Path) -> None:
 
 
 def cleanup_leftovers(paths: AppPaths) -> None:
-    """Remove folders left by an interrupted engine update (``.staging-*``, ``.old-*``)."""
+    """Remove folders left by an interrupted engine update (``.staging-*``, ``.old-*``)
+    and what remains of an earlier app update.
+
+    The launcher that applied an app update keeps running from
+    ``data/update/previous`` (or ``failed``) until the app exits, so its file can only
+    be deleted at a later start.
+    """
+    folder = update_dir(paths)
+    if not (folder / "PENDING").exists():
+        for name in ("previous", "failed"):
+            _rmtree(folder / name)
     for root in (paths.engines, paths.licenses):
         if not root.is_dir():
             continue

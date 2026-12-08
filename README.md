@@ -125,6 +125,10 @@ pytest                               # tests
 ruff check . ; ruff format --check . # lint
 ```
 
+Once the `.venv` exists, double-click **`UniversalConverter.cmd`** at the repository root
+to start the app without a terminal (it runs `.venv\Scripts\pythonw.exe -m
+universal_converter`).
+
 `tests/test_integration.py` runs real conversions when the engines are installed and is
 skipped otherwise. On a machine without the bundled engines, `UC_SYSTEM_ENGINES=1` lets
 the app use tools found on `PATH` (development only; the packaged app never does).
@@ -137,7 +141,11 @@ python tools/fetch_engines.py
 python tools/build.py      # -> dist/UniversalConverter/ and dist/UniversalConverter-<version>-win64.zip
 ```
 
-Nuitka `--standalone` produces a folder (never a single .exe). The **Build** GitHub Actions
+Nuitka `--standalone` produces a folder (never a single .exe), stored as `app/` in the
+portable folder. The root holds a single program, `UniversalConverter.exe`, a 40 KiB
+launcher compiled from `packaging/launcher.c` (MinGW-w64 gcc or MSVC) that starts
+`app\UniversalConverterApp.exe` with the same arguments and returns its exit code. The
+app finds its root (`engines/`, `data/`...) one level above `app/`. The **Build** GitHub Actions
 workflow (run it manually, or push a `v*` tag) does the same on a clean Windows runner,
 runs the packaged app's `--self-test` and uploads the zip as an artifact.
 

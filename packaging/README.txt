@@ -6,7 +6,8 @@ Everything stays in this folder: you can copy it to a USB stick.
 
 Start
 -----
-Double-click UniversalConverter.exe.
+Double-click UniversalConverter.exe (the only program in this folder; it starts the
+application stored in the app\ folder).
 
 Keep this folder in a path with plain ASCII characters (for example C:\Tools\Converter):
 LibreOffice, used for documents, can fail when the path contains accents.
@@ -28,9 +29,12 @@ folder named after the file. Choosing PDF as the output for PDF files compresses
 
 Folders
 -------
-engines\    FFmpeg, LibreOffice, ImageMagick, Pandoc, resvg, Poppler, Ghostscript
-            (unmodified builds; delete engines\ghostscript to remove the optional
-            AGPL engine used by Compress PDF)
+app\        the application itself (Python runtime and Qt libraries); do not start
+            anything in it directly, use UniversalConverter.exe
+engines\    FFmpeg, LibreOffice, ImageMagick, Pandoc, resvg, Poppler, Ghostscript,
+            pdf2docx (unmodified builds; delete engines\ghostscript or
+            engines\pdf2docx to remove the optional AGPL engines used by Compress PDF
+            and PDF to Word)
 licenses\   licence texts and source code links of every engine
 data\       settings, logs (data\logs), temporary files
 engines.json  versions and SHA-256 of the bundled engines

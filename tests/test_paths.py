@@ -83,3 +83,18 @@ def test_non_ascii_chars(path, expected):
 def test_has_non_ascii_root():
     assert AppPaths(Path("/tmp/Téléchargements")).has_non_ascii_root
     assert not AppPaths(Path("/tmp/Downloads")).has_non_ascii_root
+
+
+def test_root_for_executable(tmp_path):
+    from universal_converter.paths import root_for_executable
+
+    # Portable layout: launcher at the root, the Nuitka build in app/.
+    app = tmp_path / "UniversalConverter" / "app"
+    app.mkdir(parents=True)
+    assert root_for_executable(app / "UniversalConverterApp.exe") == app.parent
+    # Older layout (everything at the root), and an app/ that holds the engines itself.
+    flat = tmp_path / "flat"
+    flat.mkdir()
+    assert root_for_executable(flat / "UniversalConverter.exe") == flat
+    (app / "engines").mkdir()
+    assert root_for_executable(app / "UniversalConverterApp.exe") == app

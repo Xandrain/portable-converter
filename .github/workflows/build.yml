@@ -46,6 +46,7 @@ jobs:
       - name: Self-test the packaged app
         shell: pwsh
         run: |
+          # Through the root launcher, as a user would start it.
           $exe = "dist\UniversalConverter\UniversalConverter.exe"
           $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru
           Get-Content "dist\UniversalConverter\data\logs\self-test.log" -Encoding utf8
@@ -67,6 +68,8 @@ jobs:
           Get-ChildItem dist\*.zip | ForEach-Object { "{0} {1:N0} MiB" -f $_.Name, ($_.Length / 1MB) }
           $app = (Get-ChildItem dist\UniversalConverter -Recurse -File | Measure-Object Length -Sum).Sum
           "Unpacked folder: {0:N0} MiB" -f ($app / 1MB)
+          "Root folder content:"
+          Get-ChildItem dist\UniversalConverter | ForEach-Object { "  " + $_.Name }
       - uses: actions/upload-artifact@v4
         with:
           name: UniversalConverter-win64

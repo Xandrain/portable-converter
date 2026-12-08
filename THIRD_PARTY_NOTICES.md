@@ -28,7 +28,7 @@ This file is generated from `engines.json` by `tools/notices.py`.
 |---|---|---|---|---|
 | [Python](https://www.python.org/) | 3.12 | PSF-2.0 | Runtime of the application | <https://www.python.org/downloads/source/> |
 | [Qt for Python (PySide6, Shiboken6) and Qt](https://www.qt.io/qt-for-python) | 6 | LGPL-3.0-only | User interface. The Qt libraries are separate, replaceable DLL files. | <https://download.qt.io/official_releases/QtForPython/> |
-| [Nuitka runtime](https://nuitka.net/) | 2 | Apache-2.0 | Compiles the application into UniversalConverter.exe | <https://github.com/Nuitka/Nuitka> |
+| [Nuitka runtime](https://nuitka.net/) | 2 | Apache-2.0 | Compiles the application into app/UniversalConverterApp.exe | <https://github.com/Nuitka/Nuitka> |
 
 ## Notes
 

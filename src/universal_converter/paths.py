@@ -7,7 +7,8 @@ from any folder or USB stick without writing anywhere else.
 Layout of the app root::
 
     <root>/
-        UniversalConverter.exe   (frozen build only)
+        UniversalConverter.exe   launcher (frozen build only), starts app/...
+        app/                     UniversalConverterApp.exe, Python runtime, Qt DLLs
         engines/                 bundled third-party binaries
         licenses/                licence texts of the engines
         data/
@@ -38,7 +39,8 @@ def detect_app_root() -> Path:
     """Return the folder the application lives in.
 
     * ``UC_APP_ROOT`` environment variable, if set;
-    * frozen build: the folder containing the executable;
+    * frozen build: the folder containing the executable, or its parent when the
+      executable is in ``app/`` (the portable layout: launcher at the root);
     * from source: the repository root (two levels above this package).
     """
     override = os.environ.get(ENV_APP_ROOT)
@@ -46,8 +48,16 @@ def detect_app_root() -> Path:
         return Path(override).resolve()
     if is_frozen():
         # In a Nuitka --standalone build, sys.executable is the app's .exe.
-        return Path(sys.executable).resolve().parent
+        return root_for_executable(Path(sys.executable).resolve())
     return Path(__file__).resolve().parents[2]
+
+
+def root_for_executable(exe: Path) -> Path:
+    """App root for a frozen executable: ``<root>/app/X.exe`` -> ``<root>``."""
+    folder = exe.parent
+    if folder.name.lower() == "app" and not (folder / "engines").is_dir():
+        return folder.parent
+    return folder
 
 
 def non_ascii_chars(path: Path | str) -> list[str]:

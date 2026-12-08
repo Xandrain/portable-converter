@@ -66,7 +66,7 @@ RUNTIME_COMPONENTS = (
         "Nuitka runtime",
         "2",
         "Apache-2.0",
-        "Compiles the application into UniversalConverter.exe",
+        "Compiles the application into app/UniversalConverterApp.exe",
         "https://nuitka.net/",
         "https://github.com/Nuitka/Nuitka",
     ),

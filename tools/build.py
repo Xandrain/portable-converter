@@ -8,8 +8,11 @@ Steps:
 
 1. Nuitka ``--standalone`` (a folder, never ``--onefile``: fewer antivirus false
    positives, and the Qt DLLs stay replaceable as the LGPL requires) compiles
-   ``packaging/UniversalConverter.py`` into ``build/nuitka/UniversalConverter.dist``.
-2. ``dist/UniversalConverter/`` receives that folder plus ``engines/``, ``licenses/``
+   ``packaging/UniversalConverter.py`` into ``build/nuitka/UniversalConverter.dist``
+   (``UniversalConverterApp.exe`` and its runtime).
+2. ``dist/UniversalConverter/`` receives that folder as ``app/``, the root launcher
+   ``UniversalConverter.exe`` compiled from ``packaging/launcher.c`` (the only program
+   at the root; it starts ``app/UniversalConverterApp.exe``), plus ``engines/``, ``licenses/``
    (with the Python, Qt/PySide6 and Nuitka licences added), ``engines.json``,
    ``THIRD_PARTY_NOTICES.md``, ``LICENSE``, ``README.txt`` and an empty ``data/``.
 3. ``dist/UniversalConverter-<version>-win64.zip`` is created from it.
@@ -49,6 +52,8 @@ RUNTIME_LICENSE_URLS = (
     ),
 )
 APP_DIR_NAME = "UniversalConverter"
+APP_EXE_NAME = "UniversalConverterApp"  # the Nuitka build, in app/
+LAUNCHER_SRC = REPO / "packaging" / "launcher.c"
 BUILD = REPO / "build" / "nuitka"
 DIST = REPO / "dist"
 APP = DIST / APP_DIR_NAME
@@ -72,7 +77,7 @@ def nuitka(ver: str) -> Path:
         "--assume-yes-for-downloads",
         "--remove-output",
         f"--output-dir={BUILD}",
-        f"--output-filename={APP_DIR_NAME}",
+        f"--output-filename={APP_EXE_NAME}",
         "--product-name=Universal Converter",
         f"--product-version={numeric}",
         f"--file-version={numeric}",
@@ -95,7 +100,9 @@ def nuitka(ver: str) -> Path:
 def assemble(nuitka_dist: Path, *, require_engines: bool) -> None:
     if APP.exists():
         shutil.rmtree(APP)
-    shutil.copytree(nuitka_dist, APP)
+    # Only the launcher sits at the root; the runtime and Qt DLLs go to app/.
+    shutil.copytree(nuitka_dist, APP / "app")
+    compile_launcher(APP / f"{APP_DIR_NAME}.exe")
 
     engines = REPO / "engines"
     installed = [d for d in engines.iterdir() if d.is_dir()] if engines.is_dir() else []
@@ -121,6 +128,37 @@ def assemble(nuitka_dist: Path, *, require_engines: bool) -> None:
         "You can delete this folder's contents at any time while the app is closed.\n",
         encoding="utf-8",
     )
+
+
+def find_c_compiler() -> list[str] | None:
+    """A C compiler for the launcher: MinGW-w64 gcc (PATH, cross or Nuitka's), or MSVC."""
+    for name in ("x86_64-w64-mingw32-gcc", "gcc"):
+        exe = shutil.which(name)
+        if exe and (name != "gcc" or sys.platform == "win32"):
+            return [exe, "-O2", "-s", "-municode", "-mwindows"]
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        found = sorted(Path(local, "Nuitka", "Nuitka", "Cache").glob("**/mingw64/bin/gcc.exe"))
+        if found:
+            return [str(found[-1]), "-O2", "-s", "-municode", "-mwindows"]
+    if shutil.which("cl"):
+        return ["cl", "/nologo", "/O2"]
+    return None
+
+
+def compile_launcher(target: Path) -> None:
+    """Build the root UniversalConverter.exe from packaging/launcher.c."""
+    cc = find_c_compiler()
+    if cc is None:
+        raise SystemExit("no C compiler found for the launcher (install MinGW-w64 gcc)")
+    if Path(cc[0]).name.lower().startswith("cl"):
+        cmd = [*cc, str(LAUNCHER_SRC), f"/Fe{target}", "/link", "/SUBSYSTEM:WINDOWS",
+               "user32.lib"]  # fmt: skip
+    else:
+        cmd = [*cc, str(LAUNCHER_SRC), "-o", str(target)]
+    print("+", " ".join(cmd), flush=True)
+    subprocess.run(cmd, check=True, cwd=BUILD.parent if BUILD.parent.is_dir() else REPO)
+    print(f"  launcher {target.name} ({target.stat().st_size >> 10} KiB)")
 
 
 def write_runtime_licenses(target: Path) -> None:

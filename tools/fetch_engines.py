@@ -203,15 +203,15 @@ def download(url: str, dest: Path, *, quiet: bool = False) -> None:
         with urllib.request.urlopen(req, timeout=60) as resp, part.open("wb") as out:
             total = int(resp.headers.get("Content-Length") or 0)
             done = 0
+            last = -1
             while chunk := resp.read(CHUNK):
                 out.write(chunk)
                 done += len(chunk)
-                if not quiet:
-                    if total:
-                        pct = done * 100 // total
-                        print(f"\r  {done >> 20} / {total >> 20} MiB ({pct}%)", end="", flush=True)
-                    else:
-                        print(f"\r  {done >> 20} MiB", end="", flush=True)
+                step = (done * 20 // total) if total else (done >> 24)
+                if not quiet and step != last:
+                    last = step
+                    size = f"{done >> 20} / {total >> 20} MiB" if total else f"{done >> 20} MiB"
+                    print(f"\r  {size}", end="", flush=True)
         if not quiet:
             print()
     except OSError as exc:
@@ -492,9 +492,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.pin:
             # Without names, pin only the engines that have no hash yet.
             targets = selected if args.names else [e for e in selected if not e.sha256]
+            failures = 0
             for e in targets:
-                pin(e, args.manifest, args.cache)
-            return 0
+                try:
+                    pin(e, args.manifest, args.cache)
+                except FetchError as exc:
+                    failures += 1
+                    print(f"  ERROR: {exc}", file=sys.stderr)
+            return 1 if failures else 0
 
         failures = 0
         for e in selected:

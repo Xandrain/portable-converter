@@ -1,0 +1,75 @@
+name: Build
+
+# Manual (or on a v* tag): builds the portable Windows folder with Nuitka, runs the
+# integration tests and the packaged app's --self-test, and uploads the zip.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev,build]"
+
+      - name: Cache engines
+        uses: actions/cache@v4
+        with:
+          path: |
+            engines
+            licenses
+          key: engines-${{ hashFiles('engines.json') }}-v1
+      - name: Fetch engines
+        run: python tools/fetch_engines.py
+
+      - name: Integration tests (real engines)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q tests/test_integration.py -rs
+      - name: Cache Nuitka
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\Nuitka\Nuitka\Cache
+          key: nuitka-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+      - name: Build (Nuitka standalone)
+        run: python tools/build.py --no-zip --require-engines
+
+      - name: Self-test the packaged app
+        shell: pwsh
+        run: |
+          $exe = "dist\UniversalConverter\UniversalConverter.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru
+          Get-Content "dist\UniversalConverter\data\logs\self-test.log" -Encoding utf8
+          "exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Upload packaged self-test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: packaged-logs
+          path: dist/UniversalConverter/data/logs/
+          if-no-files-found: ignore
+
+      - name: Zip
+        run: python tools/build.py --zip-only
+      - name: Report size
+        shell: pwsh
+        run: |
+          Get-ChildItem dist\*.zip | ForEach-Object { "{0} {1:N0} MiB" -f $_.Name, ($_.Length / 1MB) }
+          $app = (Get-ChildItem dist\UniversalConverter -Recurse -File | Measure-Object Length -Sum).Sum
+          "Unpacked folder: {0:N0} MiB" -f ($app / 1MB)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UniversalConverter-win64
+          path: dist/*.zip
+          compression-level: 0
+          retention-days: 14

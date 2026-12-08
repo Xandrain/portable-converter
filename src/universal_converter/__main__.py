@@ -1,22 +1,81 @@
-"""Entry point: ``python -m universal_converter``."""
+"""Entry point: ``python -m universal_converter`` or ``UniversalConverter.exe``.
+
+Options:
+  --self-test   convert generated samples with every engine, write
+                data/logs/self-test.log and exit (0 = all passed)
+  --keep        with --self-test, keep the generated files in data/temp
+"""
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import logging
+import logging.handlers
+import shutil
 import sys
 
 from universal_converter import APP_NAME, __version__
-from universal_converter.paths import get_paths, non_ascii_chars
+from universal_converter.paths import AppPaths, get_paths, non_ascii_chars
+
+log = logging.getLogger("universal_converter")
 
 
-def main() -> int:
-    from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
+def setup_logging(paths: AppPaths) -> None:
+    handler = logging.handlers.RotatingFileHandler(
+        paths.logs / "converter.log", maxBytes=2 << 20, backupCount=2, encoding="utf-8"
+    )
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    root = logging.getLogger()
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
 
+
+def clean_temp(paths: AppPaths) -> None:
+    """Empty data/temp left over from a previous run (kept self-test folders included)."""
+    if not paths.temp.is_dir():
+        return
+    for child in paths.temp.iterdir():
+        if child.is_dir():
+            shutil.rmtree(child, ignore_errors=True)
+        else:
+            with contextlib.suppress(OSError):
+                child.unlink()
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="UniversalConverter", add_help=True)
+    parser.add_argument("--self-test", action="store_true", help="run the built-in self-test")
+    parser.add_argument("--keep", action="store_true", help="keep self-test files")
+    args, _qt_args = parser.parse_known_args(argv)
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(sys.argv[1:] if argv is None else argv)
     paths = get_paths()
+    writable = paths.is_writable()
+    if writable:
+        setup_logging(paths)
+        clean_temp(paths)
+        log.info("%s %s starting from %s", APP_NAME, __version__, paths.root)
+
+    from universal_converter.core import ConverterCore
+
+    if args.self_test:
+        if not writable:
+            return 2
+        from universal_converter.selftest import run_self_test
+
+        return run_self_test(ConverterCore(paths), keep=args.keep)
+
+    from PySide6.QtWidgets import QApplication, QMessageBox
+
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
 
-    if not paths.is_writable():
+    if not writable:
         QMessageBox.critical(
             None,
             APP_NAME,
@@ -36,10 +95,9 @@ def main() -> int:
             "to a path that only uses plain ASCII characters, e.g. C:\\Tools\\Converter.",
         )
 
-    # Placeholder window: the real UI is built in Phase 1.
-    window = QLabel(f"{APP_NAME} {__version__}\n\nApp folder: {paths.root}")
-    window.setMargin(24)
-    window.setWindowTitle(APP_NAME)
+    from universal_converter.ui.main_window import MainWindow
+
+    window = MainWindow(ConverterCore(paths))
     window.show()
     return app.exec()
 

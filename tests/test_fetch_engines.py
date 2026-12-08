@@ -232,3 +232,33 @@ def test_7z_extraction(tmp_path):
     out.mkdir()
     fe.extract_7z(archive, out)
     assert (out / "pkg/bin/x.exe").read_bytes() == b"hi"
+
+
+def test_prune_protect_and_relocate(tmp_path):
+    for rel in (
+        "share/config/images_colibre.zip",
+        "share/config/images_breeze.zip",
+        "share/config/soffice.cfg/x.xml",
+        "System64/msvcp140.dll",
+        "program/soffice.bin",
+        "program/msvcp140.dll",
+        "System64/vcruntime140.dll",
+    ):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(rel)
+    assert fe.relocate(tmp_path, {"System64": "program", "missing": "program"}) == 1
+    assert (tmp_path / "program/msvcp140.dll").read_text() == "program/msvcp140.dll"
+    assert (tmp_path / "program/vcruntime140.dll").is_file()
+    deleted = fe.prune(
+        tmp_path,
+        keep=[],
+        remove=["share/config/images_*", "!share/config/images_colibre.zip", "System64/**"],
+    )
+    assert deleted == 2
+    assert (tmp_path / "share/config/images_colibre.zip").is_file()
+    assert not (tmp_path / "share/config/images_breeze.zip").exists()
+    assert (tmp_path / "share/config/soffice.cfg/x.xml").is_file()
+    assert not (tmp_path / "System64").exists()
+    with pytest.raises(fe.FetchError):
+        fe.relocate(tmp_path, {"../x": "program"})

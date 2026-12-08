@@ -4,7 +4,9 @@ Each :class:`Rule` says "these inputs can become these outputs with this adapter
 UI asks :meth:`ConversionMatrix.common_outputs` for the formats every selected file can
 be converted to, and only offers those. Routes whose engine is not installed are hidden.
 
-Phase 2 adds Markdown (Pandoc), PDF input (Poppler) and SVG input (resvg) as new rules.
+Several adapters chain two engines (Markdown to PDF: Pandoc then LibreOffice; SVG to
+JPG: resvg then ImageMagick); their adapter name lists both, and the route is only
+offered when both engines are installed.
 """
 
 from __future__ import annotations
@@ -22,6 +24,10 @@ AUDIOS = ("mp3", "wav", "aac", "flac", "ogg")
 WRITER_IN = ("docx", "doc", "odt", "rtf", "txt", "html")
 WRITER_OUT = ("pdf", "docx", "odt", "rtf", "txt", "html")
 OFFICE_TO_PDF = ("pptx", "ppt", "odp", "xlsx", "xls", "ods")
+MARKDOWN_OUT = ("html", "docx", "odt", "rtf", "txt")
+TO_MARKDOWN = ("docx", "odt", "rtf", "html")
+PDF_OUT = ("png", "jpg", "tiff", "txt")
+SVG_CHAIN_OUT = ("jpg", "webp", "tiff", "bmp", "gif", "ico", "pdf")
 
 
 @dataclass(frozen=True)
@@ -45,6 +51,16 @@ RULES: tuple[Rule, ...] = (
     # Documents (LibreOffice).
     Rule(WRITER_IN, WRITER_OUT, "soffice", same_format=False),
     Rule(OFFICE_TO_PDF, ("pdf",), "soffice"),
+    # Markdown (Pandoc); to PDF through a DOCX printed by LibreOffice.
+    Rule(("md",), MARKDOWN_OUT, "pandoc"),
+    Rule(("md",), ("pdf",), "pandoc+soffice"),
+    Rule(TO_MARKDOWN, ("md",), "pandoc"),
+    # PDF input: pages to images and text (Poppler), Compress PDF (Ghostscript, optional).
+    Rule(("pdf",), PDF_OUT, "poppler"),
+    Rule(("pdf",), ("pdf",), "ghostscript"),
+    # SVG (resvg, then ImageMagick for the other formats and for resizing).
+    Rule(("svg",), ("png",), "resvg"),
+    Rule(("svg",), SVG_CHAIN_OUT, "resvg+magick"),
 )
 
 

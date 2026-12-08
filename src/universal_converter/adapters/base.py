@@ -9,11 +9,16 @@ build the next command, without threads.
 
 The output is always written to ``task.part`` (same folder and extension as the final
 file, with ``.uc-part`` in the name); the job queue renames it once the adapter has
-returned and :meth:`Adapter.validate_output` passed.
+returned and :meth:`Adapter.validate_output` passed. An adapter that produces several
+files (one image per PDF page) calls :meth:`Task.use_folder_output`: the output then
+becomes a folder named after the file, written as ``<name>.uc-part`` and renamed the
+same way.
 """
 
 from __future__ import annotations
 
+import shutil
+import uuid
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -65,11 +70,26 @@ class Task:
     settings: ConversionSettings = field(default_factory=ConversionSettings)
     worker: int = 0
     """Index of the pool slot running the task (selects the LibreOffice profile)."""
+    folder_output: bool = False
+    """True when :attr:`output` is a folder holding several files (see use_folder_output)."""
 
     @property
     def part(self) -> Path:
         """Temporary output path, renamed to :attr:`output` on success."""
+        if self.folder_output:
+            return self.output.with_name(self.output.name + PART_MARK)
         return self.output.with_name(self.output.stem + PART_MARK + self.output.suffix)
+
+    def use_folder_output(self) -> Path:
+        """Switch to a folder output (``report.png`` -> ``report/``); returns the part folder.
+
+        The files inside are named ``<folder name>-<n><ext>``.
+        """
+        if not self.folder_output:
+            self.output = self.output.with_name(self.output.stem)
+            self.folder_output = True
+        self.part.mkdir(parents=True, exist_ok=True)
+        return self.part
 
 
 @dataclass
@@ -81,7 +101,9 @@ class Step:
     timeout: float | None = None
     """Seconds before the process is killed; None for no limit."""
     progress: Callable[[str], float | None] | None = None
-    """Called with each stdout line; returns a fraction 0..1 or None."""
+    """Called with each output line; returns a fraction 0..1 or None."""
+    progress_stream: str = "stdout"
+    """Where the progress lines are printed: ``stdout`` or ``stderr``."""
     label: str = ""
 
 
@@ -128,9 +150,26 @@ class Adapter:
         raise NotImplementedError
         yield  # makes this a generator
 
+    def work_dir(self, task: Task, prefix: str) -> Path:
+        """A fresh ASCII-named folder in ``data/temp`` for intermediate files."""
+        work = self.paths.temp / f"{prefix}-{task.id:05d}-{uuid.uuid4().hex[:8]}"
+        work.mkdir(parents=True)
+        return work
+
+    @staticmethod
+    def remove_work_dir(work: Path) -> None:
+        shutil.rmtree(work, ignore_errors=True)
+
     def validate_output(self, task: Task, path: Path | None = None) -> None:
         """Raise :class:`ConversionError` if the output file is missing or wrong."""
         path = path or task.part
+        if path.is_dir():
+            files = sorted(p for p in path.iterdir() if p.is_file())
+            if not files:
+                raise ConversionError("The engine did not produce any file.")
+            for file in files:
+                self.validate_output(task, file)
+            return
         try:
             size = path.stat().st_size
         except OSError:

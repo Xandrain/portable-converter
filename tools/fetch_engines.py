@@ -7,7 +7,8 @@ Reads ``engines.json`` at the repository root and, for each engine:
 2. verifies its SHA-256 against the manifest (refuses to go on if it differs);
 3. extracts it (zip, 7z, msi, or NSIS installer with ``"archive": "nsis"``) to staging;
 4. drops the single top-level folder if the archive has one (``strip_root``);
-5. prunes the files the app does not need (``keep`` / ``remove`` globs);
+5. moves files where the app needs them (``move``: folder -> folder) and prunes the
+   files it does not need (``keep`` / ``remove`` globs, ``!`` protects from ``remove``);
 6. replaces ``engines/<name>/`` with the result and writes
    ``engines/<name>/.engine.json`` (version + hash) so the next run can skip it;
 7. copies the licence files into ``licenses/<name>/`` with a ``SOURCE.txt``.
@@ -68,6 +69,7 @@ class Engine:
     strip_root: bool = True
     keep: list[str] = field(default_factory=list)
     remove: list[str] = field(default_factory=list)
+    move: dict[str, str] = field(default_factory=dict)
     license_files: list[str] = field(default_factory=list)
     license_urls: list[str] = field(default_factory=list)
     source_url: str = ""
@@ -166,13 +168,18 @@ def relative_files(root: Path) -> list[str]:
 def prune(root: Path, keep: list[str], remove: list[str]) -> int:
     """Delete files not matching ``keep`` (if given) or matching ``remove``.
 
+    A ``remove`` pattern starting with ``!`` protects the files it matches from the
+    other ``remove`` patterns, e.g. ``"share/config/images_*"`` with
+    ``"!share/config/images_colibre.zip"``.
     Returns the number of deleted files. Empty folders are removed afterwards.
     """
     keep_re = [glob_to_regex(p) for p in keep]
-    remove_re = [glob_to_regex(p) for p in remove]
+    remove_re = [glob_to_regex(p) for p in remove if not p.startswith("!")]
+    protect_re = [glob_to_regex(p[1:]) for p in remove if p.startswith("!")]
     deleted = 0
     for rel in relative_files(root):
-        drop = (keep_re and not matches_any(rel, keep_re)) or matches_any(rel, remove_re)
+        removed = matches_any(rel, remove_re) and not matches_any(rel, protect_re)
+        drop = (keep_re and not matches_any(rel, keep_re)) or removed
         if drop:
             (root / rel).unlink()
             deleted += 1
@@ -363,6 +370,30 @@ def strip_single_root(folder: Path) -> Path:
 # --------------------------------------------------------------------------- install
 
 
+def relocate(root: Path, moves: dict[str, str]) -> int:
+    """Move the files of each source folder into a destination folder (never overwrites).
+
+    Used for the LibreOffice MSI, whose administrative install puts the Visual C++
+    runtime in ``System64/`` instead of next to ``soffice.bin``. Returns the number of
+    files moved.
+    """
+    moved = 0
+    for src_rel, dest_rel in moves.items():
+        src = root / src_rel
+        dest = root / dest_rel
+        _check_member(root, src_rel)
+        _check_member(root, dest_rel)
+        if not src.is_dir():
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        for file in sorted(p for p in src.iterdir() if p.is_file()):
+            target = dest / file.name
+            if not target.exists():
+                shutil.move(str(file), str(target))
+                moved += 1
+    return moved
+
+
 def installed_stamp(engine_dir: Path) -> dict | None:
     try:
         return json.loads((engine_dir / STAMP_NAME).read_text(encoding="utf-8"))
@@ -440,6 +471,7 @@ def install(
 
         # Licences are copied before pruning so they survive a narrow 'keep' list.
         copied = write_licenses(eng, content, licenses_root)
+        relocate(content, eng.move)
         deleted = prune(content, eng.keep, eng.remove)
         if not any(content.iterdir()):
             raise FetchError(f"{eng.name}: nothing left after pruning, check 'keep'")

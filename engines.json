@@ -32,15 +32,46 @@
         "readmes/**",
         "share/gallery/**",
         "share/template/**",
-        "share/extensions/dict-*/**",
-        "share/autotext/**"
+        "share/autotext/**",
+        "share/extensions/**",
+        "Fonts/**",
+        "System/**",
+        "System64/**",
+        "program/resource/**",
+        "!program/resource/common/**",
+        "share/registry/Langpack-*.xcd",
+        "!share/registry/Langpack-en-US.xcd",
+        "share/registry/res/fcfg_langpack_*.xcd",
+        "!share/registry/res/fcfg_langpack_en-US.xcd",
+        "share/registry/res/registry_*.xcd",
+        "!share/registry/res/registry_en-US.xcd",
+        "share/config/images_*",
+        "!share/config/images_colibre.zip",
+        "program/python-core-*/**",
+        "program/python*.exe",
+        "program/python3*.dll",
+        "program/pyuno.pyd",
+        "program/pythonloader*",
+        "program/*.py",
+        "share/Scripts/**",
+        "program/wizards/**",
+        "share/wizards/**",
+        "program/classes/**",
+        "share/xpdfimport/**",
+        "program/xpdfimport.exe",
+        "program/Engine12.dll",
+        "program/intl/**",
+        "share/firebird/**"
       ],
       "license_files": [
         "LICENSE*",
         "NOTICE*",
         "CREDITS*"
       ],
-      "notes": "'Still' branch. Extracted with an administrative MSI install (msiexec /a), no system changes. Deeper trimming is done in phase 2 once conversions are covered by tests."
+      "notes": "'Still' branch. Extracted with an administrative MSI install (msiexec /a), no system changes. Trimmed for headless conversion: English UI only, one icon theme, no help, Python, Java, Firebird (Base), PDF import, wizards or bundled extensions. The Visual C++ runtime is moved next to soffice.bin so it runs on PCs without the redistributable. The fonts the MSI meant for the Windows Fonts folder are dropped (Windows fonts are used).",
+      "move": {
+        "System64": "program"
+      }
     },
     {
       "name": "pandoc",
@@ -124,7 +155,7 @@
       "name": "ghostscript",
       "version": "10.08.0",
       "url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs10080w64.exe",
-      "sha256": "",
+      "sha256": "52a91b8bf09298788d7a57b9206127026c23eacd75405f0a131e26dc381dce50",
       "license": "AGPL-3.0-or-later",
       "archive": "nsis",
       "strip_root": false,

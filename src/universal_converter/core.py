@@ -12,6 +12,12 @@ ADAPTER_PURPOSE = {
     "ffmpeg": ("FFmpeg", "video and audio"),
     "magick": ("ImageMagick", "images"),
     "soffice": ("LibreOffice", "documents"),
+    "pandoc": ("Pandoc", "Markdown"),
+    "pandoc+soffice": ("Pandoc + LibreOffice", "Markdown to PDF"),
+    "poppler": ("Poppler", "PDF to images and text"),
+    "resvg": ("resvg", "SVG"),
+    "resvg+magick": ("resvg + ImageMagick", "SVG to other image formats"),
+    "ghostscript": ("Ghostscript", "Compress PDF, optional"),
 }
 
 
@@ -29,11 +35,14 @@ class ConverterCore:
         return adapter is not None and adapter.available()
 
     def missing(self) -> list[tuple[str, str]]:
-        """(engine label, purpose) of every adapter whose engine is not installed."""
+        """(engine label, purpose) of every engine adapter that is not installed.
+
+        Chained adapters (``a+b``) are not listed on their own: their engines are.
+        """
         return [
             ADAPTER_PURPOSE.get(name, (name, name))
             for name in self.adapters
-            if not self.adapter_available(name)
+            if "+" not in name and not self.adapter_available(name)
         ]
 
     def supported_inputs(self) -> set[str]:

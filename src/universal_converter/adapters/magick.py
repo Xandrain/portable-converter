@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from universal_converter.adapters.base import Adapter, Step, StepGenerator, Task
 from universal_converter.presets import (
     IMAGE_QUALITY,
@@ -18,13 +20,14 @@ class MagickAdapter(Adapter):
     name = "magick"
     tools = ("magick",)
 
-    def build_command(self, task: Task) -> list[str]:
+    def build_command(self, task: Task, source: Path | None = None) -> list[str]:
+        """``source`` replaces the task's file (an intermediate PNG made from an SVG)."""
         s = task.settings
         out = task.output_fmt.id
         # [0]: first frame / page only (animated GIF, multi-page TIFF).
         args = [
             "-limit", "memory", "1GiB", "-limit", "map", "2GiB",
-            f"{task.source}[0]",
+            f"{source or task.source}[0]",
             "-auto-orient",
         ]  # fmt: skip
         if s.max_edge:

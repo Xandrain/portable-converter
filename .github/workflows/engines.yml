@@ -57,6 +57,9 @@ jobs:
           "--- 60 largest files ---"
           Get-ChildItem $lo -Recurse -File | Sort-Object Length -Descending | Select-Object -First 60 |
             ForEach-Object { "{0,8:N1} MiB  {1}" -f ($_.Length / 1MB), $_.FullName.Substring($lo.Path.Length) }
+          "--- ImageMagick: 25 largest files ---"
+          Get-ChildItem engines\imagemagick -Recurse -File | Sort-Object Length -Descending | Select-Object -First 25 |
+            ForEach-Object { "{0,8:N1} MiB  {1}" -f ($_.Length / 1MB), $_.Name }
       - name: Ghostscript files
         if: always()
         shell: pwsh

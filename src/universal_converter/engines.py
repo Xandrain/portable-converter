@@ -56,6 +56,7 @@ TOOLS: dict[str, ToolSpec] = {
         "poppler", ("Library/bin/pdftotext.exe", "**/pdftotext.exe"), ("pdftotext",)
     ),
     "pdfinfo": ToolSpec("poppler", ("Library/bin/pdfinfo.exe", "**/pdfinfo.exe"), ("pdfinfo",)),
+    "gs": ToolSpec("ghostscript", ("bin/gswin64c.exe", "**/gswin64c.exe"), ("gswin64c", "gs")),
 }
 
 PACKAGE_LABELS = {
@@ -65,6 +66,7 @@ PACKAGE_LABELS = {
     "imagemagick": "ImageMagick",
     "resvg": "resvg",
     "poppler": "Poppler",
+    "ghostscript": "Ghostscript",
 }
 
 

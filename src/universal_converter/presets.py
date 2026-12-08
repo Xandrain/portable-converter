@@ -46,6 +46,16 @@ COMPRESSION_LABELS = {
     Compression.MAXIMUM: "Maximum (slower)",
 }
 
+# Rendering resolution of PDF pages turned into images (dots per inch).
+PDF_DPI_CHOICES = (72, 150, 300, 600)
+PDF_DPI_LABELS = {
+    72: "72 DPI (screen, small)",
+    150: "150 DPI (standard)",
+    300: "300 DPI (print)",
+    600: "600 DPI (high detail, large)",
+}
+DEFAULT_PDF_DPI = 150
+
 # Longest edge in pixels for each resolution preset (video and images).
 MAX_EDGE = {
     Resolution.R2160: 3840,
@@ -60,6 +70,8 @@ class ConversionSettings:
     quality: Quality = Quality.MEDIUM
     resolution: Resolution = Resolution.ORIGINAL
     compression: Compression = Compression.BALANCED
+    pdf_dpi: int = DEFAULT_PDF_DPI
+    """Resolution used to turn PDF pages into images."""
 
     @property
     def max_edge(self) -> int | None:
@@ -71,6 +83,7 @@ class ConversionSettings:
             "quality": self.quality.value,
             "resolution": self.resolution.value,
             "compression": self.compression.value,
+            "pdf_dpi": self.pdf_dpi,
         }
 
     @classmethod
@@ -85,6 +98,7 @@ class ConversionSettings:
             quality=pick(Quality, "quality", Quality.MEDIUM),
             resolution=pick(Resolution, "resolution", Resolution.ORIGINAL),
             compression=pick(Compression, "compression", Compression.BALANCED),
+            pdf_dpi=dpi if (dpi := data.get("pdf_dpi")) in PDF_DPI_CHOICES else DEFAULT_PDF_DPI,
         )
 
 
@@ -117,3 +131,14 @@ IMAGE_QUALITY = {Quality.HIGH: 95, Quality.MEDIUM: 85, Quality.SMALL: 70}
 PNG_LEVEL = {Compression.FAST: 3, Compression.BALANCED: 6, Compression.MAXIMUM: 9}
 WEBP_METHOD = {Compression.FAST: 2, Compression.BALANCED: 4, Compression.MAXIMUM: 6}
 TIFF_COMPRESS = {Compression.FAST: "LZW", Compression.BALANCED: "Zip", Compression.MAXIMUM: "Zip"}
+
+# PDF pages to images (Poppler pdftoppm).
+PDF_TIFF_COMPRESS = {
+    Compression.FAST: "lzw",
+    Compression.BALANCED: "deflate",
+    Compression.MAXIMUM: "deflate",
+}
+
+# Compress PDF (Ghostscript -dPDFSETTINGS): High keeps print quality (300 dpi images),
+# Medium is the "ebook" preset (150 dpi), Small file the "screen" preset (72 dpi).
+GS_PDFSETTINGS = {Quality.HIGH: "/printer", Quality.MEDIUM: "/ebook", Quality.SMALL: "/screen"}

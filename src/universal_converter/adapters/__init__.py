@@ -11,11 +11,26 @@ from universal_converter.adapters.base import (
     Task,
 )
 from universal_converter.adapters.ffmpeg import FFmpegAdapter
+from universal_converter.adapters.ghostscript import GhostscriptAdapter
 from universal_converter.adapters.magick import MagickAdapter
+from universal_converter.adapters.pandoc import MarkdownPdfAdapter, PandocAdapter
+from universal_converter.adapters.poppler import PopplerAdapter
 from universal_converter.adapters.soffice import SofficeAdapter
+from universal_converter.adapters.svg import SvgAdapter, SvgChainAdapter
 
 ADAPTER_CLASSES: dict[str, type[Adapter]] = {
-    cls.name: cls for cls in (FFmpegAdapter, MagickAdapter, SofficeAdapter)
+    cls.name: cls
+    for cls in (
+        FFmpegAdapter,
+        MagickAdapter,
+        SofficeAdapter,
+        PandocAdapter,
+        MarkdownPdfAdapter,
+        PopplerAdapter,
+        SvgAdapter,
+        SvgChainAdapter,
+        GhostscriptAdapter,
+    )
 }
 
 __all__ = [
@@ -23,10 +38,16 @@ __all__ = [
     "Adapter",
     "ConversionError",
     "FFmpegAdapter",
+    "GhostscriptAdapter",
     "MagickAdapter",
+    "MarkdownPdfAdapter",
+    "PandocAdapter",
+    "PopplerAdapter",
     "SofficeAdapter",
     "Step",
     "StepGenerator",
     "StepResult",
+    "SvgAdapter",
+    "SvgChainAdapter",
     "Task",
 ]

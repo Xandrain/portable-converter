@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -36,6 +37,10 @@ def default_pool_sizes(cpu: int | None = None) -> dict[str, int]:
         "ffmpeg-audio": max(1, cpu // 2),
         "magick": max(1, min(cpu, 8)),
         "soffice": 2,
+        "pandoc": max(1, min(cpu, 4)),
+        "poppler": max(1, min(cpu // 2, 4)),
+        "resvg": max(1, min(cpu, 8)),
+        "ghostscript": max(1, min(cpu // 2, 4)),
     }
 
 
@@ -73,6 +78,7 @@ class Job:
     stdout: bytearray = field(default_factory=bytearray)
     stderr: bytearray = field(default_factory=bytearray)
     line_buf: bytearray = field(default_factory=bytearray)
+    err_line_buf: bytearray = field(default_factory=bytearray)
 
     @property
     def id(self) -> int:
@@ -250,6 +256,7 @@ class JobQueue(QObject):
         job.stdout.clear()
         job.stderr.clear()
         job.line_buf.clear()
+        job.err_line_buf.clear()
         job.timed_out = False
         if step.label:
             job.message = step.label
@@ -283,22 +290,28 @@ class JobQueue(QObject):
         data = bytes(job.process.readAllStandardOutput())
         if len(job.stdout) < MAX_CAPTURE:
             job.stdout.extend(data[: MAX_CAPTURE - len(job.stdout)])
-        if job.step is None or job.step.progress is None:
-            return
-        job.line_buf.extend(data)
-        *lines, rest = bytes(job.line_buf).split(b"\n")
-        job.line_buf = bytearray(rest)
-        for raw in lines:
-            value = job.step.progress(raw.decode("utf-8", errors="replace"))
-            if value is not None:
-                self._set_progress(job, value)
+        self._feed_progress(job, data, job.line_buf, "stdout")
 
     def _on_stderr(self, job: Job) -> None:
         if job.process is None:
             return
-        job.stderr.extend(bytes(job.process.readAllStandardError()))
+        data = bytes(job.process.readAllStandardError())
+        job.stderr.extend(data)
         if len(job.stderr) > MAX_STDERR:
             del job.stderr[: len(job.stderr) - MAX_STDERR]
+        self._feed_progress(job, data, job.err_line_buf, "stderr")
+
+    def _feed_progress(self, job: Job, data: bytes, buf: bytearray, stream: str) -> None:
+        step = job.step
+        if step is None or step.progress is None or step.progress_stream != stream:
+            return
+        buf.extend(data)
+        *lines, rest = bytes(buf).replace(b"\r", b"\n").split(b"\n")
+        buf[:] = rest
+        for raw in lines:
+            value = step.progress(raw.decode("utf-8", errors="replace"))
+            if value is not None:
+                self._set_progress(job, value)
 
     def _on_timeout(self, job: Job) -> None:
         if job.process is not None and job.process.state() != QProcess.NotRunning:
@@ -322,10 +335,12 @@ class JobQueue(QObject):
             return
         self._on_stdout(job)
         self._on_stderr(job)
-        if job.line_buf and job.step and job.step.progress:
-            value = job.step.progress(job.line_buf.decode("utf-8", errors="replace"))
-            if value is not None:
-                self._set_progress(job, value)
+        if job.step and job.step.progress:
+            buf = job.err_line_buf if job.step.progress_stream == "stderr" else job.line_buf
+            if buf:
+                value = job.step.progress(buf.decode("utf-8", errors="replace"))
+                if value is not None:
+                    self._set_progress(job, value)
         result = StepResult(
             exit_code=code if status == QProcess.NormalExit else -1,
             stdout=job.stdout.decode("utf-8", errors="replace"),
@@ -396,8 +411,12 @@ class JobQueue(QObject):
         job.step = None
         job.gen = None
         if state is not JobState.DONE:
+            part = job.task.part
             with contextlib.suppress(OSError):
-                job.task.part.unlink(missing_ok=True)
+                if part.is_dir():
+                    shutil.rmtree(part)
+                else:
+                    part.unlink(missing_ok=True)
         self.job_finished.emit(job.id, state.value, message)
         self._emit_overall()
         if schedule:

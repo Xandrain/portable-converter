@@ -13,6 +13,7 @@ import shutil
 import uuid
 from pathlib import Path
 
+from universal_converter import formats
 from universal_converter.adapters.base import (
     Adapter,
     ConversionError,
@@ -50,7 +51,9 @@ class SofficeAdapter(Adapter):
     def profile_uri(self, task: Task) -> str:
         return self.paths.lo_profile(task.worker).resolve().as_uri()
 
-    def build_command(self, task: Task, staged: Path, outdir: Path) -> list[str]:
+    def build_command(
+        self, task: Task, staged: Path, outdir: Path, input_id: str | None = None
+    ) -> list[str]:
         try:
             convert_to, _ext = EXPORT_FILTERS[task.output_fmt.id]
         except KeyError:
@@ -60,22 +63,26 @@ class SofficeAdapter(Adapter):
             "--headless", "--invisible", "--norestore", "--nolockcheck",
             "--nologo", "--nodefault",
         ]  # fmt: skip
-        infilter = IMPORT_FILTERS.get(task.input_fmt.id)
+        infilter = IMPORT_FILTERS.get(input_id or task.input_fmt.id)
         if infilter:
             args.append(f"--infilter={infilter}")
         args += ["--convert-to", convert_to, "--outdir", str(outdir), str(staged)]
         return args
 
-    def stage_input(self, task: Task) -> tuple[Path, Path, Path]:
+    def stage_input(
+        self, task: Task, source: Path | None = None, input_id: str | None = None
+    ) -> tuple[Path, Path, Path]:
         """Copy the input to an ASCII-only path; return (work dir, staged file, out dir)."""
+        source = source or task.source
+        extension = formats.get(input_id).extension if input_id else task.input_fmt.extension
         work = self.paths.temp / f"lo-{task.id:05d}-{uuid.uuid4().hex[:8]}"
         indir = work / "in"
         outdir = work / "out"
         indir.mkdir(parents=True)
         outdir.mkdir()
-        staged = indir / f"job_{task.id:05d}{task.input_fmt.extension}"
+        staged = indir / f"job_{task.id:05d}{extension}"
         try:
-            shutil.copyfile(task.source, staged)
+            shutil.copyfile(source, staged)
         except OSError as exc:
             shutil.rmtree(work, ignore_errors=True)
             raise ConversionError(f"Cannot read the file: {exc.strerror or exc}") from exc
@@ -83,11 +90,21 @@ class SofficeAdapter(Adapter):
         return work, staged, outdir
 
     def run(self, task: Task) -> StepGenerator:
-        work, staged, outdir = self.stage_input(task)
+        yield from self.convert(task)
+
+    def convert(
+        self, task: Task, source: Path | None = None, input_id: str | None = None
+    ) -> StepGenerator:
+        """Convert ``source`` (default: the task's file) to ``task.part``.
+
+        Used directly by :meth:`run`, and by the Markdown to PDF chain with the
+        intermediate DOCX made by Pandoc.
+        """
+        work, staged, outdir = self.stage_input(task, source, input_id)
         try:
             _convert_to, ext = EXPORT_FILTERS[task.output_fmt.id]
             produced = outdir / f"{staged.stem}.{ext}"
-            command = self.build_command(task, staged, outdir)
+            command = self.build_command(task, staged, outdir, input_id)
             result = None
             for _attempt in range(ATTEMPTS):
                 result = yield Step("soffice", command, timeout=TIMEOUT, label="Converting")

@@ -55,7 +55,7 @@ def test_common_outputs_intersection():
 
 
 def test_unavailable_adapter_hides_routes():
-    m = ConversionMatrix(adapter_available=lambda name: name != "soffice")
+    m = ConversionMatrix(adapter_available=lambda name: name not in ("soffice", "pandoc"))
     assert m.outputs_for("docx") == []
     assert "docx" not in m.supported_inputs()
     assert "docx" in m.known_inputs()
@@ -70,3 +70,27 @@ def test_route():
     assert m.route("txt", "pdf") == "soffice"
     assert m.route("docx", "docx") is None
     assert m.route("mp3", "mp4") is None
+
+
+def test_phase2_routes():
+    m = ConversionMatrix()
+    assert m.outputs_for("md") == ["pdf", "docx", "odt", "rtf", "txt", "html"]
+    assert m.route("md", "pdf") == "pandoc+soffice"
+    assert m.route("md", "docx") == "pandoc"
+    assert m.route("docx", "md") == "pandoc"
+    assert m.route("docx", "pdf") == "soffice"
+    assert m.outputs_for("pdf") == ["pdf", "txt", "jpg", "png", "tiff"]
+    assert m.route("pdf", "pdf") == "ghostscript"
+    assert m.route("pdf", "png") == "poppler"
+    assert m.route("svg", "png") == "resvg"
+    assert m.route("svg", "ico") == "resvg+magick"
+    assert "svg" not in m.outputs_for("svg")
+    assert set(m.common_outputs(["pdf", "png"])) == {"pdf", "jpg", "png", "tiff"}
+
+
+def test_chained_route_needs_both_engines():
+    m = ConversionMatrix(adapter_available=lambda name: "soffice" not in name)
+    assert "pdf" not in m.outputs_for("md")
+    assert "docx" in m.outputs_for("md")
+    m = ConversionMatrix(adapter_available=lambda name: name != "ghostscript")
+    assert "pdf" not in m.outputs_for("pdf")  # Compress PDF hidden without Ghostscript

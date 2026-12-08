@@ -52,7 +52,7 @@ def collect_files(
                 os.walk(path) if recursive else [(str(path), [], [c.name for c in path.iterdir()])]
             )
             for folder, dirs, names in walker:
-                dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+                dirs[:] = sorted(d for d in dirs if not d.startswith(".") and PART_MARK not in d)
                 for name in sorted(names, key=str.lower):
                     child = Path(folder) / name
                     if child.is_file() and not name.startswith("."):

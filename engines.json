@@ -4,8 +4,8 @@
     {
       "name": "ffmpeg",
       "version": "9.1",
-      "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z",
-      "sha256": "835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c",
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+      "sha256": "",
       "license": "GPL-3.0-or-later",
       "homepage": "https://www.gyan.dev/ffmpeg/builds/",
       "source_url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",

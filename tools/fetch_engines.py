@@ -266,13 +266,21 @@ def extract_zip(archive: Path, target: Path) -> None:
         zf.extractall(target)
 
 
+def _seven_zip_exe() -> str | None:
+    found = shutil.which("7z") or shutil.which("7za")
+    if found:
+        return found
+    if os.name == "nt":
+        for base in (os.environ.get("PROGRAMFILES"), os.environ.get("PROGRAMFILES(X86)")):
+            if base and (Path(base) / "7-Zip" / "7z.exe").is_file():
+                return str(Path(base) / "7-Zip" / "7z.exe")
+    return None
+
+
 def extract_7z(archive: Path, target: Path) -> None:
-    try:
-        import py7zr
-    except ImportError:
-        seven = shutil.which("7z") or shutil.which("7za")
-        if not seven:
-            raise FetchError("7z archive: install py7zr (pip install py7zr) or 7-Zip") from None
+    """Extract with 7-Zip when installed (supports every filter), else with py7zr."""
+    seven = _seven_zip_exe()
+    if seven:
         listing = subprocess.run(
             [seven, "l", "-slt", "-ba", str(archive)], capture_output=True, text=True, check=True
         ).stdout
@@ -283,10 +291,21 @@ def extract_7z(archive: Path, target: Path) -> None:
             [seven, "x", "-y", f"-o{target}", str(archive)], check=True, stdout=subprocess.DEVNULL
         )
         return
-    with py7zr.SevenZipFile(archive) as zf:
-        for name in zf.getnames():
-            _check_member(target, name)
-        zf.extractall(target)
+    try:
+        import py7zr
+    except ImportError:
+        raise FetchError("7z archive: install 7-Zip or py7zr (pip install py7zr)") from None
+    try:
+        with py7zr.SevenZipFile(archive) as zf:
+            for name in zf.getnames():
+                _check_member(target, name)
+            zf.extractall(target)
+    except py7zr.exceptions.Bad7zFile as exc:
+        raise FetchError(f"invalid 7z archive {archive.name}: {exc}") from exc
+    except py7zr.exceptions.UnsupportedCompressionMethodError as exc:
+        raise FetchError(
+            f"{archive.name} uses a 7z filter py7zr cannot decode; install 7-Zip"
+        ) from exc
 
 
 def extract_msi(archive: Path, target: Path) -> None:

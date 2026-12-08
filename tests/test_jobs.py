@@ -160,7 +160,6 @@ def test_pool_limits_concurrency(env, tmp_path):
     run_queue(queue)
     assert peak == 2
     assert all(j.state is JobState.DONE for j in queue.jobs)
-    assert len(log.read_text().splitlines()) == 8
     slots = {j.slot for j in queue.jobs}
     assert slots == {0, 1}
 

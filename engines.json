@@ -5,7 +5,7 @@
       "name": "ffmpeg",
       "version": "9.1",
       "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
-      "sha256": "",
+      "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
       "license": "GPL-3.0-or-later",
       "homepage": "https://www.gyan.dev/ffmpeg/builds/",
       "source_url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
@@ -115,8 +115,8 @@
         "**/LICENSE*"
       ],
       "license_urls": [
-        "https://raw.githubusercontent.com/freedesktop/poppler/master/COPYING",
-        "https://raw.githubusercontent.com/freedesktop/poppler/master/COPYING3"
+        "https://gitlab.freedesktop.org/poppler/poppler/-/raw/poppler-26.09.0/COPYING",
+        "https://gitlab.freedesktop.org/poppler/poppler/-/raw/poppler-26.09.0/COPYING3"
       ],
       "notes": "Community Windows build from conda-forge packages, with poppler-data."
     }

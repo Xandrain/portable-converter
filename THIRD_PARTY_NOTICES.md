@@ -20,7 +20,7 @@ This file is generated from `engines.json` by `tools/notices.py`.
 | [resvg](https://github.com/linebender/resvg) | 0.51.0 | Apache-2.0 OR MIT | SVG rendering | <https://github.com/linebender/resvg/archive/refs/tags/v0.51.0.tar.gz> |
 | [Poppler](https://poppler.freedesktop.org/) | 26.09.0-0 | GPL-2.0-or-later | PDF pages to images, PDF to text | <https://poppler.freedesktop.org/poppler-26.09.0.tar.xz> |
 | [Ghostscript](https://www.ghostscript.com/) | 10.08.0 | AGPL-3.0-or-later | Compress PDF (optional) | <https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostscript-10.08.0.tar.gz> |
-| [pdf2docx (PyMuPDF)](https://github.com/ArtifexSoftware/pdf2docx) | 0.5.13+pymupdf1.28.2 | AGPL-3.0-or-later | PDF to Word, best effort (optional) | <https://github.com/pymupdf/PyMuPDF/archive/refs/tags/1.28.2.tar.gz> |
+| [pdf2docx (PyMuPDF)](https://github.com/ArtifexSoftware/pdf2docx) | 0.5.13+pymupdf1.28.2+py3.13.17 | AGPL-3.0-or-later | PDF to Word, best effort (optional) | <https://github.com/pymupdf/PyMuPDF/archive/refs/tags/1.28.2.tar.gz> |
 
 ## Application runtime
 

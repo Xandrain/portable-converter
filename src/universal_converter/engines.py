@@ -38,6 +38,8 @@ class ToolSpec:
     """Paths relative to ``engines/<package>/``; ``**`` searches any depth."""
     system_names: tuple[str, ...] = ()
     """Names to look up on PATH when ``UC_SYSTEM_ENGINES=1``."""
+    script: str = ""
+    """For an interpreter (embedded Python): script it runs, relative to the package."""
 
 
 TOOLS: dict[str, ToolSpec] = {
@@ -57,7 +59,9 @@ TOOLS: dict[str, ToolSpec] = {
     ),
     "pdfinfo": ToolSpec("poppler", ("Library/bin/pdfinfo.exe", "**/pdfinfo.exe"), ("pdfinfo",)),
     "gs": ToolSpec("ghostscript", ("bin/gswin64c.exe", "**/gswin64c.exe"), ("gswin64c", "gs")),
-    "pdf2docx": ToolSpec("pdf2docx", ("pdf2docx_cli.exe", "pdf2docx_cli"), ("pdf2docx_cli",)),
+    "pdf2docx": ToolSpec(
+        "pdf2docx", ("python/python.exe",), ("pdf2docx_cli",), script="python/pdf2docx_cli.py"
+    ),
 }
 
 PACKAGE_LABELS = {
@@ -176,7 +180,11 @@ class EngineRegistry:
         if spec is None:
             return None
         base = self.paths.engine_dir(spec.package)
-        if base.is_dir():
+        if base.is_dir() and spec.script:
+            exe, script = base / spec.candidates[0], base / spec.script
+            if exe.is_file() and script.is_file():
+                return [str(exe), str(script)]
+        elif base.is_dir():
             for rel in spec.candidates:
                 if "*" in rel:
                     found = sorted(base.glob(rel))

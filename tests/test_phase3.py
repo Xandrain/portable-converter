@@ -396,3 +396,15 @@ def test_inputs_digest_ignores_crlf(tmp_path):
     lf.write_bytes(b"a==1\n  --hash=sha256:x\n")
     crlf.write_bytes(b"a==1\r\n  --hash=sha256:x\r\n")
     assert fe.inputs_digest(lf) == fe.inputs_digest(crlf)
+
+
+def test_registry_runs_embedded_python_script(paths):
+    reg = EngineRegistry(paths=paths)
+    assert reg.command("pdf2docx") is None
+    folder = paths.engine_dir("pdf2docx") / "python"
+    folder.mkdir(parents=True)
+    (folder / "python.exe").write_bytes(b"")
+    assert reg.command("pdf2docx") is None  # the script is missing
+    (folder / "pdf2docx_cli.py").write_text("")
+    reg._cache.clear()
+    assert reg.command("pdf2docx") == [str(folder / "python.exe"), str(folder / "pdf2docx_cli.py")]

@@ -1,9 +1,10 @@
 """pdf2docx adapter (optional engine): PDF to Word, best effort.
 
-Runs ``engines/pdf2docx/pdf2docx_cli.exe`` (pdf2docx + PyMuPDF, AGPL, compiled
-separately by ``tools/build_pdf2docx.py``). Text, simple tables and pictures come out
-well; complex layouts, columns and forms are approximated, and scanned PDFs give
-pictures without editable text (no OCR). The UI says so when this route is chosen.
+Runs ``engines/pdf2docx/python/pdf2docx_cli.py`` with the embedded Python next to it
+(pdf2docx + PyMuPDF, AGPL, in a separate process; built by ``tools/build_pdf2docx.py``).
+Text, simple tables and pictures come out well; complex layouts, columns and forms
+are approximated, and scanned PDFs give pictures without editable text (no OCR).
+The UI says so when this route is chosen.
 
 Input and output go through ``data/temp`` under ASCII names.
 """

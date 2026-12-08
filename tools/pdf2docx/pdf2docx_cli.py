@@ -1,7 +1,7 @@
 """pdf2docx_cli: convert one PDF to DOCX with pdf2docx (PyMuPDF).
 
-Built as a separate Nuitka standalone program (``engines/pdf2docx/pdf2docx_cli.exe``)
-by ``tools/build_pdf2docx.py``. It is a separate program, run as a subprocess, because
+Installed by ``tools/build_pdf2docx.py`` in ``engines/pdf2docx/python/`` with its own
+embedded Python. It is a separate program, run as a subprocess, because
 PyMuPDF is AGPL: the converter talks to it only through its command line.
 
     pdf2docx_cli INPUT.pdf OUTPUT.docx [--password TEXT]
@@ -63,9 +63,7 @@ def versions() -> str:
         try:
             parts.append(f"{dist} {metadata.version(dist)}")
         except metadata.PackageNotFoundError:
-            import pdf2docx  # noqa: F401 - Nuitka builds may lack dist-info
-
-            parts.append(f"{dist} (bundled)")
+            parts.append(f"{dist} (unknown version)")
     return ", ".join(parts)
 
 

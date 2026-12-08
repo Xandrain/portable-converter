@@ -57,9 +57,10 @@ Removing `engines/ghostscript/` removes the AGPL engine and hides Compress PDF.
 
 **PDF to Word** is best effort (the app says so): text, simple tables and pictures are
 kept, complex layouts are approximated and scanned pages stay pictures (no OCR). It runs
-`engines/pdf2docx/pdf2docx_cli.exe`, a separate program compiled with Nuitka by
-`tools/build_pdf2docx.py` from `tools/pdf2docx/` (pdf2docx 0.5.13 + PyMuPDF 1.28.2, every
-wheel pinned by SHA-256 in `requirements.txt`), so the AGPL code never runs inside the app.
+`engines/pdf2docx/python/pdf2docx_cli.py` with the official Python 3.13 embeddable package
+next to it, in its own process, so the AGPL code never runs inside the app.
+`tools/build_pdf2docx.py` assembles it from `tools/pdf2docx/` (pdf2docx 0.5.13 + PyMuPDF
+1.28.2; the python.org zip and every wheel are pinned by SHA-256), without compiling.
 `fetch_engines.py` builds it (`"archive": "build"` in `engines.json`). Removing
 `engines/pdf2docx/` hides the route. To bump it: edit `requirements.in`, run
 `pip-compile --generate-hashes --strip-extras`, then `fetch_engines.py --pin pdf2docx`.

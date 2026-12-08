@@ -41,6 +41,29 @@ jobs:
           Get-ChildItem engines\poppler -Filter pdftoppm.exe -Recurse | ForEach-Object { & $_.FullName -v 2>&1 | Select-Object -First 1 }
           Get-ChildItem engines\libreoffice -Filter soffice.com -Recurse | Select-Object -ExpandProperty FullName
           Get-ChildItem engines\libreoffice -Depth 1 | Select-Object -ExpandProperty FullName
+      - name: LibreOffice size breakdown
+        if: always()
+        shell: pwsh
+        run: |
+          $lo = Resolve-Path engines\libreoffice
+          function Size($p) { (Get-ChildItem $p -Recurse -File -Force | Measure-Object Length -Sum).Sum / 1MB }
+          "--- folders (depth 2) ---"
+          Get-ChildItem $lo -Directory | ForEach-Object {
+            "{0,8:N1} MiB  {1}" -f (Size $_.FullName), $_.Name
+            Get-ChildItem $_.FullName -Directory | ForEach-Object {
+              "{0,8:N1} MiB    {1}" -f (Size $_.FullName), $_.Name
+            }
+          }
+          "--- 60 largest files ---"
+          Get-ChildItem $lo -Recurse -File | Sort-Object Length -Descending | Select-Object -First 60 |
+            ForEach-Object { "{0,8:N1} MiB  {1}" -f ($_.Length / 1MB), $_.FullName.Substring($lo.Path.Length) }
+      - name: Ghostscript files
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem engines\ghostscript -Recurse -File | ForEach-Object { "{0,10:N0}  {1}" -f $_.Length, $_.FullName }
+          Get-ChildItem licenses\ghostscript -Recurse -File | Select-Object -ExpandProperty FullName
+          & engines\ghostscript\bin\gswin64c.exe --version
       - uses: actions/upload-artifact@v4
         with:
           name: engines-json

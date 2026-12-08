@@ -119,6 +119,31 @@
         "https://gitlab.freedesktop.org/poppler/poppler/-/raw/poppler-26.09.0/COPYING3"
       ],
       "notes": "Community Windows build from conda-forge packages, with poppler-data."
+    },
+    {
+      "name": "ghostscript",
+      "version": "10.08.0",
+      "url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs10080w64.exe",
+      "sha256": "",
+      "license": "AGPL-3.0-or-later",
+      "archive": "nsis",
+      "strip_root": false,
+      "homepage": "https://www.ghostscript.com/",
+      "source_url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostscript-10.08.0.tar.gz",
+      "keep": [
+        "bin/gswin64c.exe",
+        "bin/gsdll64.dll"
+      ],
+      "license_files": [
+        "**/LICENSE*",
+        "**/COPYING*",
+        "doc/**/COPYING*"
+      ],
+      "license_urls": [
+        "https://raw.githubusercontent.com/ArtifexSoftware/ghostpdl/ghostpdl-10.08.0/LICENSE"
+      ],
+      "optional": true,
+      "notes": "Optional: Compress PDF. Official AGPL Windows installer, unpacked with 7-Zip (not run). Its resources are compiled into gsdll64.dll."
     }
   ]
 }

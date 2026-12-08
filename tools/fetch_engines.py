@@ -5,7 +5,7 @@ Reads ``engines.json`` at the repository root and, for each engine:
 
 1. downloads the pinned archive into ``.cache/downloads/`` (reused if present);
 2. verifies its SHA-256 against the manifest (refuses to go on if it differs);
-3. extracts it (zip, 7z or msi) into a staging folder;
+3. extracts it (zip, 7z, msi, or NSIS installer with ``"archive": "nsis"``) to staging;
 4. drops the single top-level folder if the archive has one (``strip_root``);
 5. prunes the files the app does not need (``keep`` / ``remove`` globs);
 6. replaces ``engines/<name>/`` with the result and writes
@@ -326,7 +326,27 @@ def extract_msi(archive: Path, target: Path) -> None:
     subprocess.run([tool, "-C", str(target), str(archive)], check=True, stdout=subprocess.DEVNULL)
 
 
-EXTRACTORS = {"zip": extract_zip, "7z": extract_7z, "msi": extract_msi}
+def extract_nsis(archive: Path, target: Path) -> None:
+    """Unpack an NSIS installer (.exe) without running it; needs the 7-Zip CLI."""
+    seven = _seven_zip_exe()
+    if not seven:
+        raise FetchError("NSIS installer: install 7-Zip (7z.exe) to unpack it")
+    listing = subprocess.run(
+        [seven, "l", "-slt", "-ba", str(archive)], capture_output=True, text=True, check=True
+    ).stdout
+    for line in listing.splitlines():
+        if line.startswith("Path = "):
+            _check_member(target, line[7:])
+    subprocess.run(
+        [seven, "x", "-y", f"-o{target}", str(archive)], check=True, stdout=subprocess.DEVNULL
+    )
+    # Installer scaffolding, never part of the program.
+    shutil.rmtree(target / "$PLUGINSDIR", ignore_errors=True)
+    for uninstaller in target.glob("uninst*.exe"):
+        uninstaller.unlink()
+
+
+EXTRACTORS = {"zip": extract_zip, "7z": extract_7z, "msi": extract_msi, "nsis": extract_nsis}
 
 
 def strip_single_root(folder: Path) -> Path:

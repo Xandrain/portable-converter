@@ -36,9 +36,19 @@ engines\    FFmpeg, LibreOffice, ImageMagick, Pandoc, resvg, Poppler, Ghostscrip
             engines\pdf2docx to remove the optional AGPL engines used by Compress PDF
             and PDF to Word)
 licenses\   licence texts and source code links of every engine
-data\       settings, logs (data\logs), temporary files
+data\       settings, logs (data\logs), temporary files, downloaded updates
 engines.json  versions and SHA-256 of the bundled engines
 THIRD_PARTY_NOTICES.md  list of the third-party components and their licences
+
+Updates
+-------
+When it starts, the app checks on GitHub for a new version of itself and of its engines
+and asks before installing anything (turn this off in Help > Check for Updates at
+Startup). Each download is checked (SHA-256). If an updated engine or app does not
+start, the previous version is put back automatically.
+
+The Lite version comes without LibreOffice (Word/Office documents) and PDF to Word:
+install them from Help > Engines > Install or Update Engines.
 
 Troubleshooting
 ---------------

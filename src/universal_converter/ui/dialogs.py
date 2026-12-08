@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
@@ -45,6 +45,9 @@ def engine_rows(core: ConverterCore) -> list[tuple[str, str, str, str]]:
 
 
 class EnginesDialog(QDialog):
+    install_requested = Signal()
+    """The user asked to install missing engines or update the installed ones."""
+
     def __init__(self, core: ConverterCore, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Engines")
@@ -63,15 +66,22 @@ class EnginesDialog(QDialog):
         layout.addWidget(table)
         note = QLabel(
             f"Engines live in: {core.paths.engines}\n"
-            "Missing engines are installed with tools/fetch_engines.py "
-            "(an in-app updater is planned)."
+            "Install or Update Engines downloads the versions tested for this app, "
+            "checks them and keeps the previous version if anything goes wrong."
         )
         note.setWordWrap(True)
         layout.addWidget(note)
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
+        install = QPushButton("Install or Update Engines…")
+        install.clicked.connect(self._install)
+        buttons.addButton(install, QDialogButtonBox.ActionRole)
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
         layout.addWidget(buttons)
+
+    def _install(self) -> None:
+        self.accept()
+        self.install_requested.emit()
 
 
 def about_text(core: ConverterCore) -> str:

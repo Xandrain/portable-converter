@@ -15,7 +15,13 @@ Steps:
    at the root; it starts ``app/UniversalConverterApp.exe``), plus ``engines/``, ``licenses/``
    (with the Python, Qt/PySide6 and Nuitka licences added), ``engines.json``,
    ``THIRD_PARTY_NOTICES.md``, ``LICENSE``, ``README.txt`` and an empty ``data/``.
-3. ``dist/UniversalConverter-<version>-win64.zip`` is created from it.
+3. The zips are created from it:
+
+   * ``UniversalConverter-<version>-win64.zip``: everything;
+   * ``UniversalConverter-<version>-win64-lite.zip``: without LibreOffice and pdf2docx
+     (the app installs them on request through Help > Engines);
+   * ``UniversalConverter-<version>-app.zip``: the in-app update package (``app/``,
+     the launcher, root files and the runtime licences, no engines).
 
 Run ``python tools/fetch_engines.py`` first so the engines are included.
 """
@@ -224,17 +230,55 @@ def clean_runtime_data() -> None:
             child.unlink()
 
 
-def make_zip(ver: str) -> Path:
+LITE_EXCLUDED = ("libreoffice", "pdf2docx")
+"""Engines left out of the Lite zip (installable from the app)."""
+APP_PACK_LICENSES = ("python", "pyside6", "nuitka")
+APP_PACK_ROOT_FILES = ("README.txt", "LICENSE.txt", "THIRD_PARTY_NOTICES.md", "engines.json")
+
+
+def zip_members(variant: str) -> list[tuple[Path, str]]:
+    """(file, name in the zip) for one variant: ``full``, ``lite`` or ``app``."""
+    members = []
+    for path in sorted(p for p in APP.rglob("*") if p.is_file()):
+        rel = path.relative_to(APP)
+        parts = rel.parts
+        if variant == "lite":
+            if (
+                parts[0] in ("engines", "licenses")
+                and len(parts) > 1
+                and (parts[1] in LITE_EXCLUDED)
+            ):
+                continue
+        elif variant == "app":
+            keep = (
+                parts[0] == "app"
+                or (len(parts) == 1 and (rel.name in APP_PACK_ROOT_FILES or rel.suffix == ".exe"))
+                or (parts[0] == "licenses" and len(parts) > 2 and parts[1] in APP_PACK_LICENSES)
+            )
+            if not keep:
+                continue
+            members.append((path, rel.as_posix()))
+            continue
+        members.append((path, f"{APP_DIR_NAME}/{rel.as_posix()}"))
+    return members
+
+
+def zip_name(ver: str, variant: str) -> str:
+    suffix = {"full": "win64", "lite": "win64-lite", "app": "app"}[variant]
+    return f"{APP_DIR_NAME}-{ver}-{suffix}.zip"
+
+
+def make_zip(ver: str, variant: str = "full") -> Path:
     if not APP.is_dir():
         raise SystemExit(f"{APP} does not exist; build first")
     clean_runtime_data()
-    target = DIST / f"{APP_DIR_NAME}-{ver}-win64.zip"
+    target = DIST / zip_name(ver, variant)
     target.unlink(missing_ok=True)
-    files = sorted(p for p in APP.rglob("*") if p.is_file())
-    print(f"zipping {len(files)} files into {target.name}", flush=True)
+    members = zip_members(variant)
+    print(f"zipping {len(members)} files into {target.name}", flush=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        for path in files:
-            zf.write(path, Path(APP_DIR_NAME) / path.relative_to(APP))
+        for path, name in members:
+            zf.write(path, name)
     print(f"{target} ({target.stat().st_size >> 20} MiB)")
     return target
 
@@ -252,7 +296,8 @@ def main(argv: list[str] | None = None) -> int:
         assemble(nuitka(ver), require_engines=args.require_engines)
         print(f"assembled {APP}")
     if not args.no_zip:
-        make_zip(ver)
+        for variant in ("full", "lite", "app"):
+            make_zip(ver, variant)
     return 0
 
 

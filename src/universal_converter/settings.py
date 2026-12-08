@@ -20,6 +20,8 @@ class AppSettings:
     last_format: str = ""
     conversion: ConversionSettings = field(default_factory=ConversionSettings)
     last_input_dir: str = ""
+    check_updates: bool = True
+    """Check for app and engine updates when the app starts."""
 
     def to_dict(self) -> dict:
         return {
@@ -28,6 +30,7 @@ class AppSettings:
             "include_subfolders": self.include_subfolders,
             "last_format": self.last_format,
             "last_input_dir": self.last_input_dir,
+            "check_updates": self.check_updates,
             "conversion": self.conversion.to_dict(),
         }
 
@@ -39,6 +42,7 @@ class AppSettings:
             include_subfolders=bool(data.get("include_subfolders", False)),
             last_format=str(data.get("last_format", "")),
             last_input_dir=str(data.get("last_input_dir", "")),
+            check_updates=bool(data.get("check_updates", True)),
             conversion=ConversionSettings.from_dict(data.get("conversion") or {}),
         )
 

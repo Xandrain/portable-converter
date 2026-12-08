@@ -17,7 +17,11 @@
         "LICENSE*",
         "README.txt"
       ],
-      "notes": "Gyan.dev essentials build (static, GPLv3: libx264, libx265, libvpx, libmp3lame, libopus, libvorbis, libwebp). Versioned mirror of gyan.dev on GitHub."
+      "notes": "Gyan.dev essentials build (static, GPLv3: libx264, libx265, libvpx, libmp3lame, libopus, libvorbis, libwebp). Versioned mirror of gyan.dev on GitHub.",
+      "upstream": {
+        "github": "GyanD/codexffmpeg",
+        "pattern": "^(\\d+\\.\\d+(?:\\.\\d+)?)$"
+      }
     },
     {
       "name": "libreoffice",
@@ -71,6 +75,10 @@
       "notes": "'Still' branch. Extracted with an administrative MSI install (msiexec /a), no system changes. Trimmed for headless conversion: English UI only, one icon theme, no help, Python, Java, Firebird (Base), PDF import, wizards or bundled extensions. The Visual C++ runtime is moved next to soffice.bin so it runs on PCs without the redistributable. The fonts the MSI meant for the Windows Fonts folder are dropped (Windows fonts are used).",
       "move": {
         "System64": "program"
+      },
+      "upstream": {
+        "listing": "https://download.documentfoundation.org/libreoffice/stable/",
+        "pattern": "href=\"(26\\.2\\.\\d+)/\""
       }
     },
     {
@@ -87,7 +95,11 @@
       ],
       "license_files": [
         "COPYING*"
-      ]
+      ],
+      "upstream": {
+        "github": "jgm/pandoc",
+        "pattern": "^(\\d+(?:\\.\\d+)+)$"
+      }
     },
     {
       "name": "imagemagick",
@@ -115,7 +127,11 @@
         "LICENSE*",
         "NOTICE*"
       ],
-      "notes": "Portable Q16 x64 (no installer, no registry). Includes libheif for HEIC. Only magick.exe is kept: the other tools are identical 31 MiB static copies."
+      "notes": "Portable Q16 x64 (no installer, no registry). Includes libheif for HEIC. Only magick.exe is kept: the other tools are identical 31 MiB static copies.",
+      "upstream": {
+        "github": "ImageMagick/ImageMagick",
+        "pattern": "^(7\\.\\d+\\.\\d+-\\d+)$"
+      }
     },
     {
       "name": "resvg",
@@ -131,7 +147,11 @@
       "license_urls": [
         "https://raw.githubusercontent.com/linebender/resvg/v0.51.0/LICENSE-APACHE",
         "https://raw.githubusercontent.com/linebender/resvg/v0.51.0/LICENSE-MIT"
-      ]
+      ],
+      "upstream": {
+        "github": "linebender/resvg",
+        "pattern": "^v(\\d+\\.\\d+\\.\\d+)$"
+      }
     },
     {
       "name": "poppler",
@@ -157,7 +177,11 @@
         "https://gitlab.freedesktop.org/poppler/poppler/-/raw/poppler-26.09.0/COPYING",
         "https://gitlab.freedesktop.org/poppler/poppler/-/raw/poppler-26.09.0/COPYING3"
       ],
-      "notes": "Community Windows build from conda-forge packages, with poppler-data."
+      "notes": "Community Windows build from conda-forge packages, with poppler-data.",
+      "upstream": {
+        "github": "oschwartz10612/poppler-windows",
+        "pattern": "^v(\\d+\\.\\d+\\.\\d+-\\d+)$"
+      }
     },
     {
       "name": "ghostscript",
@@ -182,7 +206,12 @@
         "https://raw.githubusercontent.com/ArtifexSoftware/ghostpdl/ghostpdl-10.08.0/LICENSE"
       ],
       "optional": true,
-      "notes": "Optional: Compress PDF. Official AGPL Windows installer, unpacked with 7-Zip (not run). Its resources are compiled into gsdll64.dll."
+      "notes": "Optional: Compress PDF. Official AGPL Windows installer, unpacked with 7-Zip (not run). Its resources are compiled into gsdll64.dll.",
+      "upstream": {
+        "github": "ArtifexSoftware/ghostpdl-downloads",
+        "match": "name",
+        "pattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
     },
     {
       "name": "pdf2docx",

@@ -138,7 +138,7 @@ the app use tools found on `PATH` (development only; the packaged app never does
 ```powershell
 pip install -e ".[build]"
 python tools/fetch_engines.py
-python tools/build.py      # -> dist/UniversalConverter/ and dist/UniversalConverter-<version>-win64.zip
+python tools/build.py      # -> dist/UniversalConverter/ and the Full, Lite and app zips
 ```
 
 Nuitka `--standalone` produces a folder (never a single .exe), stored as `app/` in the
@@ -163,6 +163,61 @@ extensions; see `remove` and `move` in `engines.json`. ImageMagick keeps only `m
 
 Note: LibreOffice does not work reliably from a path containing non-ASCII characters
 (é, ü, ...). The app warns about it at start-up; prefer a path such as `C:\Tools\Converter`.
+
+## Releases and updates
+
+Push a tag `vX.Y.Z` matching `__version__` (`src/universal_converter/__init__.py`): the
+**Build** workflow publishes a GitHub release with three zips:
+
+- `UniversalConverter-X.Y.Z-win64.zip`: everything;
+- `UniversalConverter-X.Y.Z-win64-lite.zip`: without LibreOffice and pdf2docx (about
+  650 MB less unpacked); Help > Engines > Install or Update Engines adds them later;
+- `UniversalConverter-X.Y.Z-app.zip`: the update package used by the app itself.
+
+The app checks for updates when it starts (Help > Check for Updates at Startup) and on
+request (Help > Check for Updates). It reads `updates.json` from the `updates` release
+(a pre-release kept only for the updater), and shows a Yes/No popup listing what is
+newer. Every download is checked against the SHA-256 published in `updates.json`.
+
+- **Engines** are replaced in place: the pack is unpacked next to `engines/<name>`, the
+  folders are swapped by renaming (Windows refuses while the engine runs), the new
+  engine must start and print its version, otherwise the previous folder is put back.
+  Updates wait until no conversion is running.
+- **The app** is staged in `data/update/staged/`. The launcher swaps `app/` (and itself)
+  at the next start, or right away when the user accepts the restart (exit code 75),
+  and keeps the previous version in `data/update/previous/` until the new one has
+  started. If it does not start, the launcher restores the previous version.
+
+Engine packs are never built on the user's PC. The **Engine updates** workflow runs every
+Monday (and on demand): `tools/engine_packs.py check` looks for newer upstream versions
+(the `upstream` entry of each engine in `engines.json`; LibreOffice stays on the 26.2
+"Still" branch, pdf2docx is bumped by hand), pins them, installs every engine, runs the
+integration tests and probes each engine. Only then is `engines.json` committed and are
+the tested packs (`engine/` + `licenses/`) published with a new `updates.json`. An
+engine entry may set `min_app` when it needs a newer app.
+
+### Antivirus check and code signing
+
+Both are optional and switch on when their secrets exist (Settings > Secrets and
+variables > Actions):
+
+- `VT_API_KEY` (free VirusTotal account): the Build workflow scans the two programs, the
+  Lite zip and the app pack, and lists the reports in the release notes.
+- SignPath (free for open-source projects through the SignPath Foundation):
+  secret `SIGNPATH_API_TOKEN`, variables `SIGNPATH_ORGANIZATION_ID`,
+  `SIGNPATH_PROJECT_SLUG` (default `portable-converter`) and `SIGNPATH_POLICY_SLUG`
+  (default `release-signing`). On tags, `UniversalConverter.exe` and
+  `app/UniversalConverterApp.exe` are signed before the self-test and the zips. The
+  SignPath artifact configuration must be a `<zip-file>` containing these two
+  `<pe-file>` entries.
+
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). Only the programs built from this repository
+by its GitHub Actions workflows are signed; each release is approved by the maintainer.
+The app does not collect any data: it only contacts GitHub to check for updates (which
+can be turned off in the Help menu).
 
 ## Licence
 

@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     QEventLoop,
     QSize,
     Qt,
+    QTimer,
     QUrl,
     Signal,
 )
@@ -37,7 +38,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from universal_converter import APP_NAME, __version__, formats
+from universal_converter import APP_NAME, __version__, formats, updates
 from universal_converter.adapters.pdf2docx import BEST_EFFORT_NOTE
 from universal_converter.batch import collect_files, plan_tasks
 from universal_converter.core import ConverterCore
@@ -58,6 +59,7 @@ from universal_converter.presets import (
 )
 from universal_converter.settings import AppSettings
 from universal_converter.ui.dialogs import EnginesDialog, LicensesDialog, about_text
+from universal_converter.ui.updater import UpdateController
 
 log = logging.getLogger(__name__)
 TIME_HELP = "use 90, 1:30 or 1:02:30"
@@ -193,6 +195,12 @@ class MainWindow(QMainWindow):
         self.queue.job_finished.connect(self._on_job_finished)
         self.queue.overall_progress.connect(self._on_overall_progress)
         self.queue.all_finished.connect(self._on_all_finished)
+        self.restart_requested = False
+        self.updater = UpdateController(
+            self, self.paths, core.registry, is_busy=lambda: self.queue.running
+        )
+        self.updater.engines_changed.connect(self._on_engines_changed)
+        self.updater.restart_requested.connect(self.restart_for_update)
 
         self.setWindowTitle(APP_NAME)
         self.setMinimumSize(QSize(820, 560))
@@ -226,8 +234,16 @@ class MainWindow(QMainWindow):
         act_licenses.triggered.connect(self.open_licenses)
         act_about = QAction("&About", self)
         act_about.triggered.connect(self.show_about)
+        self.act_check_updates = QAction("Check for &Updates…", self)
+        self.act_check_updates.triggered.connect(self.check_for_updates)
+        self.act_auto_updates = QAction("Check for Updates at &Startup", self, checkable=True)
+        self.act_auto_updates.setChecked(self.settings.check_updates)
+        self.act_auto_updates.toggled.connect(self._on_auto_updates_toggled)
         help_menu.addAction(act_engines)
         help_menu.addAction(act_licenses)
+        help_menu.addSeparator()
+        help_menu.addAction(self.act_check_updates)
+        help_menu.addAction(self.act_auto_updates)
         help_menu.addSeparator()
         help_menu.addAction(act_about)
 
@@ -792,13 +808,48 @@ class MainWindow(QMainWindow):
         if missing:
             names = ", ".join(f"{label} ({purpose})" for label, purpose in missing)
             self.statusBar().showMessage(
-                f"Engines not installed: {names}. These formats are hidden. See Help > Engines."
+                f"Engines not installed: {names}. These formats are hidden. "
+                "Install them from Help > Engines."
             )
         else:
             self.statusBar().showMessage("Ready")
 
     def show_engines(self) -> None:
-        EnginesDialog(self.core, self).exec()
+        dialog = EnginesDialog(self.core, self)
+        dialog.install_requested.connect(self.install_engines)
+        dialog.exec()
+
+    # ------------------------------------------------------------------ updates
+
+    def start_update_check(self, update_message: str | None = None) -> None:
+        """Called once the window is shown: report a finished update, check for new ones."""
+        if update_message:
+            QMessageBox.information(self, APP_NAME, update_message)
+        if self.settings.check_updates:
+            QTimer.singleShot(1500, lambda: self.updater.check(manual=False))
+
+    def check_for_updates(self) -> None:
+        self.updater.check(manual=True)
+
+    def install_engines(self) -> None:
+        self.updater.check(manual=True, include_missing=True)
+
+    def _on_auto_updates_toggled(self, checked: bool) -> None:
+        self.settings.check_updates = checked
+        self._save_settings()
+
+    def _on_engines_changed(self) -> None:
+        self._refresh_formats()
+        self._update_buttons()
+        self._show_engine_status()
+
+    def restart_for_update(self) -> None:
+        """Quit with the exit code that makes the launcher apply the update."""
+        self.restart_requested = True
+        if self.close():
+            QCoreApplication.exit(updates.RESTART_EXIT_CODE)
+        else:
+            self.restart_requested = False
 
     def open_licenses(self) -> None:
         LicensesDialog(self.core, self).exec()

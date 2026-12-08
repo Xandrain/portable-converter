@@ -85,6 +85,10 @@ class Engine:
     """``archive: build`` only: script building the engine (repository-relative)."""
     inputs: str = ""
     """``archive: build`` only: file whose SHA-256 is pinned (repository-relative)."""
+    upstream: dict = field(default_factory=dict)
+    """Where ``tools/engine_packs.py check`` looks for newer versions."""
+    min_app: str = ""
+    """Oldest app version that works with this engine version (update channel)."""
 
     @property
     def archive_type(self) -> str:

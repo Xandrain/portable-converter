@@ -1,0 +1,149 @@
+name: Engine updates
+
+# Weekly (and manual): looks for newer upstream versions of the engines, bumps and
+# pins them in engines.json, installs every engine and runs the integration tests
+# with them. If they pass, the bump is committed to main and the tested engines are
+# published as packs on the "updates" release, with the updates.json manifest the
+# app's updater reads (Help > Check for Updates).
+#
+# Engines whose engines.json version is not the published one are packed too, so a
+# manual bump (or the first run) publishes them as well.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      check_upstream:
+        description: "Look for new upstream versions (off: only publish what engines.json pins)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-channel
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+
+      - name: Read the published channel
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory channel -Force | Out-Null
+          gh release download updates -p updates.json -D channel --clobber 2>&1 | Out-Host
+          if (Test-Path channel\updates.json) { Get-Content channel\updates.json } else { "no channel published yet" }
+          exit 0
+
+      - name: Look for new upstream versions
+        if: github.event_name == 'schedule' || inputs.check_upstream
+        shell: pwsh
+        run: |
+          $bumped = @(python tools/engine_packs.py check --apply)
+          if ($LASTEXITCODE -ne 0) { throw "check failed" }
+          if ($bumped.Count -gt 0) {
+            "Bumped: $bumped"
+            python tools/fetch_engines.py --pin @bumped
+            if ($LASTEXITCODE -ne 0) { throw "pinning failed (an upstream asset may be missing)" }
+            git diff -- engines.json
+          } else { "No new upstream versions." }
+
+      - name: Engines to publish
+        id: todo
+        shell: pwsh
+        run: |
+          $prev = if (Test-Path channel\updates.json) { @("--channel", "channel\updates.json") } else { @() }
+          $names = @(python tools/engine_packs.py pending @prev)
+          "To publish: $names"
+          "names=$($names -join ' ')" >> $env:GITHUB_OUTPUT
+
+      - name: Cache engines
+        if: steps.todo.outputs.names != ''
+        uses: actions/cache@v4
+        with:
+          path: |
+            engines
+            licenses
+          key: engines-${{ hashFiles('engines.json', 'tools/pdf2docx/**', 'tools/build_pdf2docx.py') }}-v1
+      - name: Fetch engines
+        if: steps.todo.outputs.names != ''
+        run: python tools/fetch_engines.py
+      - name: Integration tests (real engines)
+        if: steps.todo.outputs.names != ''
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q tests/test_integration.py -rs
+      - name: Probe the engines like the updater does
+        if: steps.todo.outputs.names != ''
+        shell: pwsh
+        run: |
+          python -c "import sys; sys.path.insert(0, 'src'); from universal_converter.paths import AppPaths; from universal_converter.engines import EngineRegistry; from universal_converter.updates import probe_engine; from pathlib import Path; reg = EngineRegistry.load(AppPaths(Path('.').resolve()), allow_system=False); [probe_engine(reg, n) or print('ok', n) for n in sys.argv[1:]]" ${{ steps.todo.outputs.names }}
+          if ($LASTEXITCODE -ne 0) { throw "probe failed" }
+
+      - name: Pack
+        if: steps.todo.outputs.names != ''
+        shell: pwsh
+        run: |
+          python tools/engine_packs.py pack ${{ steps.todo.outputs.names }} --out packs
+          if ($LASTEXITCODE -ne 0) { throw "pack failed" }
+
+      - name: Commit the bumped engines.json
+        if: steps.todo.outputs.names != ''
+        shell: pwsh
+        run: |
+          git diff --quiet -- engines.json
+          if ($LASTEXITCODE -eq 0) { "engines.json unchanged"; exit 0 }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engines.json
+          git commit -m "Engines: update ${{ steps.todo.outputs.names }} (tested by the Engine updates workflow)"
+          git push origin HEAD:main
+          if ($LASTEXITCODE -ne 0) {
+            git pull --rebase origin main
+            git push origin HEAD:main
+            if ($LASTEXITCODE -ne 0) { throw "push failed" }
+          }
+
+      - name: Publish the packs and updates.json
+        if: steps.todo.outputs.names != ''
+        shell: pwsh
+        run: |
+          gh release view updates *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create updates --prerelease --title "Update channel" --notes "Used by the app's updater (updates.json and engine packs). Download the app from the latest release instead."
+            if ($LASTEXITCODE -ne 0) { throw "cannot create the updates release" }
+          }
+          gh release upload updates (Get-ChildItem packs\*.zip).FullName --clobber
+          if ($LASTEXITCODE -ne 0) { throw "upload of the packs failed" }
+          $prev = if (Test-Path channel\updates.json) { @("--channel", "channel\updates.json") } else { @() }
+          python tools/engine_packs.py manifest @prev --packs packs --out updates.json `
+            --base-url "https://github.com/${{ github.repository }}/releases/download/updates/"
+          if ($LASTEXITCODE -ne 0) { throw "manifest failed" }
+          Get-Content updates.json
+          gh release upload updates updates.json --clobber
+          if ($LASTEXITCODE -ne 0) { throw "upload of updates.json failed" }
+          # Remove packs that the manifest no longer points to.
+          $used = (Get-Content updates.json -Raw | ConvertFrom-Json).engines.PSObject.Properties.Value.url |
+            ForEach-Object { $_.Split("/")[-1] }
+          $assets = gh release view updates --json assets --jq ".assets[].name"
+          foreach ($a in $assets) {
+            if ($a -like "engine-*.zip" -and $used -notcontains $a) {
+              "deleting old pack $a"
+              gh release delete-asset updates $a -y
+            }
+          }
+          exit 0

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 from dataclasses import dataclass, field
@@ -98,8 +99,15 @@ class Package:
 
     @property
     def outdated(self) -> bool:
-        """Installed, but not the version pinned in ``engines.json``."""
-        return self.installed and self.installed_version != self.manifest_version
+        """Installed, but older than the version pinned in ``engines.json``.
+
+        A newer version (installed by the in-app updater) is not outdated.
+        """
+        if not self.installed or not self.manifest_version:
+            return False
+        if self.installed_version == "unknown":
+            return True
+        return version_key(self.installed_version or "") < version_key(self.manifest_version)
 
 
 @dataclass
@@ -221,6 +229,14 @@ class EngineRegistry:
                 env["MAGICK_CONFIGURE_PATH"] = home
             env["MAGICK_TEMPORARY_PATH"] = temp
         return env
+
+
+def version_key(version: str) -> tuple[int, ...]:
+    """Comparable key of a version string: every number in it, in order.
+
+    ``"7.1.2-37"`` -> ``(7, 1, 2, 37)``; ``"26.09.0-0"`` -> ``(26, 9, 0, 0)``.
+    """
+    return tuple(int(n) for n in re.findall(r"\d+", version))
 
 
 def is_windows() -> bool:

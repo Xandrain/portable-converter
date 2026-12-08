@@ -1,17 +1,33 @@
 name: Build
 
 # Manual (or on a v* tag): builds the portable Windows folder with Nuitka, runs the
-# integration tests and the packaged app's --self-test, and uploads the zip.
+# integration tests, the packaged app's --self-test and the launcher's update/rollback
+# test, and uploads the zips (Full, Lite, app update pack).
+#
+# On a v* tag it also publishes the GitHub release and points the in-app update
+# channel (release "updates", asset updates.json) to the new app pack.
+#
+# Optional, enabled by repository secrets/variables:
+#   VT_API_KEY                 VirusTotal scan of the programs and zips
+#   SIGNPATH_API_TOKEN         code signing through SignPath (tags only), with the
+#   vars.SIGNPATH_ORGANIZATION_ID, vars.SIGNPATH_PROJECT_SLUG, vars.SIGNPATH_POLICY_SLUG
 
 on:
   workflow_dispatch:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: write
+  actions: read
+
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
+    env:
+      HAS_VT: ${{ secrets.VT_API_KEY != '' }}
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' && startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +59,42 @@ jobs:
       - name: Build (Nuitka standalone)
         run: python tools/build.py --no-zip --require-engines
 
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ver = python -c "import sys; sys.path.insert(0, 'src'); import universal_converter as u; print(u.__version__)"
+          if ("v$ver" -ne "${{ github.ref_name }}") { throw "tag ${{ github.ref_name }} does not match __version__ $ver" }
+
+      - name: Upload the programs to sign
+        if: env.HAS_SIGNPATH == 'true'
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-programs
+          path: |
+            dist/UniversalConverter/UniversalConverter.exe
+            dist/UniversalConverter/app/UniversalConverterApp.exe
+      - name: Sign with SignPath
+        if: env.HAS_SIGNPATH == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'portable-converter' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Put the signed programs in place
+        if: env.HAS_SIGNPATH == 'true'
+        shell: pwsh
+        run: |
+          Get-ChildItem signed -Recurse -File | ForEach-Object { $_.FullName }
+          Copy-Item -Path signed\* -Destination dist\UniversalConverter -Recurse -Force
+          Get-AuthenticodeSignature dist\UniversalConverter\UniversalConverter.exe, dist\UniversalConverter\app\UniversalConverterApp.exe | Format-Table Status, Path
+
       - name: Self-test the packaged app
         shell: pwsh
         run: |
@@ -52,6 +104,41 @@ jobs:
           Get-Content "dist\UniversalConverter\data\logs\self-test.log" -Encoding utf8
           "exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Test the launcher's app update and rollback
+        shell: pwsh
+        env:
+          UC_LAUNCHER_QUIET: "1"
+        run: |
+          $root = Resolve-Path "dist\UniversalConverter"
+          $upd = "$root\data\update"
+          $launcher = "$root\UniversalConverter.exe"
+          $size = (Get-Item "$root\app\UniversalConverterApp.exe").Length
+          # 1. A good update (app\ and the launcher itself) is applied and confirmed.
+          New-Item -ItemType Directory "$upd\staged" -Force | Out-Null
+          Copy-Item -Recurse "$root\app" "$upd\staged\app"
+          Copy-Item $launcher "$upd\staged\UniversalConverter.exe"
+          Set-Content "$upd\staged\READY.json" '{"version": "test"}'
+          $p = Start-Process $launcher -ArgumentList "--version" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "good update: exit code $($p.ExitCode)" }
+          foreach ($left in "staged", "PENDING", "previous", "ROLLED_BACK") {
+            if (Test-Path "$upd\$left") { throw "good update: $left is still there" }
+          }
+          "good update applied and confirmed"
+          # 2. A broken update is rolled back and the previous version starts.
+          New-Item -ItemType Directory "$upd\staged\app" -Force | Out-Null
+          Set-Content "$upd\staged\app\UniversalConverterApp.exe" "not a program"
+          Set-Content "$upd\staged\READY.json" '{"version": "broken"}'
+          Remove-Item "$root\data\logs\version.txt" -ErrorAction SilentlyContinue
+          $p = Start-Process $launcher -ArgumentList "--version" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "broken update: exit code $($p.ExitCode)" }
+          if ((Get-Item "$root\app\UniversalConverterApp.exe").Length -ne $size) { throw "broken update was not rolled back" }
+          if (-not (Test-Path "$root\data\logs\version.txt")) { throw "previous version did not start" }
+          foreach ($left in "staged", "PENDING", "previous", "failed", "ROLLED_BACK") {
+            if (Test-Path "$upd\$left") { throw "broken update: $left is still there" }
+          }
+          "broken update rolled back"
+          Remove-Item -Recurse -Force $upd
+
       - name: Upload packaged self-test logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -60,7 +147,7 @@ jobs:
           path: dist/UniversalConverter/data/logs/
           if-no-files-found: ignore
 
-      - name: Zip
+      - name: Zip (Full, Lite, app update pack)
         run: python tools/build.py --zip-only
       - name: Report size
         shell: pwsh
@@ -76,3 +163,73 @@ jobs:
           path: dist/*.zip
           compression-level: 0
           retention-days: 14
+
+      - name: VirusTotal scan
+        if: env.HAS_VT == 'true'
+        id: virustotal
+        uses: crazy-max/ghaction-virustotal@v5
+        with:
+          vt_api_key: ${{ secrets.VT_API_KEY }}
+          request_rate: 4
+          files: |
+            ./dist/UniversalConverter/UniversalConverter.exe
+            ./dist/UniversalConverter/app/UniversalConverterApp.exe
+            ./dist/*-app.zip
+            ./dist/*-win64-lite.zip
+      - name: VirusTotal links
+        if: env.HAS_VT == 'true'
+        shell: pwsh
+        run: |
+          $lines = "${{ steps.virustotal.outputs.analysis }}" -split "," | Where-Object { $_ } | ForEach-Object {
+            $name, $url = $_ -split "=", 2
+            "- [$(Split-Path $name -Leaf)]($url)"
+          }
+          $lines | Tee-Object -FilePath dist\virustotal.md
+          "## VirusTotal" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          $lines | Out-File -Append $env:GITHUB_STEP_SUMMARY
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $notes = @(
+            "Portable: unzip and run UniversalConverter.exe, no installation.",
+            "",
+            "- **UniversalConverter-*-win64.zip**: everything (documents, images, video, audio).",
+            "- **UniversalConverter-*-win64-lite.zip**: without LibreOffice and PDF to Word (Help > Engines installs them later).",
+            "- **UniversalConverter-*-app.zip**: update package used by the app itself.",
+            "",
+            "Source code: this repository at tag $tag. Engine sources: see engines.json and licenses/."
+          )
+          if (Test-Path dist\virustotal.md) { $notes += @("", "VirusTotal:") + (Get-Content dist\virustotal.md) }
+          $notes -join "`n" | Set-Content dist\notes.md -Encoding utf8
+          gh release create $tag (Get-ChildItem dist\*.zip).FullName --title "Universal Converter $($tag.TrimStart('v'))" --notes-file dist\notes.md --latest
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+
+      - name: Point the update channel to this release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart("v")
+          $repo = "${{ github.repository }}"
+          gh release view updates *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create updates --prerelease --title "Update channel" --notes "Used by the app's updater (updates.json and engine packs). Download the app from the latest release instead."
+          }
+          New-Item -ItemType Directory channel -Force | Out-Null
+          gh release download updates -p updates.json -D channel --clobber
+          $prev = if (Test-Path channel\updates.json) { @("--channel", "channel\updates.json") } else { @() }
+          python tools/engine_packs.py manifest @prev --out dist\updates.json `
+            --app-zip "dist\UniversalConverter-$ver-app.zip" --app-version $ver `
+            --app-url "https://github.com/$repo/releases/download/$tag/UniversalConverter-$ver-app.zip" `
+            --app-page "https://github.com/$repo/releases/tag/$tag"
+          if ($LASTEXITCODE -ne 0) { throw "manifest failed" }
+          Get-Content dist\updates.json
+          gh release upload updates dist\updates.json --clobber
+          if ($LASTEXITCODE -ne 0) { throw "upload failed" }

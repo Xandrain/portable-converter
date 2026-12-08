@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 from pathlib import Path
@@ -211,7 +210,7 @@ def test_install_built_runs_script(tmp_path, monkeypatch):
         "(l / 'SOURCE.txt').write_text('src')\n"
     )
     monkeypatch.setattr(fe, "REPO_ROOT", tmp_path)
-    digest = hashlib.sha256(inputs.read_bytes()).hexdigest()
+    digest = fe.inputs_digest(inputs)
     eng = fe.Engine(**build_entry(build="build.py", inputs="req.txt", sha256=digest))
     root = tmp_path / "app"
     kwargs = dict(

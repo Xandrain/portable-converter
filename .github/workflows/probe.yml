@@ -1,0 +1,12 @@
+name: probe
+on: push
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for r in linebender/resvg oschwartz10612/poppler-windows; do
+            gh api "repos/$r/releases?per_page=3" --jq '.[] | .tag_name as $t | .assets[] | [$t, .name, .digest, .browser_download_url] | @tsv'
+          done

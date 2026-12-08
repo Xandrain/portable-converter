@@ -1,0 +1,47 @@
+name: Engines
+
+# Manual run: downloads every engine listed in engines.json, pins the SHA-256 of
+# those that have none yet, installs them exactly like a developer would, and
+# reports what ends up in engines/. The updated engines.json is uploaded as an
+# artifact so the hashes can be reviewed and committed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install py7zr
+      - name: Pin missing hashes
+        run: python tools/fetch_engines.py --pin
+      - name: Show pinned manifest
+        run: |
+          git diff -- engines.json
+          python tools/fetch_engines.py --list
+      - name: Install engines
+        run: python tools/fetch_engines.py
+      - name: Report
+        shell: pwsh
+        run: |
+          Get-ChildItem engines -Directory | ForEach-Object {
+            $s = (Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum
+            "{0,-14} {1,8:N0} MiB" -f $_.Name, ($s / 1MB)
+          }
+          Get-ChildItem licenses -Recurse -File | Select-Object -ExpandProperty FullName
+          & engines\ffmpeg\bin\ffmpeg.exe -hide_banner -version | Select-Object -First 1
+          & engines\pandoc\pandoc.exe --version | Select-Object -First 1
+          & engines\resvg\resvg.exe --version
+          Get-ChildItem engines\imagemagick -Filter magick.exe -Recurse | ForEach-Object { & $_.FullName -version | Select-Object -First 1 }
+          Get-ChildItem engines\poppler -Filter pdftoppm.exe -Recurse | ForEach-Object { & $_.FullName -v 2>&1 | Select-Object -First 1 }
+          Get-ChildItem engines\libreoffice -Filter soffice.com -Recurse | Select-Object -ExpandProperty FullName
+          Get-ChildItem engines\libreoffice -Depth 1 | Select-Object -ExpandProperty FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engines-json
+          path: engines.json

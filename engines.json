@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "engines": [
+    {
+      "name": "ffmpeg",
+      "version": "9.1",
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z",
+      "sha256": "",
+      "license": "GPL-3.0-or-later",
+      "homepage": "https://www.gyan.dev/ffmpeg/builds/",
+      "source_url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+      "keep": ["bin/ffmpeg.exe", "bin/ffprobe.exe"],
+      "license_files": ["LICENSE*", "README.txt"],
+      "notes": "Gyan.dev essentials build (static, GPLv3: libx264, libx265, libvpx, libmp3lame, libopus, libvorbis, libwebp). Versioned mirror of gyan.dev on GitHub."
+    },
+    {
+      "name": "libreoffice",
+      "version": "26.2.7",
+      "url": "https://download.documentfoundation.org/libreoffice/stable/26.2.7/win/x86_64/LibreOffice_26.2.7_Win_x86-64.msi",
+      "sha256": "",
+      "license": "MPL-2.0",
+      "homepage": "https://www.libreoffice.org/",
+      "source_url": "https://download.documentfoundation.org/libreoffice/src/26.2.7/",
+      "remove": ["help/**", "readmes/**", "share/gallery/**", "share/template/**", "share/extensions/dict-*/**", "share/autotext/**"],
+      "license_files": ["LICENSE*", "NOTICE*", "CREDITS*"],
+      "notes": "'Still' branch. Extracted with an administrative MSI install (msiexec /a), no system changes. Deeper trimming is done in phase 2 once conversions are covered by tests."
+    },
+    {
+      "name": "pandoc",
+      "version": "3.14",
+      "url": "https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-windows-x86_64.zip",
+      "sha256": "",
+      "license": "GPL-2.0-or-later",
+      "homepage": "https://pandoc.org/",
+      "source_url": "https://github.com/jgm/pandoc/archive/refs/tags/3.14.tar.gz",
+      "keep": ["pandoc.exe", "COPYING*"],
+      "license_files": ["COPYING*"]
+    },
+    {
+      "name": "imagemagick",
+      "version": "7.1.2-37",
+      "url": "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-37/ImageMagick-7.1.2-37-portable-Q16-x64.7z",
+      "sha256": "",
+      "license": "ImageMagick",
+      "homepage": "https://imagemagick.org/",
+      "source_url": "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-37.tar.gz",
+      "remove": ["www/**", "images/**", "*.html", "ChangeLog*"],
+      "license_files": ["LICENSE*", "NOTICE*"],
+      "notes": "Portable Q16 x64 (no installer, no registry). Includes libheif for HEIC."
+    },
+    {
+      "name": "resvg",
+      "version": "0.50.0",
+      "url": "https://github.com/linebender/resvg/releases/download/v0.50.0/resvg-win64.zip",
+      "sha256": "",
+      "license": "Apache-2.0 OR MIT",
+      "homepage": "https://github.com/linebender/resvg",
+      "source_url": "https://github.com/linebender/resvg/archive/refs/tags/v0.50.0.tar.gz",
+      "keep": ["resvg.exe"],
+      "license_urls": [
+        "https://raw.githubusercontent.com/linebender/resvg/v0.50.0/LICENSE-APACHE",
+        "https://raw.githubusercontent.com/linebender/resvg/v0.50.0/LICENSE-MIT"
+      ]
+    },
+    {
+      "name": "poppler",
+      "version": "26.09.0-0",
+      "url": "https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip",
+      "sha256": "",
+      "license": "GPL-2.0-or-later",
+      "homepage": "https://poppler.freedesktop.org/",
+      "source_url": "https://poppler.freedesktop.org/poppler-26.09.0.tar.xz",
+      "keep": ["Library/bin/pdftoppm.exe", "Library/bin/pdftotext.exe", "Library/bin/pdfinfo.exe", "Library/bin/*.dll", "Library/share/poppler/**", "share/poppler/**"],
+      "license_files": ["**/COPYING*", "**/LICENSE*"],
+      "license_urls": [
+        "https://raw.githubusercontent.com/freedesktop/poppler/master/COPYING",
+        "https://raw.githubusercontent.com/freedesktop/poppler/master/COPYING3"
+      ],
+      "notes": "Community Windows build from conda-forge packages, with poppler-data."
+    }
+  ]
+}

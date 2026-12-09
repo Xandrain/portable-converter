@@ -16,3 +16,6 @@ app (`src/universal_converter`) and the web app (`web/`) both read them.
 2. Run `python tools/spec_cases.py` and review the diff of `cases/matrix.json`.
 3. Implement the engine adapter on the platforms that have one.
 4. CI checks both apps against the cases.
+
+CI: `.github/workflows/ci.yml` (desktop, pytest) and `.github/workflows/web.yml` (web,
+vitest) both run the cases.

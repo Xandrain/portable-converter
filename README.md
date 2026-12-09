@@ -23,6 +23,17 @@ The GUI (PySide6) drives bundled command-line engines as subprocesses:
 | [Ghostscript](https://www.ghostscript.com/) (optional) | Compress PDF | AGPL-3.0-or-later |
 | [pdf2docx](https://github.com/ArtifexSoftware/pdf2docx) + [PyMuPDF](https://pymupdf.readthedocs.io/) (optional) | PDF to Word, best effort | AGPL-3.0-or-later (PyMuPDF) |
 
+## Web version (in progress)
+
+`web/` is a browser version served at <https://haineaux.com/convert/>: images, SVG,
+video, audio, Markdown and PDF to images or text, converted in the browser with
+WebAssembly engines (no server, files never leave the computer). Office documents,
+Markdown to PDF, Compress PDF and PDF to Word stay in the Windows app.
+
+Both versions read the same [`spec/`](spec/README.md) (formats, conversion routes,
+settings), so a conversion is declared once. Web development: `cd web && npm ci &&
+npm run dev`; tests: `npm test`; deployment: `.github/workflows/web.yml` (Cloudflare).
+
 Versions, download URLs and SHA-256 hashes are pinned in [`engines.json`](engines.json);
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) is generated from it
 (`python tools/notices.py`).

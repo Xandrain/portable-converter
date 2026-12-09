@@ -1,0 +1,361 @@
+import "./style.css";
+import { engineAvailable, getEngine } from "./engines/registry";
+import type { Task } from "./engines/types";
+import { canPickDirectories, filterInputs, fromDataTransfer, fromFileList, type InputFile } from "./files";
+import { detect, displayName, getFormat } from "./formats";
+import { ConversionMatrix, loadRules } from "./matrix";
+import { DirectorySink, outputPaths, ZipSink, type OutputSink } from "./output";
+import { JobQueue, STATE_LABELS, type Job } from "./queue";
+import { defaultSettings, parseTime, type ConversionSettings } from "./settings";
+import { SETTINGS, type Setting } from "./spec";
+
+const RELEASES = "https://github.com/Xandrain/portable-converter/releases/latest";
+
+/** What this browser can convert now (engines loaded on demand, but registered). */
+const web = new ConversionMatrix(loadRules("web"), engineAvailable);
+/** Every route planned for the web version, registered or not ("coming soon"). */
+const webPlanned = new ConversionMatrix(loadRules("web"));
+/** Routes of the Windows app, to point to it for what the web version cannot do. */
+const desktop = new ConversionMatrix(loadRules("desktop"));
+
+interface Entry extends InputFile {
+  id: number;
+  format: string;
+  row: HTMLTableRowElement;
+  job?: Job;
+}
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const ui = {
+  drop: $("drop"),
+  btnFiles: $<HTMLButtonElement>("btn-files"),
+  btnFolder: $<HTMLButtonElement>("btn-folder"),
+  pickFiles: $<HTMLInputElement>("pick-files"),
+  pickFolder: $<HTMLInputElement>("pick-folder"),
+  chkSub: $<HTMLInputElement>("chk-sub"),
+  skipped: $("skipped"),
+  filesTitle: $("files-title"),
+  btnClear: $<HTMLButtonElement>("btn-clear"),
+  tbody: $<HTMLTableElement>("table").tBodies[0],
+  cmbFormat: $<HTMLSelectElement>("cmb-format"),
+  formatHint: $("format-hint"),
+  destFolderRow: $("dest-folder-row"),
+  destFolderName: $("dest-folder-name"),
+  cmbQuality: $<HTMLSelectElement>("cmb-quality"),
+  cmbResolution: $<HTMLSelectElement>("cmb-resolution"),
+  cmbCompression: $<HTMLSelectElement>("cmb-compression"),
+  cmbDpi: $<HTMLSelectElement>("cmb-dpi"),
+  rowDpi: $("row-dpi"),
+  rowTrim: $("row-trim"),
+  trimStart: $<HTMLInputElement>("trim-start"),
+  trimEnd: $<HTMLInputElement>("trim-end"),
+  trimError: $("trim-error"),
+  progress: $<HTMLProgressElement>("progress"),
+  summary: $("summary"),
+  btnConvert: $<HTMLButtonElement>("btn-convert"),
+  btnCancel: $<HTMLButtonElement>("btn-cancel"),
+  download: $<HTMLAnchorElement>("download"),
+};
+
+let entries: Entry[] = [];
+let nextId = 1;
+let queue: JobQueue | null = null;
+let folder: FileSystemDirectoryHandle | null = null;
+
+// ------------------------------------------------------------------ settings
+
+function fillSelect<T extends string | number>(select: HTMLSelectElement, setting: Setting<T>): void {
+  for (const option of setting.options) select.add(new Option(option.label, String(option.id)));
+  select.value = String(setting.default);
+}
+
+fillSelect(ui.cmbQuality, SETTINGS.quality);
+fillSelect(ui.cmbResolution, SETTINGS.resolution);
+fillSelect(ui.cmbCompression, SETTINGS.compression);
+fillSelect(ui.cmbDpi, SETTINGS.pdf_dpi);
+
+function readSettings(): ConversionSettings | null {
+  const settings = defaultSettings();
+  settings.quality = ui.cmbQuality.value;
+  settings.resolution = ui.cmbResolution.value;
+  settings.compression = ui.cmbCompression.value;
+  settings.pdfDpi = Number(ui.cmbDpi.value);
+  if (!ui.rowTrim.hidden) {
+    try {
+      settings.trimStart = parseTime(ui.trimStart.value);
+      settings.trimEnd = parseTime(ui.trimEnd.value);
+    } catch {
+      return null;
+    }
+    if (settings.trimStart !== null && settings.trimEnd !== null && settings.trimEnd <= settings.trimStart) {
+      return null;
+    }
+  }
+  return settings;
+}
+
+// ------------------------------------------------------------------ adding files
+
+async function addInputs(found: InputFile[]): Promise<void> {
+  if (queue?.isRunning) return;
+  resetResults();
+  const known = filterInputs(found, ui.chkSub.checked);
+  const unknown = found.length - filterInputs(found, true).length;
+  const seen = new Set(entries.map((e) => key(e)));
+  const windowsOnly = new Set<string>();
+  for (const input of known) {
+    const format = detect(input.file.name)!;
+    if (!webPlanned.outputsFor(format.id).length) {
+      windowsOnly.add(format.id.toUpperCase());
+      continue;
+    }
+    if (seen.has(key(input))) continue;
+    seen.add(key(input));
+    const entry: Entry = { ...input, id: nextId++, format: format.id, row: document.createElement("tr") };
+    entries.push(entry);
+    ui.tbody.append(renderRow(entry));
+  }
+  const notes: string[] = [];
+  if (unknown) notes.push(`${plural(unknown, "file")} skipped (unknown format).`);
+  if (windowsOnly.size) {
+    notes.push(
+      `${[...windowsOnly].join(", ")} files are converted by the <a href="${RELEASES}" target="_blank" rel="noopener">Windows app</a> only.`,
+    );
+  }
+  ui.skipped.innerHTML = notes.join(" ");
+  ui.skipped.hidden = !notes.length;
+  refresh();
+}
+
+const key = (f: InputFile) => `${f.folder}/${f.file.name}/${f.file.size}/${f.file.lastModified}`;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function renderRow(entry: Entry): HTMLTableRowElement {
+  const row = entry.row;
+  const name = document.createElement("td");
+  name.className = "name";
+  name.textContent = entry.file.name;
+  if (entry.folder) {
+    const sub = document.createElement("div");
+    sub.className = "folder";
+    sub.textContent = entry.folder;
+    name.append(sub);
+  }
+  const format = document.createElement("td");
+  format.textContent = entry.format.toUpperCase();
+  const status = document.createElement("td");
+  status.className = "status";
+  const remove = document.createElement("td");
+  const btn = document.createElement("button");
+  btn.className = "link";
+  btn.type = "button";
+  btn.title = "Remove from the list";
+  btn.textContent = "✕";
+  btn.addEventListener("click", () => {
+    if (queue?.isRunning) return;
+    entries = entries.filter((e) => e !== entry);
+    row.remove();
+    resetResults();
+    refresh();
+  });
+  remove.append(btn);
+  row.replaceChildren(name, format, status, remove);
+  return row;
+}
+
+// ------------------------------------------------------------------ output format
+
+function refresh(): void {
+  const formats = [...new Set(entries.map((e) => e.format))];
+  ui.filesTitle.textContent = entries.length ? plural(entries.length, "file") : "No files";
+  ui.btnClear.disabled = !entries.length || !!queue?.isRunning;
+
+  const previous = ui.cmbFormat.value;
+  const now = web.commonOutputs(formats);
+  const planned = webPlanned.commonOutputs(formats).filter((f) => !now.includes(f));
+  const windowsOnly = desktop.commonOutputs(formats).filter((f) => !now.includes(f) && !planned.includes(f));
+  ui.cmbFormat.replaceChildren();
+  for (const id of now) ui.cmbFormat.add(new Option(displayName(getFormat(id)), id));
+  for (const id of planned) {
+    const option = new Option(`${displayName(getFormat(id))} (coming soon)`, id);
+    option.disabled = true;
+    ui.cmbFormat.add(option);
+  }
+  for (const id of windowsOnly) {
+    const option = new Option(`${displayName(getFormat(id))} (Windows app)`, id);
+    option.disabled = true;
+    ui.cmbFormat.add(option);
+  }
+  if (now.includes(previous)) ui.cmbFormat.value = previous;
+  ui.cmbFormat.disabled = !now.length;
+
+  let hint = "";
+  if (formats.length && !now.length && !planned.length && !windowsOnly.length) {
+    hint = "These files have no output format in common. Convert them in separate batches.";
+  } else if (formats.length && !now.length && planned.length) {
+    hint = "Converting these files in the browser is coming soon.";
+  }
+  if (windowsOnly.length) {
+    hint += `${hint ? " " : ""}${windowsOnly.map((f) => f.toUpperCase()).join(", ")}: in the <a href="${RELEASES}" target="_blank" rel="noopener">Windows app</a>.`;
+  }
+  ui.formatHint.innerHTML = hint;
+  ui.formatHint.hidden = !hint;
+
+  const output = ui.cmbFormat.value ? getFormat(ui.cmbFormat.value) : null;
+  ui.rowDpi.hidden = !formats.includes("pdf");
+  ui.rowTrim.hidden = !(
+    output &&
+    (output.family === "video" || output.family === "audio") &&
+    formats.some((f) => f === "gif" || ["video", "audio"].includes(getFormat(f).family))
+  );
+  updateButtons();
+}
+
+function updateButtons(): void {
+  const running = !!queue?.isRunning;
+  const settingsOk = readSettings() !== null;
+  ui.trimError.hidden = settingsOk;
+  ui.trimError.textContent = settingsOk ? "" : "Trim times: use 90, 1:30 or 1:02:30, with End after Start.";
+  ui.btnConvert.disabled = running || !entries.length || !ui.cmbFormat.value || ui.cmbFormat.disabled || !settingsOk;
+  ui.btnConvert.hidden = running;
+  ui.btnCancel.hidden = !running;
+  ui.btnFiles.disabled = running;
+  ui.btnFolder.disabled = running;
+  if (running) ui.cmbFormat.disabled = true;
+}
+
+// ------------------------------------------------------------------ destination
+
+if (!canPickDirectories()) ui.destFolderRow.hidden = true;
+
+document.querySelectorAll<HTMLInputElement>('input[name="dest"]').forEach((radio) =>
+  radio.addEventListener("change", async () => {
+    if (radio.value !== "folder" || !radio.checked) return;
+    try {
+      const picker = (window as unknown as { showDirectoryPicker: (o: object) => Promise<FileSystemDirectoryHandle> })
+        .showDirectoryPicker;
+      folder = await picker({ mode: "readwrite" });
+      ui.destFolderName.textContent = folder.name;
+    } catch {
+      if (!folder) (document.querySelector('input[name="dest"][value="zip"]') as HTMLInputElement).checked = true;
+    }
+  }),
+);
+
+function makeSink(): OutputSink {
+  const dest = (document.querySelector('input[name="dest"]:checked') as HTMLInputElement).value;
+  return dest === "folder" && folder ? new DirectorySink(folder) : new ZipSink();
+}
+
+// ------------------------------------------------------------------ converting
+
+function resetResults(): void {
+  if (ui.download.href) URL.revokeObjectURL(ui.download.href);
+  ui.download.hidden = true;
+  ui.download.removeAttribute("href");
+  ui.progress.value = 0;
+  ui.summary.textContent = "";
+  for (const entry of entries) {
+    entry.job = undefined;
+    setStatus(entry, "", "");
+  }
+}
+
+function setStatus(entry: Entry, text: string, state: string, title = ""): void {
+  const cell = entry.row.querySelector<HTMLTableCellElement>("td.status");
+  if (!cell) return;
+  cell.textContent = text;
+  cell.className = `status ${state ? `state-${state}` : ""}`;
+  cell.title = title;
+}
+
+function convert(): void {
+  const settings = readSettings();
+  const output = ui.cmbFormat.value;
+  if (!settings || !output || !entries.length) return;
+  resetResults();
+  const sink = makeSink();
+  const used = new Set<string>();
+  const byTask = new Map<number, Entry>();
+  queue = new JobQueue({
+    changed(job) {
+      const entry = byTask.get(job.task.id)!;
+      const pct = job.state === "running" && job.progress !== null ? ` ${Math.round(job.progress * 100)}%` : "";
+      setStatus(entry, STATE_LABELS[job.state] + pct, job.state, job.error ?? "");
+      const jobs = queue!.jobs;
+      ui.progress.value = jobs.reduce((sum, j) => sum + (j.state === "running" ? (j.progress ?? 0) : j.state === "pending" ? 0 : 1), 0) / jobs.length;
+    },
+    async output(job, outputs) {
+      const paths = outputPaths(job.task, outputs, used);
+      for (let i = 0; i < outputs.length; i++) await sink.write(paths[i], outputs[i].data);
+    },
+    async finished() {
+      const c = queue!.counts();
+      const url = await sink.close();
+      const parts = [`${c.done} converted`];
+      if (c.failed) parts.push(`${c.failed} failed`);
+      if (c.cancelled) parts.push(`${c.cancelled} cancelled`);
+      ui.summary.textContent = `${parts.join(", ")} (${sink.label}).`;
+      if (url && c.done) {
+        ui.download.href = url;
+        ui.download.hidden = false;
+        ui.download.click();
+      }
+      refresh();
+    },
+  });
+  for (const entry of entries) {
+    const engineId = web.route(entry.format, output);
+    const engine = engineId ? getEngine(engineId) : undefined;
+    if (!engine) continue;
+    const task: Task = { id: entry.id, file: entry.file, folder: entry.folder, inputFormat: entry.format, outputFormat: output, settings };
+    byTask.set(task.id, entry);
+    entry.job = queue.add(task, engine);
+    setStatus(entry, STATE_LABELS.pending, "pending");
+  }
+  queue.start();
+  refresh();
+}
+
+// ------------------------------------------------------------------ events
+
+ui.btnFiles.addEventListener("click", () => ui.pickFiles.click());
+ui.btnFolder.addEventListener("click", () => ui.pickFolder.click());
+for (const picker of [ui.pickFiles, ui.pickFolder]) {
+  picker.addEventListener("change", () => {
+    if (picker.files) void addInputs(fromFileList(picker.files));
+    picker.value = "";
+  });
+}
+ui.drop.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  ui.drop.classList.add("over");
+});
+ui.drop.addEventListener("dragleave", () => ui.drop.classList.remove("over"));
+ui.drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  ui.drop.classList.remove("over");
+  if (e.dataTransfer) void fromDataTransfer(e.dataTransfer).then(addInputs);
+});
+// Dropping outside the zone must not open the file in the tab.
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => e.preventDefault());
+
+ui.btnClear.addEventListener("click", () => {
+  entries = [];
+  ui.tbody.replaceChildren();
+  ui.skipped.hidden = true;
+  resetResults();
+  refresh();
+});
+ui.cmbFormat.addEventListener("change", () => {
+  resetResults();
+  refresh();
+});
+for (const el of [ui.cmbQuality, ui.cmbResolution, ui.cmbCompression, ui.cmbDpi, ui.trimStart, ui.trimEnd]) {
+  el.addEventListener("input", updateButtons);
+}
+ui.btnConvert.addEventListener("click", convert);
+ui.btnCancel.addEventListener("click", () => queue?.cancel());
+
+refresh();

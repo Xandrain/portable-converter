@@ -1,0 +1,25 @@
+{
+  "name": "universal-converter-web",
+  "private": true,
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build && node cloudflare/post-build.mjs",
+    "preview": "npm run build && wrangler dev --config cloudflare/wrangler.jsonc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cloudflare",
+    "deploy": "wrangler deploy --config cloudflare/wrangler.jsonc"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  }
+}

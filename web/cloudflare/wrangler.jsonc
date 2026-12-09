@@ -1,0 +1,26 @@
+// Cloudflare Worker serving the web app at haineaux.com/convert (Cloudflare Free plan).
+// - Static files (dist/convert/...) are Workers Static Assets: free and unlimited.
+// - Engine files over the 25 MiB asset limit (pandoc.wasm, ffmpeg-core.wasm) live in the
+//   R2 bucket below and are served by worker.ts under /convert/engines/ (same origin).
+// - The rest of haineaux.com is untouched: the routes only match /convert.
+// Deployed by .github/workflows/web.yml (secret CLOUDFLARE_API_TOKEN, variable
+// CLOUDFLARE_ACCOUNT_ID).
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "universal-converter",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "haineaux.com/convert", "zone_name": "haineaux.com" },
+    { "pattern": "haineaux.com/convert/*", "zone_name": "haineaux.com" }
+  ],
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": ["/convert/engines/*"]
+  },
+  "r2_buckets": [{ "binding": "ENGINES", "bucket_name": "universal-converter-engines" }]
+}

@@ -1,0 +1,126 @@
+// Where converted files go: a folder chosen by the user (Chromium browsers), or a zip
+// that is downloaded at the end of the batch (every browser).
+import { Zip, ZipPassThrough } from "fflate";
+import { outputExtension } from "./formats";
+import type { OutputFile, Task } from "./engines/types";
+
+export interface OutputSink {
+  /** Short description for the UI ("folder Photos", "zip download"). */
+  readonly label: string;
+  write(path: string, data: Blob): Promise<void>;
+  /** Called once when the batch is over; returns a download URL for zips. */
+  close(): Promise<string | null>;
+}
+
+/** Name of a task's output without extension: the source name minus its extension. */
+export function stem(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+/**
+ * Paths of a task's outputs inside the sink. A single output keeps the source's
+ * folder and name with the new extension; several outputs (PDF pages) go in a
+ * folder named after the source. Names already used get " (2)", " (3)"...
+ */
+export function outputPaths(task: Task, outputs: OutputFile[], used: Set<string>): string[] {
+  const base = task.folder ? `${task.folder}/` : "";
+  if (outputs.length === 1) {
+    return [unique(`${base}${stem(task.file.name)}`, outputExtension(task.outputFormat), used)];
+  }
+  const folder = unique(`${base}${stem(task.file.name)}`, "", used);
+  return outputs.map((o) => `${folder}/${o.name}`);
+}
+
+function unique(stemPath: string, ext: string, used: Set<string>): string {
+  let candidate = stemPath + ext;
+  for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${stemPath} (${n})${ext}`;
+  used.add(candidate.toLowerCase());
+  return candidate;
+}
+
+export class ZipSink implements OutputSink {
+  readonly label = "zip download";
+  private readonly parts: Uint8Array[] = [];
+  private readonly zip: Zip;
+  private done: Promise<void>;
+
+  constructor() {
+    let resolve!: () => void;
+    let reject!: (e: Error) => void;
+    this.done = new Promise((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    this.zip = new Zip((err, chunk, final) => {
+      if (err) return reject(err);
+      this.parts.push(chunk);
+      if (final) resolve();
+    });
+  }
+
+  private chain: Promise<void> = Promise.resolve();
+
+  write(path: string, data: Blob): Promise<void> {
+    // One entry at a time: jobs finish in any order, a zip is written in sequence.
+    this.chain = this.chain.then(() => this.add(path, data));
+    return this.chain;
+  }
+
+  private async add(path: string, data: Blob): Promise<void> {
+    // Converted media is already compressed: store it, do not deflate it again.
+    const entry = new ZipPassThrough(path);
+    this.zip.add(entry);
+    const reader = data.stream().getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      entry.push(value);
+    }
+    entry.push(new Uint8Array(0), true);
+  }
+
+  async close(): Promise<string | null> {
+    await this.chain;
+    this.zip.end();
+    await this.done;
+    const blob = new Blob(this.parts as BlobPart[], { type: "application/zip" });
+    return URL.createObjectURL(blob);
+  }
+}
+
+export class DirectorySink implements OutputSink {
+  readonly label: string;
+
+  constructor(private readonly root: FileSystemDirectoryHandle) {
+    this.label = `folder ${root.name}`;
+  }
+
+  async write(path: string, data: Blob): Promise<void> {
+    const parts = path.split("/");
+    const name = parts.pop() as string;
+    let dir = this.root;
+    for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true });
+    // Never overwrite a file already in the folder: "photo (2).jpg" instead.
+    const dot = name.lastIndexOf(".");
+    const [base, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+    let candidate = name;
+    for (let n = 2; await exists(dir, candidate); n++) candidate = `${base} (${n})${ext}`;
+    const handle = await dir.getFileHandle(candidate, { create: true });
+    const writable = await handle.createWritable();
+    await data.stream().pipeTo(writable);
+  }
+
+  async close(): Promise<string | null> {
+    return null;
+  }
+}
+
+async function exists(dir: FileSystemDirectoryHandle, name: string): Promise<boolean> {
+  try {
+    await dir.getFileHandle(name);
+    return true;
+  } catch {
+    return false;
+  }
+}

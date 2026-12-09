@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Universal Converter</title>
+    <meta name="description" content="Convert documents, images, video and audio in your browser. Files never leave your computer." />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Universal Converter</h1>
+      <p class="tagline">Convert images, video, audio and Markdown in your browser. Your files never leave your computer.</p>
+    </header>
+
+    <main>
+      <section id="drop" class="drop" aria-label="Files to convert">
+        <p class="drop-title">Drop files or folders here</p>
+        <div class="row">
+          <button id="btn-files" type="button">Add files…</button>
+          <button id="btn-folder" type="button">Add folder…</button>
+          <label class="check"><input id="chk-sub" type="checkbox" checked /> Include subfolders</label>
+        </div>
+        <input id="pick-files" type="file" multiple hidden />
+        <input id="pick-folder" type="file" webkitdirectory multiple hidden />
+      </section>
+
+      <p id="skipped" class="note" hidden></p>
+
+      <section class="files" aria-label="Selected files">
+        <div class="row between">
+          <h2 id="files-title">No files</h2>
+          <button id="btn-clear" type="button" class="link" disabled>Clear list</button>
+        </div>
+        <table id="table">
+          <thead>
+            <tr><th>File</th><th>Format</th><th>Status</th><th class="narrow"></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <div class="panels">
+        <section class="panel" aria-label="Output">
+          <h2>Output</h2>
+          <label>Output format
+            <select id="cmb-format" disabled></select>
+          </label>
+          <p id="format-hint" class="note" hidden></p>
+          <fieldset class="dest">
+            <legend>Save converted files</legend>
+            <label class="check"><input type="radio" name="dest" value="zip" checked /> Download as a zip file</label>
+            <label class="check" id="dest-folder-row"><input type="radio" name="dest" value="folder" /> In a folder…
+              <span id="dest-folder-name" class="muted"></span></label>
+          </fieldset>
+        </section>
+
+        <section class="panel" aria-label="Settings">
+          <h2>Settings</h2>
+          <label title="High: best quality, bigger files. Medium: good balance. Small file: lower quality, smaller files.">Quality
+            <select id="cmb-quality"></select></label>
+          <label title="Maximum size of the longest side for videos and images. Smaller files are never enlarged.">Resolution
+            <select id="cmb-resolution"></select></label>
+          <label title="Encoder effort: Maximum gives smaller files but takes longer. It never lowers the quality.">Compression
+            <select id="cmb-compression"></select></label>
+          <label id="row-dpi" title="Resolution of the images made from PDF pages.">PDF pages
+            <select id="cmb-dpi"></select></label>
+          <div id="row-trim" class="trim" title="Keep only part of every video, animated GIF and audio file. Seconds (90), minutes:seconds (1:30) or hours:minutes:seconds.">
+            <span>Trim</span>
+            <input id="trim-start" placeholder="Start, e.g. 0:30" />
+            <input id="trim-end" placeholder="End, e.g. 1:45" />
+          </div>
+          <p id="trim-error" class="error" hidden></p>
+        </section>
+      </div>
+
+      <section class="actions">
+        <progress id="progress" max="1" value="0"></progress>
+        <span id="summary" class="muted"></span>
+        <button id="btn-cancel" type="button" hidden>Cancel</button>
+        <button id="btn-convert" type="button" class="primary" disabled>Convert</button>
+        <a id="download" class="button primary" hidden download="converted.zip">Download zip</a>
+      </section>
+    </main>
+
+    <footer>
+      <p>Need Word, PowerPoint or Excel to PDF, PDF to Word or Compress PDF?
+        <a href="https://github.com/Xandrain/portable-converter/releases/latest" target="_blank" rel="noopener">Get the portable Windows app</a>.</p>
+      <p class="muted">Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code and licenses</a>.</p>
+    </footer>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

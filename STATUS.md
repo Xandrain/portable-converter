@@ -92,6 +92,18 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 - **Aussi traduit** : messages d'erreur des outils, noms des zips téléchargés, tailles (« 2,4 Mo »), capture du convertisseur sur le hub. Sur les pages françaises, l'OCR coche le français par défaut. La recherche du hub comprend aussi les mots français (« fusionner », « détourer »…), avec ou sans accents.
 - **Pour ajouter un texte** : l'écrire en anglais dans la page ou avec `t("…")` dans le code, puis ajouter sa traduction dans `web/i18n/`.
 
+### Audit et optimisation (9 déc., branche `claude/project-thread-pojivu`, pas encore en ligne)
+
+- **Vitesse** : polices réduites de moitié (122 → 62 Ko), pages 190 → 139 Ko en moyenne, Lighthouse 100 partout sur ordinateur, 99 à 100 sur mobile.
+- **Sécurité** : politique de sécurité stricte (CSP) et en-têtes de sécurité sur toutes les pages ; aucun appel à un autre site.
+- **Images** : métadonnées (dont le GPS) retirées par défaut, case pour les garder ; transparence aplatie en blanc pour le JPEG.
+- **Confort** : dépôt de fichier n'importe où sur la page, fichiers mal nommés reconnus, recherche tolérante aux fautes, réglages gardés, temps restant, messages d'erreur clairs, avertissement pour les très gros fichiers.
+- **Textes** : deux fois moins de mots (EN 7110 → 3381, FR 7576 → 3591) ; les trois paragraphes « à propos » remplacés par une ligne ; le lien vers l'app Windows passe sous le bouton Convertir.
+- **Partage** : aperçus Open Graph EN/FR.
+- **Tests** : 33 cas de bout en bout (`npm run e2e`, fichiers dans `web/e2e/fixtures/`) et 96 tests unitaires, dont un qui refuse les traductions inutilisées.
+- **Impact sur l'app Windows** : [WINDOWS_APP_IMPACT.md](WINDOWS_APP_IMPACT.md).
+- **En attente** : ton accord pour fusionner dans `main` (ce qui met en ligne).
+
 ### Pistes pour la suite
 
 - Design : rien en attente.

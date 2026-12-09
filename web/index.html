@@ -10,10 +10,6 @@
     <header class="top">
       <h1>Universal Converter</h1>
       <p class="tagline">Convert images, SVG and PDF in your browser, with video, audio and Markdown coming next. Your files never leave your computer.</p>
-      <ul class="facts">
-        <li><strong>Private by design.</strong> The converters run inside this browser tab (WebAssembly). Your files are read from your disk, converted in memory and saved back to your computer. Nothing is uploaded: the site has no server that receives files.</li>
-        <li><strong>Open source.</strong> The whole code is public on <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">GitHub</a> (GPL-3.0), so anyone can check what it does.</li>
-      </ul>
     </header>
 
     <main>
@@ -83,6 +79,10 @@
         <button id="btn-cancel" type="button" hidden>Cancel</button>
         <button id="btn-convert" type="button" class="primary" disabled>Convert</button>
         <a id="download" class="button primary" hidden download>Download</a>
+      </section>
+      <section class="about" aria-label="About">
+        <p><strong>Your files stay with you.</strong> Everything happens right here in your browser tab. Your files are never sent anywhere, because there's simply no server on the other end to receive them.</p>
+        <p><strong>It's open source.</strong> All the code is on <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">GitHub</a>, so you don't have to take my word for it: anyone can read it and see exactly what it does.</p>
       </section>
     </main>
 

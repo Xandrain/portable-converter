@@ -1,10 +1,10 @@
-// Serves /convert/engines/<key> from R2; everything else from the static assets.
+// Serves /tools/engines/<key> from R2; everything else from the static assets.
 interface Env {
   ASSETS: Fetcher;
   ENGINES: R2Bucket;
 }
 
-const ENGINES_PREFIX = "/convert/engines/";
+const ENGINES_PREFIX = "/tools/engines/";
 
 // Same isolation headers as cloudflare/_headers: required by multithreaded WebAssembly.
 const ISOLATION = {
@@ -24,9 +24,7 @@ const TYPES: Record<string, string> = {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/convert") {
-      return Response.redirect(`${url.origin}/convert/${url.search}`, 301);
-    }
+    if (url.pathname === "/tools") return Response.redirect(`${url.origin}/tools/${url.search}`, 301);
     if (url.pathname.startsWith(ENGINES_PREFIX)) return cachedEngine(request, env, url, ctx);
     return env.ASSETS.fetch(request);
   },
@@ -63,7 +61,7 @@ async function engine(request: Request, env: Env, url: URL): Promise<Response> {
   const headers = new Headers(ISOLATION);
   object.writeHttpMetadata(headers);
   headers.set("ETag", object.httpEtag);
-  // Engine keys contain their version (ffmpeg/0.12.10/ffmpeg-core.wasm): never stale.
+  // Engine keys contain their version (ffmpeg-core/0.12.10/...): never stale.
   headers.set("Cache-Control", "public, max-age=31536000, immutable");
   if (!headers.has("Content-Type")) {
     const ext = key.split(".").pop() ?? "";

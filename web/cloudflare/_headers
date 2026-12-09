@@ -1,10 +1,10 @@
-# Copied to dist/_headers by post-build.mjs. Only /convert is served by this Worker.
-/convert/*
+# Copied to dist/_headers by post-build.mjs. This Worker only serves /tools.
+/tools/*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
-/convert/assets/*
+/tools/convert/assets/*
   Cache-Control: public, max-age=31536000, immutable

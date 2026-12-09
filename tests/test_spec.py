@@ -54,6 +54,8 @@ def test_reference_cases_up_to_date():
     """spec/cases/matrix.json matches the spec; run tools/spec_cases.py after a change."""
     on_disk = (REPO / "spec" / "cases" / "matrix.json").read_text(encoding="utf-8")
     assert on_disk.replace("\r\n", "\n") == spec_cases.render(spec_cases.build())
+    on_disk = (REPO / "spec" / "cases" / "ffmpeg.json").read_text(encoding="utf-8")
+    assert on_disk.replace("\r\n", "\n") == spec_cases.render(spec_cases.build_ffmpeg())
 
 
 def test_desktop_matrix_follows_cases():

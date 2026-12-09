@@ -253,7 +253,8 @@
         "@ffmpeg/ffmpeg"
       ],
       "usedBy": [
-        "Converters: video, audio, animated GIF"
+        "Converters: video, audio, animated GIF",
+        "Normalize the volume"
       ],
       "licenses": [
         {
@@ -270,13 +271,39 @@
       "source": "https://github.com/ffmpegwasm/ffmpeg.wasm"
     },
     {
+      "name": "gifski",
+      "detail": "by Kornel Lesiński, with libimagequant, compiled to WebAssembly by Jamie Sinclair (gifski-wasm)",
+      "href": "https://gif.ski/",
+      "packages": [
+        "gifski-wasm"
+      ],
+      "usedBy": [
+        "Turn a video into a GIF"
+      ],
+      "licenses": [
+        {
+          "label": "AGPL-3.0-or-later (gifski, gifski-wasm)",
+          "file": "agpl-3.0.txt",
+          "from": "node_modules/gifski-wasm/LICENSE"
+        },
+        {
+          "label": "GPL-3.0-or-later and pngquant license (libimagequant)",
+          "file": "libimagequant.txt",
+          "from": "licenses/texts/libimagequant.txt"
+        }
+      ],
+      "source": "https://github.com/ImageOptim/gifski"
+    },
+    {
       "name": "Mediabunny",
       "href": "https://mediabunny.dev/",
       "packages": [
         "mediabunny"
       ],
       "usedBy": [
-        "Converters: fast MP4, MOV, MKV and WebM conversion with the browser's encoders"
+        "Converters: fast MP4, MOV, MKV and WebM conversion with the browser's encoders",
+        "Trim without re-encoding",
+        "Turn a video into a GIF: reading the frames"
       ],
       "licenses": [
         {

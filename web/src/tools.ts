@@ -140,6 +140,33 @@ export const TOOLS: Tool[] = [
     accepts: ["pdf"],
     keywords: ["unlock", "decrypt", "remove password", "password", "unprotect", "restrictions", "print", "copy"],
   },
+  {
+    id: "video-to-gif",
+    group: "media",
+    name: "Turn a video into a GIF",
+    description: "Make a smooth animated GIF from a short clip, with gifski's colours across frames instead of the usual grain.",
+    path: "/tools/media/to-gif/",
+    accepts: ["mp4", "mov", "mkv", "webm"],
+    keywords: ["gif", "animated", "animation", "video to gif", "mp4 to gif", "clip", "gifski", "meme"],
+  },
+  {
+    id: "trim-media",
+    group: "media",
+    name: "Trim a video or audio file",
+    description: "Keep only the part you need. The file is cut without re-encoding: seconds for long videos, the same quality.",
+    path: "/tools/media/trim/",
+    accepts: ["mp4", "mov", "mkv", "webm", "mp3", "aac", "ogg", "flac", "wav"],
+    keywords: ["trim", "cut", "clip", "shorten", "crop", "split", "start", "end", "lossless", "without re-encoding"],
+  },
+  {
+    id: "normalize-volume",
+    group: "media",
+    name: "Normalize the volume",
+    description: "Make every file sound as loud as the next, for streaming, podcasts or broadcast (EBU R128).",
+    path: "/tools/media/normalize/",
+    accepts: ["mp3", "wav", "flac", "ogg", "aac", "mp4", "mov", "mkv", "webm"],
+    keywords: ["normalize", "normalise", "volume", "loudness", "louder", "quieter", "lufs", "ebu", "r128", "level", "gain", "podcast", "audio"],
+  },
 ];
 
 export const PAIRS: Pair[] = webPairs(formatsJson, routesJson);

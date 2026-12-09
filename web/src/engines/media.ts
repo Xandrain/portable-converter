@@ -92,7 +92,7 @@ async function withMediabunny(task: Task, ctx: EngineContext): Promise<Blob | nu
 
 let instance: Promise<FFmpeg> | null = null;
 
-function ffmpeg(): Promise<FFmpeg> {
+export function ffmpeg(): Promise<FFmpeg> {
   instance ??= (async () => {
     const { FFmpeg } = await import("@ffmpeg/ffmpeg");
     const ff = new FFmpeg();

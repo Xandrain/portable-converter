@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Turn a video into a high quality GIF without uploading · haineaux.com</title>
+    <meta name="description" content="Make an animated GIF from an MP4, MOV or WebM video with gifski, which gives GIFs thousands of colours and little grain. In your browser, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/media/to-gif/" />
+  </head>
+  <body>
+    <!--#sitebar group="media" page="Video to GIF"-->
+    <header class="wrap intro">
+      <h1>Turn a video into a GIF</h1>
+      <p class="lead">Make an animated GIF from a short clip. gifski picks the colours across frames, so the GIF stays smooth, without the usual grain and banding.</p>
+    </header>
+
+    <main class="wrap" data-tool="gif">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop videos here" accepted="Opens MP4, MOV, MKV and WebM (the formats your browser plays)."-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <div class="field trim">
+              <span>From, to</span>
+              <div class="trim-inputs">
+                <input id="time-start" placeholder="Start, e.g. 0:05" aria-label="Start" autocomplete="off" />
+                <input id="time-end" placeholder="End, e.g. 0:12" aria-label="End" autocomplete="off" />
+              </div>
+            </div>
+            <p id="time-error" class="error" hidden></p>
+            <label class="field">Width
+              <select id="cmb-width">
+                <option value="320">320 px</option>
+                <option value="480" selected>480 px</option>
+                <option value="640">640 px</option>
+                <option value="800">800 px</option>
+              </select>
+            </label>
+            <label class="field">Frames
+              <select id="cmb-fps">
+                <option value="10">10 per second</option>
+                <option value="15" selected>15 per second</option>
+                <option value="20">20 per second</option>
+                <option value="25">25 per second</option>
+              </select>
+            </label>
+            <label class="field">Quality
+              <select id="cmb-quality">
+                <option value="60">Smaller file</option>
+                <option value="80" selected>Balanced</option>
+                <option value="95">Best</option>
+              </select>
+            </label>
+            <p class="hint">GIFs get big fast: keep clips short. Up to 40 seconds at 15 frames per second.</p>
+          </section>
+          <!--#actions verb="Make the GIF"-->
+          <p class="credit">Runs on gifski (AGPL-3.0, <a href="https://github.com/ImageOptim/gifski" target="_blank" rel="noopener">source</a>) and Mediabunny (MPL-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/gif.ts"></script>
+  </body>
+</html>

@@ -36,3 +36,22 @@ describe("qpdf messages", () => {
     expect(explain("qpdf: /in/0.pdf: invalid password")).toBe("Wrong password.");
   });
 });
+
+import { correctFilter, encoderArgs, parseMeasured, TARGETS } from "../src/tools/loudnorm";
+
+describe("loudnorm", () => {
+  const log = ["[Parsed_loudnorm_0 @ 0x1] ", "{", '\t"input_i" : "-27.61",', '\t"input_tp" : "-4.47",', '\t"input_lra" : "18.06",', '\t"input_thresh" : "-39.20",', '\t"target_offset" : "0.58"', "}"];
+  it("reads the measures of pass 1", () => {
+    expect(parseMeasured(log).input_i).toBe("-27.61");
+    expect(() => parseMeasured(["nothing"])).toThrow();
+  });
+  it("builds pass 2 in linear mode", () => {
+    expect(correctFilter(TARGETS.podcast, parseMeasured(log))).toBe(
+      "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=-27.61:measured_TP=-4.47:measured_LRA=18.06:measured_thresh=-39.20:offset=0.58:linear=true:print_format=summary",
+    );
+  });
+  it("copies the video and keeps the sample rate", () => {
+    expect(encoderArgs("mp4", 44100)).toEqual(["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100"]);
+    expect(encoderArgs("webm", 44100).slice(-2)).toEqual(["-ar", "48000"]);
+  });
+});

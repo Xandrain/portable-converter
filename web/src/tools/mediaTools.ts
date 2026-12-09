@@ -1,0 +1,148 @@
+// Audio and video tools: trim without re-encoding (Mediabunny) and normalize the
+// volume (FFmpeg loudnorm). The page says which with <main data-tool="...">.
+import { ffmpeg } from "../engines/media";
+import { stem } from "../output";
+import { parseTime } from "../settings";
+import { extensionOf, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
+
+declare const __FFMPEG_WASM__: string;
+import { correctFilter, encoderArgs, measureFilter, parseMeasured, TARGETS } from "./loudnorm";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const tool = document.querySelector("main")!.dataset.tool;
+
+function readTimes(): { start: number | null; end: number | null } {
+  const error = $("time-error");
+  error.hidden = true;
+  try {
+    const start = parseTime($<HTMLInputElement>("time-start").value);
+    const end = parseTime($<HTMLInputElement>("time-end").value);
+    if (start !== null && end !== null && end <= start) throw new Error("The end must come after the start.");
+    return { start, end };
+  } catch (err) {
+    error.textContent = err instanceof Error && err.message.startsWith("The end") ? err.message : "Type times like 90, 1:30 or 1:02:03.5.";
+    error.hidden = false;
+    throw new Error(error.textContent);
+  }
+}
+
+export const formatTime = (s: number) => {
+  const m = Math.floor(s / 60);
+  const sec = s - m * 60;
+  return `${m}:${sec.toFixed(1).padStart(4, "0")}`;
+};
+
+// ------------------------------------------------------------------ trim
+
+const TRIM_INPUTS = ["mp4", "m4v", "mov", "mkv", "webm", "mp3", "m4a", "ogg", "oga", "opus", "flac", "wav", "aac"];
+
+function trim(): void {
+  const exact = $<HTMLInputElement>("chk-exact");
+  mountTool({
+    id: "trim-media",
+    accepts: TRIM_INPUTS,
+    zipName: "trimmed.zip",
+    settings: () => ({ ...readTimes(), exact: exact.checked }),
+    async run(file, s, progress): Promise<ToolOutput[]> {
+      if (s.start === null && s.end === null) throw new Error("Type a start or an end time.");
+      const mb = await import("mediabunny");
+      const ext = extensionOf(file.name);
+      const format = (
+        {
+          mp4: () => new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
+          m4v: () => new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
+          m4a: () => new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
+          mov: () => new mb.MovOutputFormat({ fastStart: "in-memory" }),
+          mkv: () => new mb.MkvOutputFormat(),
+          webm: () => new mb.WebMOutputFormat(),
+          mp3: () => new mb.Mp3OutputFormat(),
+          ogg: () => new mb.OggOutputFormat(),
+          oga: () => new mb.OggOutputFormat(),
+          opus: () => new mb.OggOutputFormat(),
+          flac: () => new mb.FlacOutputFormat(),
+          wav: () => new mb.WavOutputFormat(),
+          aac: () => new mb.AdtsOutputFormat(),
+        } as Record<string, () => InstanceType<typeof mb.OutputFormat>>
+      )[ext]();
+      const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
+      try {
+        const duration = await input.computeDuration();
+        const start = s.start ?? 0;
+        const end = Math.min(s.end ?? duration, duration);
+        if (start >= duration) throw new Error(`The file is only ${formatTime(duration)} long.`);
+        const target = new mb.BufferTarget();
+        const conversion = await mb.Conversion.init({
+          input,
+          output: new mb.Output({ format, target }),
+          trim: { start, end },
+          // Copy the encoded data: the cut lands on the key frame at or before the start.
+          copy: s.exact ? false : { mode: "preferred", boundaryPolicy: "expand", shiftTolerance: Infinity },
+        });
+        if (!conversion.isValid) {
+          throw new Error("This file cannot be cut in this browser.");
+        }
+        conversion.onProgress = (p) => progress(p);
+        await conversion.execute();
+        const blob = new Blob([target.buffer!], { type: format.mimeType });
+        return [{ name: `${stem(file.name)} (${formatTime(start)}-${formatTime(end)}).${ext}`, blob, note: `${formatTime(end - start)} kept` }];
+      } finally {
+        input.dispose?.();
+      }
+    },
+  });
+}
+
+// ------------------------------------------------------------------ normalize
+
+let job = 0;
+
+function normalize(): void {
+  const target = $<HTMLSelectElement>("cmb-target");
+  mountTool({
+    id: "normalize-volume",
+    accepts: ["mp3", "wav", "flac", "ogg", "oga", "m4a", "aac", "mp4", "m4v", "mov", "mkv", "webm"],
+    zipName: "normalized.zip",
+    totals: false,
+    engine: { size: "32 MB", cached: () => isCached(new URL(__FFMPEG_WASM__, location.origin).href) },
+    settings: () => TARGETS[target.value],
+    async run(file, t, progress): Promise<ToolOutput[]> {
+      progress(null);
+      const ff = await ffmpeg();
+      const n = ++job;
+      const dir = `/norm${n}`;
+      const inPath = `${dir}/${file.name}`;
+      const ext = extensionOf(file.name);
+      const outPath = `/norm-out${n}.${ext}`;
+      const log: string[] = [];
+      const onLog = ({ message }: { message: string }) => void log.push(message);
+      await ff.createDir(dir);
+      await ff.mount("WORKERFS" as never, { files: [file] }, dir);
+      ff.on("log", onLog);
+      try {
+        // ffprobe's "-v error" stays set in this FFmpeg instance: the runs below set "-loglevel info" again.
+        // Sample rate of the source: loudnorm works at 192 kHz, the output goes back to it.
+        const probe = `/norm-probe${n}.json`;
+        await ff.ffprobe(["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "json", inPath, "-o", probe]);
+        const rate = Number(JSON.parse(new TextDecoder().decode((await ff.readFile(probe)) as Uint8Array)).streams?.[0]?.sample_rate) || null;
+        if (rate === null) throw new Error("This file has no sound.");
+        log.length = 0;
+        if ((await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-i", inPath, "-vn", "-af", measureFilter(t), "-f", "null", "/dev/null"])) !== 0) throw new Error("The loudness could not be measured.");
+        const measured = parseMeasured(log);
+        progress(0.5);
+        const code = await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-y", "-i", inPath, "-map", "0:a:0", ...(["mp4", "m4v", "mov", "mkv", "webm"].includes(ext) ? ["-map", "0:v:0?"] : []), "-af", correctFilter(t, measured), ...encoderArgs(ext, rate), "-map_metadata", "0", outPath]);
+        if (code !== 0) throw new Error(`FFmpeg failed: ${log.slice(-2).join(" ")}`);
+        const data = (await ff.readFile(outPath)) as Uint8Array;
+        await ff.deleteFile(outPath).catch(() => {});
+        const change = t.i - Number(measured.input_i);
+        const note = `Was ${Number(measured.input_i).toFixed(1)} LUFS, now ${t.i} LUFS (${change >= 0 ? "+" : ""}${change.toFixed(1)} dB)`;
+        return [{ name: file.name, blob: new Blob([data as BlobPart], { type: file.type }), note }];
+      } finally {
+        ff.off("log", onLog);
+        await ff.unmount(dir).catch(() => {});
+        await ff.deleteDir(dir).catch(() => {});
+      }
+    },
+  });
+}
+
+({ trim, normalize })[tool as "trim"]?.();

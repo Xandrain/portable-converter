@@ -9,19 +9,21 @@
 
    Fonts (SIL Open Font License, served from this site so the tools work offline):
    Archivo (Omnibus-Type) narrowed for headings, Atkinson Hyperlegible Next for
-   everything you read or click. */
+   everything you read or click. Both are cut down to the weights and widths used here
+   (fontTools varLib.instancer: Archivo wght 600-800, wdth 75-90; Atkinson wght 400-700):
+   124 KB of fonts became 62 KB. */
 
 @font-face {
   font-family: "Archivo";
   src: url("fonts/archivo.woff2") format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
+  font-weight: 600 800;
+  font-stretch: 75% 90%;
   font-display: swap;
 }
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
   src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2");
-  font-weight: 200 800;
+  font-weight: 400 700;
   font-display: swap;
 }
 

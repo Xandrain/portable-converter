@@ -1,0 +1,75 @@
+{
+  "rules": [
+    {
+      "inputs": ["jpg", "png", "webp", "tiff", "bmp", "gif", "heic", "ico"],
+      "outputs": ["jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "pdf"],
+      "engines": {"desktop": "magick", "web": "image"}
+    },
+    {
+      "inputs": ["gif"],
+      "outputs": ["mp4", "webm"],
+      "engines": {"desktop": "ffmpeg", "web": "media"}
+    },
+    {
+      "inputs": ["mp4", "mkv", "mov", "avi", "webm"],
+      "outputs": ["mp4", "mkv", "mov", "avi", "webm", "agif", "mp3", "wav", "aac", "flac", "ogg"],
+      "engines": {"desktop": "ffmpeg", "web": "media"}
+    },
+    {
+      "inputs": ["mp3", "wav", "aac", "flac", "ogg"],
+      "outputs": ["mp3", "wav", "aac", "flac", "ogg"],
+      "engines": {"desktop": "ffmpeg", "web": "media"}
+    },
+    {
+      "inputs": ["docx", "doc", "odt", "rtf", "txt", "html"],
+      "outputs": ["pdf", "docx", "odt", "rtf", "txt", "html"],
+      "engines": {"desktop": "soffice", "web": null},
+      "same_format": false
+    },
+    {
+      "inputs": ["pptx", "ppt", "odp", "xlsx", "xls", "ods"],
+      "outputs": ["pdf"],
+      "engines": {"desktop": "soffice", "web": null}
+    },
+    {
+      "inputs": ["md"],
+      "outputs": ["html", "docx", "odt", "rtf", "txt"],
+      "engines": {"desktop": "pandoc", "web": "pandoc"}
+    },
+    {
+      "inputs": ["md"],
+      "outputs": ["pdf"],
+      "engines": {"desktop": "pandoc+soffice", "web": null}
+    },
+    {
+      "inputs": ["docx", "odt", "rtf", "html"],
+      "outputs": ["md"],
+      "engines": {"desktop": "pandoc", "web": "pandoc"}
+    },
+    {
+      "inputs": ["pdf"],
+      "outputs": ["png", "jpg", "tiff", "txt"],
+      "engines": {"desktop": "poppler", "web": "pdf"}
+    },
+    {
+      "inputs": ["pdf"],
+      "outputs": ["pdf"],
+      "engines": {"desktop": "ghostscript", "web": null}
+    },
+    {
+      "inputs": ["pdf"],
+      "outputs": ["docx"],
+      "engines": {"desktop": "pdf2docx", "web": null}
+    },
+    {
+      "inputs": ["svg"],
+      "outputs": ["png"],
+      "engines": {"desktop": "resvg", "web": "svg"}
+    },
+    {
+      "inputs": ["svg"],
+      "outputs": ["jpg", "webp", "tiff", "bmp", "gif", "ico", "pdf"],
+      "engines": {"desktop": "resvg+magick", "web": "svg+image"}
+    }
+  ]
+}

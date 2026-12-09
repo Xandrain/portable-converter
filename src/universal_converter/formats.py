@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from universal_converter import spec
+
 
 class Family(StrEnum):
     DOCUMENT = "document"
@@ -19,12 +21,7 @@ class Family(StrEnum):
     AUDIO = "audio"
 
 
-FAMILY_LABELS = {
-    Family.DOCUMENT: "Documents",
-    Family.IMAGE: "Images",
-    Family.VIDEO: "Video",
-    Family.AUDIO: "Audio",
-}
+FAMILY_LABELS = {Family(f["id"]): f["label"] for f in spec.load("formats")["families"]}
 
 
 @dataclass(frozen=True)
@@ -45,44 +42,8 @@ class Format:
 
 
 _FORMATS = [
-    # Documents
-    Format("pdf", Family.DOCUMENT, "PDF document", ("pdf",)),
-    Format("docx", Family.DOCUMENT, "Word document", ("docx",)),
-    Format("doc", Family.DOCUMENT, "Word 97-2003 document", ("doc",)),
-    Format("odt", Family.DOCUMENT, "OpenDocument text", ("odt",)),
-    Format("rtf", Family.DOCUMENT, "Rich Text Format", ("rtf",)),
-    Format("txt", Family.DOCUMENT, "Plain text", ("txt",)),
-    Format("html", Family.DOCUMENT, "Web page", ("html", "htm")),
-    Format("md", Family.DOCUMENT, "Markdown", ("md", "markdown")),
-    Format("pptx", Family.DOCUMENT, "PowerPoint presentation", ("pptx",)),
-    Format("ppt", Family.DOCUMENT, "PowerPoint 97-2003 presentation", ("ppt",)),
-    Format("odp", Family.DOCUMENT, "OpenDocument presentation", ("odp",)),
-    Format("xlsx", Family.DOCUMENT, "Excel workbook", ("xlsx",)),
-    Format("xls", Family.DOCUMENT, "Excel 97-2003 workbook", ("xls",)),
-    Format("ods", Family.DOCUMENT, "OpenDocument spreadsheet", ("ods",)),
-    # Images
-    Format("jpg", Family.IMAGE, "JPEG image", ("jpg", "jpeg", "jpe", "jfif")),
-    Format("png", Family.IMAGE, "PNG image", ("png",)),
-    Format("webp", Family.IMAGE, "WebP image", ("webp",)),
-    Format("tiff", Family.IMAGE, "TIFF image", ("tiff", "tif")),
-    Format("bmp", Family.IMAGE, "Bitmap image", ("bmp",)),
-    Format("gif", Family.IMAGE, "GIF image", ("gif",)),
-    Format("heic", Family.IMAGE, "HEIC photo", ("heic", "heif")),
-    Format("svg", Family.IMAGE, "SVG vector image", ("svg",)),
-    Format("ico", Family.IMAGE, "Windows icon", ("ico",)),
-    # Video
-    Format("mp4", Family.VIDEO, "MP4 video (H.264)", ("mp4", "m4v")),
-    Format("mkv", Family.VIDEO, "Matroska video", ("mkv",)),
-    Format("mov", Family.VIDEO, "QuickTime video", ("mov",)),
-    Format("avi", Family.VIDEO, "AVI video", ("avi",)),
-    Format("webm", Family.VIDEO, "WebM video (VP9)", ("webm",)),
-    Format("agif", Family.VIDEO, "Animated GIF", ("gif",)),
-    # Audio
-    Format("mp3", Family.AUDIO, "MP3 audio", ("mp3",)),
-    Format("wav", Family.AUDIO, "WAV audio", ("wav",)),
-    Format("aac", Family.AUDIO, "AAC audio", ("aac", "m4a")),
-    Format("flac", Family.AUDIO, "FLAC audio", ("flac",)),
-    Format("ogg", Family.AUDIO, "Ogg Vorbis audio", ("ogg", "oga")),
+    Format(f["id"], Family(f["family"]), f["label"], tuple(f["extensions"]))
+    for f in spec.load("formats")["formats"]
 ]
 
 FORMATS: dict[str, Format] = {f.id: f for f in _FORMATS}

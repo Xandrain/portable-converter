@@ -7,6 +7,9 @@ be converted to, and only offers those. Routes whose engine is not installed are
 Several adapters chain two engines (Markdown to PDF: Pandoc then LibreOffice; SVG to
 JPG: resvg then ImageMagick); their adapter name lists both, and the route is only
 offered when both engines are installed.
+
+The rules come from ``spec/routes.json``, shared with the web version: each rule names
+its engine per platform, and this app keeps the rules that have a ``desktop`` engine.
 """
 
 from __future__ import annotations
@@ -14,20 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
-from universal_converter import formats
-
-IMAGES_IN = ("jpg", "png", "webp", "tiff", "bmp", "gif", "heic", "ico")
-IMAGES_OUT = ("jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "pdf")
-VIDEOS = ("mp4", "mkv", "mov", "avi", "webm")
-VIDEO_OUT = (*VIDEOS, "agif")
-AUDIOS = ("mp3", "wav", "aac", "flac", "ogg")
-WRITER_IN = ("docx", "doc", "odt", "rtf", "txt", "html")
-WRITER_OUT = ("pdf", "docx", "odt", "rtf", "txt", "html")
-OFFICE_TO_PDF = ("pptx", "ppt", "odp", "xlsx", "xls", "ods")
-MARKDOWN_OUT = ("html", "docx", "odt", "rtf", "txt")
-TO_MARKDOWN = ("docx", "odt", "rtf", "html")
-PDF_OUT = ("png", "jpg", "tiff", "txt")
-SVG_CHAIN_OUT = ("jpg", "webp", "tiff", "bmp", "gif", "ico", "pdf")
+from universal_converter import formats, spec
 
 
 @dataclass(frozen=True)
@@ -39,31 +29,21 @@ class Rule:
     """Allow converting a format to itself (re-encode / resize / compress)."""
 
 
-RULES: tuple[Rule, ...] = (
-    # Images (ImageMagick; HEIC is decoded with the bundled libheif).
-    Rule(IMAGES_IN, IMAGES_OUT, "magick"),
-    # GIF (possibly animated) to video.
-    Rule(("gif",), ("mp4", "webm"), "ffmpeg"),
-    # Video to video, animated GIF and audio extraction.
-    Rule(VIDEOS, VIDEO_OUT + AUDIOS, "ffmpeg"),
-    # Audio to audio.
-    Rule(AUDIOS, AUDIOS, "ffmpeg"),
-    # Documents (LibreOffice).
-    Rule(WRITER_IN, WRITER_OUT, "soffice", same_format=False),
-    Rule(OFFICE_TO_PDF, ("pdf",), "soffice"),
-    # Markdown (Pandoc); to PDF through a DOCX printed by LibreOffice.
-    Rule(("md",), MARKDOWN_OUT, "pandoc"),
-    Rule(("md",), ("pdf",), "pandoc+soffice"),
-    Rule(TO_MARKDOWN, ("md",), "pandoc"),
-    # PDF input: pages to images and text (Poppler), Compress PDF (Ghostscript, optional).
-    Rule(("pdf",), PDF_OUT, "poppler"),
-    Rule(("pdf",), ("pdf",), "ghostscript"),
-    # PDF to Word, best effort (pdf2docx + PyMuPDF, optional separate program).
-    Rule(("pdf",), ("docx",), "pdf2docx"),
-    # SVG (resvg, then ImageMagick for the other formats and for resizing).
-    Rule(("svg",), ("png",), "resvg"),
-    Rule(("svg",), SVG_CHAIN_OUT, "resvg+magick"),
-)
+def load_rules(platform: str = spec.PLATFORM) -> tuple[Rule, ...]:
+    """Rules of ``spec/routes.json`` that ``platform`` has an engine for."""
+    return tuple(
+        Rule(
+            tuple(r["inputs"]),
+            tuple(r["outputs"]),
+            r["engines"][platform],
+            r.get("same_format", True),
+        )
+        for r in spec.load("routes")["rules"]
+        if r["engines"].get(platform)
+    )
+
+
+RULES: tuple[Rule, ...] = load_rules()
 
 
 class ConversionMatrix:

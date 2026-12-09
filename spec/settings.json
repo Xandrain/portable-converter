@@ -1,0 +1,165 @@
+{
+  "quality": {
+    "default": "medium",
+    "options": [
+      {"id": "high", "label": "High"},
+      {"id": "medium", "label": "Medium"},
+      {"id": "small", "label": "Small file"}
+    ]
+  },
+  "resolution": {
+    "default": "original",
+    "options": [
+      {"id": "original", "label": "Original"},
+      {"id": "2160p", "label": "4K (max 3840 px)"},
+      {"id": "1080p", "label": "1080p (max 1920 px)"},
+      {"id": "720p", "label": "720p (max 1280 px)"},
+      {"id": "480p", "label": "480p (max 854 px)"}
+    ]
+  },
+  "compression": {
+    "default": "balanced",
+    "options": [
+      {"id": "fast", "label": "Fast"},
+      {"id": "balanced", "label": "Balanced"},
+      {"id": "maximum", "label": "Maximum (slower)"}
+    ]
+  },
+  "pdf_dpi": {
+    "default": 150,
+    "options": [
+      {"id": 72, "label": "72 DPI (screen, small)"},
+      {"id": 150, "label": "150 DPI (standard)"},
+      {"id": 300, "label": "300 DPI (print)"},
+      {"id": 600, "label": "600 DPI (high detail, large)"}
+    ]
+  },
+  "max_edge": {
+    "2160p": 3840,
+    "1080p": 1920,
+    "720p": 1280,
+    "480p": 854
+  },
+  "engine_values": {
+    "x264_crf": {
+      "high": 18,
+      "medium": 23,
+      "small": 28
+    },
+    "vp9_crf": {
+      "high": 28,
+      "medium": 33,
+      "small": 40
+    },
+    "mpeg4_qscale": {
+      "high": 2,
+      "medium": 4,
+      "small": 7
+    },
+    "x264_preset": {
+      "fast": "veryfast",
+      "balanced": "medium",
+      "maximum": "slow"
+    },
+    "nvenc_cq": {
+      "high": 19,
+      "medium": 24,
+      "small": 29
+    },
+    "nvenc_preset": {
+      "fast": "p2",
+      "balanced": "p5",
+      "maximum": "p7"
+    },
+    "qsv_quality": {
+      "high": 20,
+      "medium": 25,
+      "small": 30
+    },
+    "qsv_preset": {
+      "fast": "veryfast",
+      "balanced": "medium",
+      "maximum": "veryslow"
+    },
+    "amf_qp": {
+      "high": 20,
+      "medium": 24,
+      "small": 29
+    },
+    "amf_quality": {
+      "fast": "speed",
+      "balanced": "balanced",
+      "maximum": "quality"
+    },
+    "vp9_cpu_used": {
+      "fast": 5,
+      "balanced": 3,
+      "maximum": 1
+    },
+    "gif_fps": {
+      "high": 15,
+      "medium": 12,
+      "small": 10
+    },
+    "gif_width": {
+      "high": 640,
+      "medium": 480,
+      "small": 320
+    },
+    "aac_bitrate": {
+      "high": "256k",
+      "medium": "192k",
+      "small": "128k"
+    },
+    "mp3_vbr": {
+      "high": 0,
+      "medium": 2,
+      "small": 5
+    },
+    "vorbis_q": {
+      "high": 7,
+      "medium": 5,
+      "small": 3
+    },
+    "opus_bitrate": {
+      "high": "160k",
+      "medium": "128k",
+      "small": "96k"
+    },
+    "flac_level": {
+      "fast": 3,
+      "balanced": 5,
+      "maximum": 8
+    },
+    "image_quality": {
+      "high": 95,
+      "medium": 85,
+      "small": 70
+    },
+    "png_level": {
+      "fast": 3,
+      "balanced": 6,
+      "maximum": 9
+    },
+    "webp_method": {
+      "fast": 2,
+      "balanced": 4,
+      "maximum": 6
+    },
+    "tiff_compress": {
+      "fast": "LZW",
+      "balanced": "Zip",
+      "maximum": "Zip"
+    },
+    "pdf_tiff_compress": {
+      "fast": "lzw",
+      "balanced": "deflate",
+      "maximum": "deflate"
+    },
+    "gs_pdfsettings": {
+      "high": "/printer",
+      "medium": "/ebook",
+      "small": "/screen"
+    }
+  }
+}

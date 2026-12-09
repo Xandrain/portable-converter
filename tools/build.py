@@ -80,6 +80,8 @@ def nuitka(ver: str) -> Path:
         "--standalone",
         "--enable-plugin=pyside6",
         "--noinclude-qt-translations",
+        # The conversion spec shared with the web version (read by universal_converter.spec).
+        f"--include-data-dir={REPO / 'spec'}=universal_converter/spec",
         "--assume-yes-for-downloads",
         "--remove-output",
         f"--output-dir={BUILD}",

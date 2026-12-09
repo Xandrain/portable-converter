@@ -1,0 +1,214 @@
+{
+  "families": [
+    {"id": "document", "label": "Documents"},
+    {"id": "image", "label": "Images"},
+    {"id": "video", "label": "Video"},
+    {"id": "audio", "label": "Audio"}
+  ],
+  "formats": [
+    {
+      "id": "pdf",
+      "family": "document",
+      "label": "PDF document",
+      "extensions": ["pdf"]
+    },
+    {
+      "id": "docx",
+      "family": "document",
+      "label": "Word document",
+      "extensions": ["docx"]
+    },
+    {
+      "id": "doc",
+      "family": "document",
+      "label": "Word 97-2003 document",
+      "extensions": ["doc"]
+    },
+    {
+      "id": "odt",
+      "family": "document",
+      "label": "OpenDocument text",
+      "extensions": ["odt"]
+    },
+    {
+      "id": "rtf",
+      "family": "document",
+      "label": "Rich Text Format",
+      "extensions": ["rtf"]
+    },
+    {
+      "id": "txt",
+      "family": "document",
+      "label": "Plain text",
+      "extensions": ["txt"]
+    },
+    {
+      "id": "html",
+      "family": "document",
+      "label": "Web page",
+      "extensions": ["html", "htm"]
+    },
+    {
+      "id": "md",
+      "family": "document",
+      "label": "Markdown",
+      "extensions": ["md", "markdown"]
+    },
+    {
+      "id": "pptx",
+      "family": "document",
+      "label": "PowerPoint presentation",
+      "extensions": ["pptx"]
+    },
+    {
+      "id": "ppt",
+      "family": "document",
+      "label": "PowerPoint 97-2003 presentation",
+      "extensions": ["ppt"]
+    },
+    {
+      "id": "odp",
+      "family": "document",
+      "label": "OpenDocument presentation",
+      "extensions": ["odp"]
+    },
+    {
+      "id": "xlsx",
+      "family": "document",
+      "label": "Excel workbook",
+      "extensions": ["xlsx"]
+    },
+    {
+      "id": "xls",
+      "family": "document",
+      "label": "Excel 97-2003 workbook",
+      "extensions": ["xls"]
+    },
+    {
+      "id": "ods",
+      "family": "document",
+      "label": "OpenDocument spreadsheet",
+      "extensions": ["ods"]
+    },
+    {
+      "id": "jpg",
+      "family": "image",
+      "label": "JPEG image",
+      "extensions": ["jpg", "jpeg", "jpe", "jfif"]
+    },
+    {
+      "id": "png",
+      "family": "image",
+      "label": "PNG image",
+      "extensions": ["png"]
+    },
+    {
+      "id": "webp",
+      "family": "image",
+      "label": "WebP image",
+      "extensions": ["webp"]
+    },
+    {
+      "id": "tiff",
+      "family": "image",
+      "label": "TIFF image",
+      "extensions": ["tiff", "tif"]
+    },
+    {
+      "id": "bmp",
+      "family": "image",
+      "label": "Bitmap image",
+      "extensions": ["bmp"]
+    },
+    {
+      "id": "gif",
+      "family": "image",
+      "label": "GIF image",
+      "extensions": ["gif"]
+    },
+    {
+      "id": "heic",
+      "family": "image",
+      "label": "HEIC photo",
+      "extensions": ["heic", "heif"]
+    },
+    {
+      "id": "svg",
+      "family": "image",
+      "label": "SVG vector image",
+      "extensions": ["svg"]
+    },
+    {
+      "id": "ico",
+      "family": "image",
+      "label": "Windows icon",
+      "extensions": ["ico"]
+    },
+    {
+      "id": "mp4",
+      "family": "video",
+      "label": "MP4 video (H.264)",
+      "extensions": ["mp4", "m4v"]
+    },
+    {
+      "id": "mkv",
+      "family": "video",
+      "label": "Matroska video",
+      "extensions": ["mkv"]
+    },
+    {
+      "id": "mov",
+      "family": "video",
+      "label": "QuickTime video",
+      "extensions": ["mov"]
+    },
+    {
+      "id": "avi",
+      "family": "video",
+      "label": "AVI video",
+      "extensions": ["avi"]
+    },
+    {
+      "id": "webm",
+      "family": "video",
+      "label": "WebM video (VP9)",
+      "extensions": ["webm"]
+    },
+    {
+      "id": "agif",
+      "family": "video",
+      "label": "Animated GIF",
+      "extensions": ["gif"]
+    },
+    {
+      "id": "mp3",
+      "family": "audio",
+      "label": "MP3 audio",
+      "extensions": ["mp3"]
+    },
+    {
+      "id": "wav",
+      "family": "audio",
+      "label": "WAV audio",
+      "extensions": ["wav"]
+    },
+    {
+      "id": "aac",
+      "family": "audio",
+      "label": "AAC audio",
+      "extensions": ["aac", "m4a"]
+    },
+    {
+      "id": "flac",
+      "family": "audio",
+      "label": "FLAC audio",
+      "extensions": ["flac"]
+    },
+    {
+      "id": "ogg",
+      "family": "audio",
+      "label": "Ogg Vorbis audio",
+      "extensions": ["ogg", "oga"]
+    }
+  ]
+}

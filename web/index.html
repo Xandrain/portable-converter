@@ -2,23 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script src="/tools/convert/theme.js"></script>
+    <script src="/tools/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Universal Converter · Convert files without uploading them</title>
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="preload" href="/tools/convert/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/tools/convert/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/tools/convert/site.css" />
-    <meta name="description" content="Convert images, PDF and text documents, video and audio in your browser, one file or whole folders. Nothing is uploaded." />
+    <title>Tools · haineaux.com</title>
+    <meta name="description" content="Free, open source tools that run in your browser: convert documents, images, video and audio. Nothing you open in them is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/" />
+    <link rel="icon" href="/tools/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/tools/manifest.webmanifest" />
+    <link rel="preload" href="/tools/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/tools/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/tools/site.css" />
   </head>
   <body>
     <nav class="sitebar" aria-label="Site">
       <div class="wrap">
         <ol class="crumbs">
           <li><a href="/">haineaux.com</a></li>
-          <li><a href="/tools/">Tools</a></li>
-          <li><span aria-current="page">Universal Converter</span></li>
+          <li><span aria-current="page">Tools</span></li>
         </ol>
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" title="Switch between the day and night themes">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>
@@ -28,128 +28,44 @@
     </nav>
 
     <header class="wrap intro">
-      <h1>Convert files without uploading them</h1>
-      <p class="lead">Images, PDF and text documents, video and audio, one file or whole folders at a time. The conversion runs in this browser tab.</p>
+      <h1>Tools</h1>
+      <p class="lead">Free tools that run in your browser. Nothing you open in them is uploaded, and the code is public.</p>
     </header>
 
     <main class="wrap">
-      <div class="workspace">
-        <div class="input" id="input-area">
-          <section id="drop" class="drop" aria-label="Files to convert">
-            <p class="drop-title"><span class="for-mouse">Drop files or folders here</span><span class="for-touch">Choose the files to convert</span></p>
-            <div class="row">
-              <button id="btn-files" type="button">Choose files…</button>
-              <button id="btn-folder" type="button">Choose a folder…</button>
-              <label class="check"><input id="chk-sub" type="checkbox" checked /> Include subfolders</label>
-            </div>
-            <p class="drop-note"><span class="for-mouse">You can also paste files with Ctrl+V. </span>Nothing leaves this device.</p>
-            <input id="pick-files" type="file" multiple hidden />
-            <input id="pick-folder" type="file" webkitdirectory multiple hidden />
-          </section>
-          <p id="accepted" class="accepted">Converts documents (PDF, DOCX, ODT, RTF, HTML, MD), images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, SVG, ICO), video (MP4, MKV, MOV, AVI, WEBM) and audio (MP3, WAV, AAC, FLAC, OGG).</p>
-
-          <p id="skipped" class="note" hidden></p>
-
-          <section class="files" aria-label="Selected files">
-            <div class="row between files-head">
-              <h2 id="files-title">No files</h2>
-              <button id="btn-clear" type="button" class="link" disabled>Clear list</button>
-            </div>
-            <table id="table">
-              <thead>
-                <tr><th>File</th><th>Format</th><th>Status</th><th class="narrow"><span class="sr-only">Remove</span></th></tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </section>
+      <section class="finder" aria-label="Find a tool">
+        <div id="hub-drop" class="drop hub-drop">
+          <p class="drop-title"><span class="for-mouse">Drop a file to see what you can do with it</span><span class="for-touch">Choose a file to see what you can do with it</span></p>
+          <div class="row">
+            <button id="hub-pick" type="button">Choose files…</button>
+          </div>
+          <p class="drop-note">The file stays on this device. You pick the tool next.</p>
+          <input id="hub-files" type="file" multiple hidden />
         </div>
-
-        <aside class="controls" aria-label="Conversion">
-          <section class="group" aria-labelledby="h-output">
-            <h2 id="h-output">Output</h2>
-            <label class="field">Format
-              <select id="cmb-format" disabled></select>
-            </label>
-            <p id="format-hint" class="note" hidden></p>
-            <fieldset class="dest">
-              <legend>Save converted files</legend>
-              <label class="check"><input type="radio" name="dest" value="zip" checked /> Download (several files come as one zip)</label>
-              <label class="check" id="dest-folder-row"><input type="radio" name="dest" value="folder" /> In a folder… <span id="dest-folder-name" class="muted"></span></label>
-            </fieldset>
-          </section>
-
-          <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
-            <label class="field" title="High: best quality, bigger files. Medium: good balance. Small file: lower quality, smaller files.">Quality
-              <select id="cmb-quality"></select></label>
-            <label class="field" title="Maximum size of the longest side for videos and images. Smaller files are never enlarged.">Resolution
-              <select id="cmb-resolution"></select></label>
-            <label class="field" title="Encoder effort: Maximum gives smaller files but takes longer. It never lowers the quality.">Compression
-              <select id="cmb-compression"></select></label>
-            <label class="field" id="row-dpi" title="Resolution of the images made from PDF pages.">PDF pages
-              <select id="cmb-dpi"></select></label>
-            <div id="row-trim" class="field trim" title="Keep only part of every video, animated GIF and audio file. Seconds (90), minutes:seconds (1:30) or hours:minutes:seconds.">
-              <span>Trim</span>
-              <div class="trim-inputs">
-                <input id="trim-start" placeholder="Start, e.g. 0:30" aria-label="Trim start" />
-                <input id="trim-end" placeholder="End, e.g. 1:45" aria-label="Trim end" />
-              </div>
-            </div>
-            <p id="trim-error" class="error" hidden></p>
-          </section>
-
-          <section class="actions" aria-label="Convert">
-            <progress id="progress" max="1" value="0"></progress>
-            <p id="summary" class="summary" aria-live="polite"></p>
-            <div class="action-buttons">
-              <button id="btn-cancel" type="button" hidden>Cancel</button>
-              <button id="btn-convert" type="button" class="primary" disabled>Convert</button>
-              <a id="download" class="button primary" hidden download>Download</a>
-            </div>
-          </section>
-        </aside>
-      </div>
-
-      <section class="example" aria-labelledby="h-example">
-        <img src="example-meadow.webp" width="640" height="960" loading="lazy"
-          alt="A sheep walking away along a grassy path between a fence and a hedge, on a misty autumn morning." />
-        <div>
-          <h2 id="h-example">One of my photos, through the converter</h2>
-          <p>A JPEG straight out of my export, 4672 × 7008 pixels, converted to WEBP with the default settings (Medium quality).</p>
-          <table>
-            <thead><tr><th>File</th><th>Size</th></tr></thead>
-            <tbody>
-              <tr><td>Original JPEG, 4672 × 7008</td><td>15.8 MB</td></tr>
-              <tr><td>WEBP, same size</td><td>2.4 MB</td></tr>
-              <tr><td>WEBP, 1080p (1280 × 1920)</td><td>328 KB</td></tr>
-            </tbody>
-          </table>
-          <p class="muted">Measured on 9 December 2026. The image on this page is a smaller copy.</p>
+        <div class="search">
+          <label for="hub-search" class="search-label">Or search the tools</label>
+          <input id="hub-search" type="search" autocomplete="off" spellcheck="false" placeholder="heic to jpg, compress, mp4…" aria-describedby="search-hint" aria-controls="search-results" />
+          <p id="search-hint" class="note">Press <kbd>/</kbd> to search from anywhere on this page.</p>
+          <ul id="search-results" class="results" aria-live="polite"></ul>
         </div>
       </section>
 
-      <section class="about" aria-label="About">
-        <p><strong>Your files stay with you.</strong> Everything happens right here in your browser tab. Your files are never sent anywhere, because there's simply no server on the other end to receive them.</p>
-        <p><strong>It's open source.</strong> All the code is on <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">GitHub</a>, so you don't have to take my word for it: anyone can read it and see exactly what it does.</p>
-        <p><strong>It works offline.</strong> After your first visit, the page opens without a connection, and each kind of conversion you have used once keeps working offline too. You can also install it as an app from your browser's menu.</p>
+      <section id="actions" class="actions-for" aria-live="polite" hidden></section>
+
+      <section id="recent" class="recent" aria-labelledby="h-recent" hidden>
+        <h2 id="h-recent">Recently used</h2>
+        <ul id="recent-list" class="inline-links"></ul>
       </section>
 
-      <section class="get-app" aria-label="Windows app">
-        <a class="button app-button" href="https://github.com/Xandrain/portable-converter/releases/latest" target="_blank" rel="noopener">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zm7.3-1L16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zm7.3 0H16V16l-8.7-1.2z"/></svg>
-          Get the Windows app
-        </a>
-        <p class="muted">Office to PDF, PDF to Word, Compress PDF. Free and portable, no install.</p>
-      </section>
+      <div id="groups"></div>
     </main>
 
     <footer class="sitefoot">
       <div class="wrap">
         <p>These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: <a href="mailto:contact@haineaux.com">contact@haineaux.com</a></p>
-        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a> · <a href="licenses/">Licenses</a> · <a href="/tools/">All tools</a></p>
+        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a> · <a href="/tools/licenses/">Licenses</a> · <a href="/">haineaux.com</a></p>
       </div>
     </footer>
-
-    <script type="module" src="./src/main.ts"></script>
+    <script type="module" src="/src/hub.ts"></script>
   </body>
 </html>

@@ -14,5 +14,5 @@
     "types": ["vite/client"],
     "paths": { "@spec/*": ["../spec/*"] }
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "test", "shared", "vite.config.ts"]
 }

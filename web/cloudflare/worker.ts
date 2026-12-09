@@ -1,4 +1,7 @@
-// Serves /tools/engines/<key> from R2; everything else from the static assets.
+import { oldConverterRedirect } from "./redirects";
+
+// Serves /tools/engines/<key> from R2, redirects the old converter address /tools/convert/
+// to /tools/converters/, and serves everything else from the static assets.
 interface Env {
   ASSETS: Fetcher;
   ENGINES: R2Bucket;
@@ -26,6 +29,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/tools") return Response.redirect(`${url.origin}/tools/${url.search}`, 301);
     if (url.pathname.startsWith(ENGINES_PREFIX)) return cachedEngine(request, env, url, ctx);
+    const moved = oldConverterRedirect(url);
+    if (moved) return Response.redirect(moved, 301);
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

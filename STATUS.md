@@ -9,8 +9,9 @@ Ce fichier est mis à jour à chaque étape.
 
 | | État | Où |
 |---|---|---|
-| Application Windows | v0.2.0 publiée (Full et Lite), mises à jour intégrées | [Releases](https://github.com/Xandrain/portable-converter/releases/latest) |
-| Version web | Étapes 0 à 4 en ligne (images, SVG, PDF, vidéo, audio, Markdown, hors ligne) | <https://haineaux.com/tools/convert/> |
+| Application Windows | **En pause** depuis le 9 décembre. v0.2.0 publiée (Full et Lite), mises à jour intégrées | [Releases](https://github.com/Xandrain/portable-converter/releases/latest) |
+| Version web (produit principal) | Étapes 0 à 4 en ligne, puis étape 1 du plan d'outils : hub avec dépôt et recherche, 150 pages de conversion | <https://haineaux.com/tools/> |
+| Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étape 1 faite |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 
 ## Application Windows
@@ -34,6 +35,24 @@ Ce fichier est mis à jour à chaque étape.
 - La branche `probe-resvg` peut être supprimée (la session cloud ne peut pas supprimer de branches).
 - Gains de taille possibles : Poppler (101 Mio), FFmpeg en build partagé.
 
+## Application Windows : en pause
+
+Décision du 9 décembre 2026 : l'application est mise en pause (le projet open source Filee fait déjà mieux côté bureau). Le site devient le produit principal. Les releases et les mises à jour automatiques des moteurs restent en place.
+
+## Plan d'outils du site
+
+| Étape | Contenu | État |
+|---|---|---|
+| 1 | Socle : registre des outils (`web/src/tools.ts`), hub avec zone de dépôt universelle, recherche et « Recently used », section `/tools/converters/` avec une page par conversion (150, générées depuis `spec/`), redirection de `/tools/convert/`, page `/tools/licenses/` générée depuis `web/licenses/components.json` et testée, sitemap | Fait |
+| 2 | Outils légers : compresser une image (jSquash), image vers SVG, alléger un SVG, retirer les métadonnées, organiser et protéger un PDF, vidéo vers GIF (gifski), couper sans réencoder, normaliser le volume | À faire |
+| 3 | PDF lourds : compresser un PDF (Ghostscript), PDF vers Word (pdf2docx sous Pyodide), OCR (tesseract.js) | À faire |
+| 4 | Office vers PDF et Markdown vers PDF (LibreOffice WASM) | À faire |
+| 5 | IA : transcription (Whisper), détourage | À faire |
+
+- **Décidé le 9 déc.** : groupes `/tools/converters/`, `/tools/images/`, `/tools/pdf/`, `/tools/media/` ; pages en anglais d'abord, textes prêts pour une traduction française plus tard ; règle Cloudflare de limitation de débit sur `/tools/engines/` créée par Alexandre (20 requêtes par 10 s et par IP).
+- **Ancienne adresse** : `/tools/convert/` redirige vers `/tools/converters/`. Son service worker est remplacé par un fichier qui vide les anciens caches et se désinstalle (`web/cloudflare/sw-retire.js`).
+- **Licences** : <https://haineaux.com/tools/licenses/>. Un test fait échouer le build si une dépendance de `web/package.json` n'y figure pas.
+
 ## Version web
 
 | Étape | Contenu | État |
@@ -45,14 +64,14 @@ Ce fichier est mis à jour à chaque étape.
 | 4 | Markdown et documents (pandoc.wasm, mêmes choix que l'exe), mode hors ligne et installable (PWA), page des licences | Fait |
 | Design | Refonte visuelle du hub, du convertisseur et des licences selon `docs/design-recipe.md` | Fait, en attente de ton avis |
 
-- **Adresses** : le hub est sur <https://haineaux.com/tools/> et le convertisseur sur <https://haineaux.com/tools/convert/>. L'ancienne adresse `/convert` est retirée, sans redirection, puisqu'elle n'avait jamais été partagée.
+- **Adresses** : le hub est sur <https://haineaux.com/tools/>, le convertisseur sur <https://haineaux.com/tools/converters/> et chaque conversion sur sa page (<https://haineaux.com/tools/converters/heic-to-jpg/>…). `/tools/convert/` redirige vers `/tools/converters/`.
 - **Hébergement** : Cloudflare Free.
   - Un Worker `universal-converter` sert `/tools` et ses fichiers statiques.
   - Les moteurs de plus de 25 Mio (ffmpeg-core.wasm 32 Mio, pandoc.wasm 58 Mio) sont dans le bucket R2 `universal-converter-engines`. La CI les y envoie et le Worker les sert sous `/tools/engines/` avec un cache en périphérie.
 - **Déploiement** : chaque push sur `main` qui touche `web/` ou `spec/` lance les tests, le build et le déploiement (`.github/workflows/web.yml`).
 - **Le site indique** qu'il est open source et que les fichiers ne quittent jamais l'ordinateur.
 - **Hors ligne** : après une première visite, la page s'ouvre sans connexion. Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
-- **Licences** : <https://haineaux.com/tools/convert/licenses/>, avec les textes complets.
+- **Licences** : <https://haineaux.com/tools/licenses/>, avec les textes complets.
 - **Design** : guide permanent dans [docs/design-recipe.md](docs/design-recipe.md).
   - Accent vert profond (choisi le 9 déc.), défini en OKLCH, avec la liste des endroits où il a le droit d'apparaître en tête de `web/public/site.css` (styles communs aux trois pages).
   - Polices libres servies par le site (hors ligne) : Archivo pour les titres, Atkinson Hyperlegible Next pour l'interface.
@@ -66,18 +85,19 @@ Ce fichier est mis à jour à chaque étape.
 ### Pistes pour la suite
 
 - Design : rien en attente.
-- Pistes issues de la recette : afficher le gain (taille avant/après) quand la conversion est finie, une image de partage (OG) par outil, une recherche d'outils quand le hub en aura plusieurs.
+- Pistes issues de la recette : afficher le gain (taille avant/après) quand la conversion est finie, une image de partage (OG) par outil.
 - Autres pistes : un bouton « tout rendre disponible hors ligne », de nouveaux outils sur le hub.
 
 ### Décisions
 
 - Pas de serveur : tout est converti dans le navigateur.
 - Restent réservés à l'exe : Office vers PDF, documents Writer, Markdown vers PDF, Compress PDF et PDF vers Word. Le site renvoie vers l'app Windows.
-- Une règle WAF de limitation de débit sur `/tools/engines/` est conseillée pour protéger le quota R2. Elle est à créer dans Cloudflare (non vérifié).
+- Règle WAF de limitation de débit sur `/tools/engines/` : créée par Alexandre le 9 décembre.
 
 ## Historique
 
 - **9 déc. 2026**
+  - Audit GitHub des projets open source, application Windows mise en pause, plan d'import de 16 outils sur le site, puis étape 1 (hub, 150 pages de conversion, licences).
   - v0.2.0 publiée.
   - Spécification partagée.
   - Version web en ligne : images, SVG et PDF, puis passage sous `/tools`, puis vidéo et audio, puis Markdown, mode hors ligne et licences.

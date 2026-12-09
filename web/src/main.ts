@@ -9,11 +9,22 @@ import { DirectorySink, outputPaths, ZipSink, type OutputSink } from "./output";
 import { JobQueue, STATE_LABELS, type Job } from "./queue";
 import { defaultSettings, parseTime, type ConversionSettings } from "./settings";
 import { FAMILIES, FORMATS, SETTINGS, type Setting } from "./spec";
+import formatsJson from "@spec/formats.json";
+import { pairFromPath, pairPath } from "../shared/pairs.mjs";
+import { takeFiles } from "./handoff";
+import { rememberTool } from "./recent";
+import { registerServiceWorker } from "./sw";
+import { pairLabel, PAIRS } from "./tools";
 
-// Offline support (production only: the service worker is written by post-build.mjs).
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  addEventListener("load", () => void navigator.serviceWorker.register("sw.js").catch(() => {}));
-}
+registerServiceWorker();
+
+/**
+ * Output format chosen by the page address: /tools/converters/jpg-to-png/ or
+ * /tools/converters/?to=png (from the hub). Selected as soon as files allow it.
+ */
+const preset: string | null =
+  pairFromPath(location.pathname, formatsJson)?.output ?? new URLSearchParams(location.search).get("to");
+let formatChosen = false;
 
 const RELEASES = "https://github.com/Xandrain/portable-converter/releases/latest";
 
@@ -194,7 +205,9 @@ function refresh(): void {
     option.disabled = true;
     ui.cmbFormat.add(option);
   }
-  if (now.includes(previous)) ui.cmbFormat.value = previous;
+  if (formatChosen && now.includes(previous)) ui.cmbFormat.value = previous;
+  else if (preset && now.includes(preset)) ui.cmbFormat.value = preset;
+  else if (now.includes(previous)) ui.cmbFormat.value = previous;
   ui.cmbFormat.disabled = !now.length;
 
   let hint = "";
@@ -305,6 +318,7 @@ function convert(): void {
       if (c.failed) parts.push(`${c.failed} failed`);
       if (c.cancelled) parts.push(`${c.cancelled} cancelled`);
       ui.summary.textContent = `${parts.join(", ")} (${sink.label}).`;
+      if (c.done) remember(output);
       if (result && c.done) {
         ui.download.href = result.url;
         ui.download.download = result.name;
@@ -326,6 +340,13 @@ function convert(): void {
   }
   queue.start();
   refresh();
+}
+
+/** For "Recently used" on the hub: the pair page when all files had one format. */
+function remember(output: string): void {
+  const inputs = [...new Set(entries.map((e) => e.format))];
+  const pair = inputs.length === 1 ? PAIRS.find((p) => p.input === inputs[0] && p.output === output) : undefined;
+  rememberTool(pair ? { path: pairPath(pair.input, pair.output), title: `Convert ${pairLabel(pair.input, pair.output)}` } : { path: "/tools/converters/", title: "Convert files" });
 }
 
 // ------------------------------------------------------------------ events
@@ -373,6 +394,7 @@ ui.btnClear.addEventListener("click", () => {
   refresh();
 });
 ui.cmbFormat.addEventListener("change", () => {
+  formatChosen = true;
   resetResults();
   refresh();
 });
@@ -394,3 +416,5 @@ describeAccepted();
 ui.btnCancel.addEventListener("click", () => queue?.cancel());
 
 refresh();
+// Files dropped on the hub for this page.
+void takeFiles(location.pathname).then((files) => (files.length ? addInputs(files) : undefined));

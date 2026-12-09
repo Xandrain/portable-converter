@@ -25,8 +25,9 @@ The GUI (PySide6) drives bundled command-line engines as subprocesses:
 
 ## Web version (in progress)
 
-`web/` is a browser version served at <https://haineaux.com/tools/convert/> (hub of
-tools: <https://haineaux.com/tools/>): images, SVG,
+`web/` is a browser version served at <https://haineaux.com/tools/converters/> (hub of
+tools: <https://haineaux.com/tools/>, one page per conversion such as
+<https://haineaux.com/tools/converters/heic-to-jpg/>): images, SVG,
 video, audio, Markdown and PDF to images or text, converted in the browser with
 WebAssembly engines (no server, files never leave the computer). It works offline
 after a first visit and can be installed as an app. Office documents,

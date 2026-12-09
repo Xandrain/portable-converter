@@ -22,7 +22,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none",
-    "run_worker_first": ["/tools/engines/*"]
+    "run_worker_first": ["/tools/engines/*", "/tools/convert", "/tools/convert/*"]
   },
   "r2_buckets": [{ "binding": "ENGINES", "bucket_name": "universal-converter-engines" }]
 }

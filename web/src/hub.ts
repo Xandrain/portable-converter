@@ -1,0 +1,189 @@
+// The hub, haineaux.com/tools: drop a file to see the tools that open it, search the
+// tools and conversion pages, the recently used tools, then every tool by group.
+import "./style.css";
+import "./hub.css";
+import { fromDataTransfer, fromFileList, type InputFile } from "./files";
+import { detect } from "./formats";
+import { handFiles } from "./handoff";
+import { ConversionMatrix, loadRules } from "./matrix";
+import { recentTools } from "./recent";
+import { registerServiceWorker } from "./sw";
+import { GROUPS, PAIRS, search, TOOLS, toolsAccepting, type Tool } from "./tools";
+import { formatLabel } from "../shared/pairs.mjs";
+
+registerServiceWorker();
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+const matrix = new ConversionMatrix(loadRules("web"));
+
+// ------------------------------------------------------------------ groups
+
+function toolItem(tool: Tool): HTMLLIElement {
+  const item = el("li", { className: "tool" });
+  if (tool.preview) {
+    const shot = el("a", { className: "shot", href: tool.path, tabIndex: -1 });
+    shot.setAttribute("aria-hidden", "true");
+    for (const [theme, src] of [["light", tool.preview.light], ["dark", tool.preview.dark]] as const) {
+      shot.append(el("img", { className: `only-${theme}`, src, width: 840, height: 525, alt: "", loading: "lazy" }));
+    }
+    item.append(shot);
+  }
+  const text = el("div", {}, el("h3", {}, el("a", { href: tool.path }, tool.name)), el("p", {}, tool.description));
+  if (tool.id === "converter") {
+    const examples = ["heic>jpg", "mp4>mp3", "png>ico"]
+      .map((k) => PAIRS.find((p) => `${p.input}>${p.output}` === k))
+      .filter((p) => p !== undefined);
+    const line = el("p", { className: "formats" }, `Every conversion also has its own page: ${PAIRS.length} of them, such as `);
+    examples.forEach((p, i) => {
+      line.append(el("a", { href: p.path }, p.title), i < examples.length - 2 ? ", " : i === examples.length - 2 ? " and " : ". ");
+    });
+    line.append(el("a", { href: "/tools/converters/#every-conversion" }, "See them all"), ".");
+    text.append(line);
+  }
+  text.append(el("p", { className: "open" }, Object.assign(el("a", { className: "button primary", href: tool.path }, "Open"), { ariaLabel: `Open: ${tool.name}` })));
+  item.append(text);
+  return item;
+}
+
+function renderGroups(): void {
+  const root = $("groups");
+  for (const group of GROUPS) {
+    const tools = TOOLS.filter((t) => t.group === group.id);
+    if (!tools.length) continue;
+    const id = `group-${group.id}`;
+    root.append(
+      el("section", { className: "group-block" },
+        Object.assign(el("h2", { id }, group.name)),
+        Object.assign(el("ul", { className: "tools" }, ...tools.map(toolItem)), {}),
+      ),
+    );
+    root.lastElementChild!.setAttribute("aria-labelledby", id);
+  }
+}
+
+// ------------------------------------------------------------------ recently used
+
+function renderRecent(): void {
+  const recent = recentTools();
+  if (!recent.length) return;
+  $("recent-list").replaceChildren(...recent.map((t) => el("li", {}, el("a", { href: t.path }, t.title))));
+  $("recent").hidden = false;
+}
+
+// ------------------------------------------------------------------ search
+
+const searchInput = $<HTMLInputElement>("hub-search");
+const results = $("search-results");
+
+function renderSearch(): void {
+  const found = search(searchInput.value);
+  results.replaceChildren(
+    ...found.map((r) => el("li", {}, el("a", { href: r.path }, r.title), r.detail ? el("span", { className: "muted" }, ` ${r.detail}`) : "")),
+  );
+  if (searchInput.value.trim() && !found.length) {
+    results.append(el("li", { className: "muted" }, "No tool matches. Try a format name, such as PDF or MP3."));
+  }
+}
+
+searchInput.addEventListener("input", renderSearch);
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") results.querySelector("a")?.click();
+});
+document.addEventListener("keydown", (e) => {
+  const target = e.target as HTMLElement | null;
+  if (e.key === "/" && !target?.closest("input, textarea, select")) {
+    e.preventDefault();
+    searchInput.focus();
+  }
+});
+
+// ------------------------------------------------------------------ drop a file
+
+const actions = $("actions");
+
+/** Links that open a tool with the dropped files already in it. */
+function handLink(label: string, target: string, files: InputFile[], title?: string): HTMLAnchorElement {
+  const link = el("a", { href: target }, label);
+  if (title) link.setAttribute("aria-label", title);
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    void handFiles(target, files)
+      .catch(() => {})
+      .then(() => location.assign(target));
+  });
+  return link;
+}
+
+function showActions(found: InputFile[]): void {
+  const files = found.filter((f) => detect(f.file.name));
+  const formats = [...new Set(files.map((f) => detect(f.file.name)!.id))];
+  const what = found.length === 1 ? found[0].file.name : `${found.length} files`;
+  actions.replaceChildren(el("h2", {}, `What you can do with ${what}`));
+  actions.hidden = false;
+  if (!formats.length) {
+    actions.append(el("p", {}, "No tool here opens this kind of file yet."));
+    return;
+  }
+  if (files.length < found.length) {
+    actions.append(el("p", { className: "note" }, `${found.length - files.length} of them have a format no tool here opens: they are left out.`));
+  }
+  const list = el("ul", { className: "action-list" });
+  const outputs = matrix.commonOutputs(formats);
+  if (outputs.length) {
+    const links = el("p", { className: "inline-links" });
+    for (const output of outputs) {
+      const single = formats.length === 1 ? PAIRS.find((p) => p.input === formats[0] && p.output === output) : undefined;
+      const target = single ? single.path : `/tools/converters/?to=${encodeURIComponent(output)}`;
+      links.append(handLink(formatLabel(output), target, files, `Convert to ${formatLabel(output)}`), " ");
+    }
+    list.append(el("li", {}, el("strong", {}, "Convert to"), links));
+  } else if (formats.length > 1) {
+    list.append(el("li", {}, "These files have no output format in common: drop them in separate batches."));
+  }
+  for (const tool of formats.map(toolsAccepting).reduce((a, b) => a.filter((t) => b.includes(t)))) {
+    if (tool.id === "converter") continue;
+    list.append(el("li", {}, handLink(tool.name, tool.path, files), el("span", { className: "muted" }, ` ${tool.description}`)));
+  }
+  actions.append(list);
+  actions.querySelector("a")?.focus({ preventScroll: true });
+  actions.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+const drop = $("hub-drop");
+const picker = $<HTMLInputElement>("hub-files");
+$("hub-pick").addEventListener("click", () => picker.click());
+picker.addEventListener("change", () => {
+  if (picker.files?.length) showActions(fromFileList(picker.files));
+  picker.value = "";
+});
+drop.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  drop.classList.add("over");
+});
+drop.addEventListener("dragleave", (e) => {
+  if (!drop.contains(e.relatedTarget as Node | null)) drop.classList.remove("over");
+});
+drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  drop.classList.remove("over");
+  if (e.dataTransfer) void fromDataTransfer(e.dataTransfer).then((files) => files.length && showActions(files));
+});
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => e.preventDefault());
+document.addEventListener("paste", (e) => {
+  const target = e.target as HTMLElement | null;
+  if (target?.closest("input, textarea, select")) return;
+  if (e.clipboardData?.files.length) {
+    e.preventDefault();
+    showActions(fromFileList(e.clipboardData.files));
+  }
+});
+
+renderRecent();
+renderGroups();

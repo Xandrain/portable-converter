@@ -95,3 +95,13 @@ select, input:not([type]) {
 .get-app p { margin: 0; }
 .app-button { min-height: 48px; padding: 10px 20px; font-size: 1rem; }
 .app-button svg { width: 18px; height: 18px; }
+
+/* Every conversion (converters page) and the neighbours of a conversion page. */
+.conversions { margin-top: 56px; border-top: 2px solid var(--ink); padding-top: 24px; }
+.conversions > h2 { font-size: 1.35rem; }
+.conversions > p { margin: 8px 0 0; }
+.conversion-families { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 40px; margin-top: 8px; }
+.conversion-families h3 { font-size: 1.05rem; margin: 20px 0 6px; }
+.conversions dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 10px 0 0; }
+.conversions dt { font-weight: 600; white-space: nowrap; }
+.conversions dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; }

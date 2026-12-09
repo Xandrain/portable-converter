@@ -1,11 +1,11 @@
 {
-  "name": "Universal Converter",
-  "short_name": "Converter",
-  "description": "Convert images, documents, video and audio in your browser. Files never leave your computer.",
-  "start_url": "/tools/convert/",
-  "scope": "/tools/convert/",
+  "name": "Tools · haineaux.com",
+  "short_name": "Tools",
+  "description": "Convert documents, images, video and audio in your browser. Files never leave your computer.",
+  "start_url": "/tools/",
+  "scope": "/tools/",
   "display": "standalone",
-  "background_color": "#f9fafb",
-  "theme_color": "#046c46",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "background_color": "#fafaf8",
+  "theme_color": "#fafaf8",
+  "icons": [{ "src": "/tools/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

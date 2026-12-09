@@ -22,11 +22,13 @@ function localEngines(): Plugin {
   return { name: "local-engines", configureServer: serve, configurePreviewServer: serve };
 }
 
-// The app is served under haineaux.com/tools/convert/ (see cloudflare/wrangler.jsonc), so
-// it is built with that base path into dist/tools/convert/. The shared spec is read from
-// ../spec. Engine files over 25 MiB come from R2 in production and from node_modules here.
+// The pages are served under haineaux.com/tools/ (see cloudflare/wrangler.jsonc), so they
+// are built with that base path into dist/tools/: the hub (index.html), the converters
+// (converters/index.html, copied by post-build.mjs into one page per conversion) and the
+// licenses. The shared spec is read from ../spec. Engine files over 25 MiB come from R2
+// in production and from node_modules here.
 export default defineConfig({
-  base: "/tools/convert/",
+  base: "/tools/",
   plugins: [localEngines()],
   define: { __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
@@ -47,9 +49,16 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "dist/tools/convert",
+    outDir: "dist/tools",
     emptyOutDir: true,
     target: "es2022",
+    rollupOptions: {
+      input: {
+        hub: fileURLToPath(new URL("index.html", import.meta.url)),
+        converters: fileURLToPath(new URL("converters/index.html", import.meta.url)),
+        licenses: fileURLToPath(new URL("licenses/index.html", import.meta.url)),
+      },
+    },
   },
   worker: { format: "es" },
   test: {

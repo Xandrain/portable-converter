@@ -1,0 +1,92 @@
+{
+  "$comment": "Every open source component the pages of /tools send to the browser. cloudflare/post-build.mjs builds /tools/licenses/ from this list and copies each license text; test/licenses.test.ts fails when a dependency of package.json is missing here. `from` paths are relative to web/.",
+  "site": {
+    "name": "The tools of haineaux.com",
+    "license": "GPL-3.0-or-later",
+    "text": { "file": "tools-gpl-3.0.txt", "from": "../LICENSE" },
+    "source": "https://github.com/Xandrain/portable-converter"
+  },
+  "components": [
+    {
+      "name": "magick-wasm",
+      "detail": "ImageMagick, with libheif and libde265",
+      "href": "https://github.com/dlemstra/magick-wasm",
+      "packages": ["@imagemagick/magick-wasm"],
+      "usedBy": ["Converters: images, HEIC, ICO"],
+      "licenses": [
+        { "label": "Apache-2.0", "file": "magick-wasm.txt", "from": "node_modules/@imagemagick/magick-wasm/LICENSE" },
+        { "label": "notices", "file": "magick-wasm-notice.txt", "from": "node_modules/@imagemagick/magick-wasm/NOTICE" },
+        { "label": "LGPL-3.0 (libheif, libde265)", "file": "lgpl-3.0.txt", "from": "licenses/texts/lgpl-3.0.txt" }
+      ],
+      "source": "https://github.com/dlemstra/magick-wasm"
+    },
+    {
+      "name": "PDF.js",
+      "href": "https://mozilla.github.io/pdf.js/",
+      "packages": ["pdfjs-dist"],
+      "usedBy": ["Converters: PDF to images and text"],
+      "licenses": [{ "label": "Apache-2.0", "file": "pdfjs.txt", "from": "node_modules/pdfjs-dist/LICENSE" }],
+      "source": "https://github.com/mozilla/pdf.js"
+    },
+    {
+      "name": "ffmpeg.wasm",
+      "detail": "FFmpeg with x264, x265, libvpx, LAME, Vorbis, Opus, Theora, libwebp",
+      "href": "https://ffmpegwasm.netlify.app/",
+      "packages": ["@ffmpeg/core", "@ffmpeg/ffmpeg"],
+      "usedBy": ["Converters: video, audio, animated GIF"],
+      "licenses": [
+        { "label": "GPL-2.0-or-later (core)", "file": "gpl-2.0.txt", "from": "licenses/texts/gpl-2.0.txt" },
+        { "label": "MIT (JavaScript wrapper)", "file": "ffmpeg-wasm-mit.txt", "from": "licenses/texts/ffmpeg-wasm-mit.txt" }
+      ],
+      "source": "https://github.com/ffmpegwasm/ffmpeg.wasm"
+    },
+    {
+      "name": "Mediabunny",
+      "href": "https://mediabunny.dev/",
+      "packages": ["mediabunny"],
+      "usedBy": ["Converters: fast MP4, MOV, MKV and WebM conversion with the browser's encoders"],
+      "licenses": [{ "label": "MPL-2.0", "file": "mediabunny.txt", "from": "node_modules/mediabunny/LICENSE" }],
+      "source": "https://github.com/Vanilagy/mediabunny"
+    },
+    {
+      "name": "Pandoc",
+      "detail": "pandoc-wasm",
+      "href": "https://pandoc.org/",
+      "packages": ["pandoc-wasm"],
+      "usedBy": ["Converters: Markdown and documents"],
+      "licenses": [{ "label": "GPL-2.0-or-later", "file": "pandoc-wasm.txt", "from": "node_modules/pandoc-wasm/LICENSE" }],
+      "source": "https://github.com/pandoc/pandoc-wasm"
+    },
+    {
+      "name": "browser_wasi_shim",
+      "href": "https://github.com/bjorn3/browser_wasi_shim",
+      "packages": ["@bjorn3/browser_wasi_shim"],
+      "usedBy": ["Converters: runs Pandoc in the browser"],
+      "licenses": [
+        { "label": "MIT", "file": "browser_wasi_shim-mit.txt", "from": "node_modules/@bjorn3/browser_wasi_shim/LICENSE-MIT" },
+        { "label": "Apache-2.0", "file": "browser_wasi_shim-apache.txt", "from": "node_modules/@bjorn3/browser_wasi_shim/LICENSE-APACHE" }
+      ],
+      "licenseJoin": "or",
+      "source": "https://github.com/bjorn3/browser_wasi_shim"
+    },
+    {
+      "name": "fflate",
+      "href": "https://github.com/101arrowz/fflate",
+      "packages": ["fflate"],
+      "usedBy": ["Converters: zip downloads"],
+      "licenses": [{ "label": "MIT", "file": "fflate.txt", "from": "node_modules/fflate/LICENSE" }],
+      "source": "https://github.com/101arrowz/fflate"
+    },
+    {
+      "name": "Archivo and Atkinson Hyperlegible Next",
+      "href": "https://github.com/Omnibus-Type/Archivo",
+      "packages": [],
+      "usedBy": ["Fonts of every page"],
+      "licenses": [
+        { "label": "OFL-1.1 (Archivo)", "file": "archivo-ofl.txt", "from": "licenses/texts/archivo-ofl.txt" },
+        { "label": "OFL-1.1 (Atkinson Hyperlegible Next)", "file": "atkinson-hyperlegible-next-ofl.txt", "from": "licenses/texts/atkinson-hyperlegible-next-ofl.txt" }
+      ],
+      "source": "https://github.com/googlefonts/atkinson-hyperlegible-next"
+    }
+  ]
+}

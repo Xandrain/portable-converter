@@ -1,0 +1,79 @@
+// The hub's registry, its search and the conversion pages of /tools/converters/.
+import { describe, expect, it } from "vitest";
+import formatsJson from "@spec/formats.json";
+import { oldConverterRedirect } from "../cloudflare/redirects";
+import { pairFromPath, pairPath } from "../shared/pairs.mjs";
+import { ConversionMatrix, loadRules } from "../src/matrix";
+import { GROUPS, PAIRS, search, TOOLS, tokens } from "../src/tools";
+
+describe("conversion pages", () => {
+  it("one page per web conversion, each with a route", () => {
+    const matrix = new ConversionMatrix(loadRules("web"));
+    const expected = matrix.knownInputs().flatMap((i) => matrix.outputsFor(i).filter((o) => o !== i).map((o) => `${i}>${o}`));
+    expect(PAIRS.map((p) => `${p.input}>${p.output}`).sort()).toEqual(expected.sort());
+  });
+
+  it("paths are unique and read back", () => {
+    expect(new Set(PAIRS.map((p) => p.path)).size).toBe(PAIRS.length);
+    for (const pair of PAIRS) {
+      expect(pairFromPath(pair.path, formatsJson)).toEqual({ input: pair.input, output: pair.output });
+    }
+    expect(pairPath("mp4", "agif")).toBe("/tools/converters/mp4-to-animated-gif/");
+    expect(pairFromPath("/tools/converters/", formatsJson)).toBeNull();
+    expect(pairFromPath("/tools/converters/foo-to-png/", formatsJson)).toBeNull();
+  });
+});
+
+describe("registry", () => {
+  it("every tool is in a known group, with a unique id and path", () => {
+    const groups = new Set(GROUPS.map((g) => g.id));
+    for (const tool of TOOLS) expect(groups.has(tool.group), tool.id).toBe(true);
+    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(TOOLS.length);
+    expect(new Set(TOOLS.map((t) => t.path)).size).toBe(TOOLS.length);
+  });
+});
+
+describe("search", () => {
+  const paths = (q: string) => search(q).map((r) => r.path);
+
+  it("reads 'x to y' in order", () => {
+    expect(paths("heic to jpg")[0]).toBe("/tools/converters/heic-to-jpg/");
+    expect(paths("jpeg png")[0]).toBe("/tools/converters/jpg-to-png/");
+    expect(paths("mp4 -> mp3")[0]).toBe("/tools/converters/mp4-to-mp3/");
+    expect(paths("png to jpg")[0]).toBe("/tools/converters/png-to-jpg/");
+  });
+
+  it("finds tools by their words", () => {
+    expect(paths("convert")[0]).toBe("/tools/converters/");
+    expect(paths("change format")[0]).toBe("/tools/converters/");
+  });
+
+  it("one format lists its conversions, inputs first", () => {
+    const found = search("heic", 20).map((r) => r.path);
+    expect(found.length).toBeGreaterThan(1);
+    expect(found[0]).toMatch(/\/heic-to-/);
+  });
+
+  it("ignores filler words and finds nothing for nonsense", () => {
+    expect(tokens("Convert a PDF into Word")).toEqual(["convert", "pdf", "word"]);
+    expect(search("zzzz")).toEqual([]);
+    expect(search("   ")).toEqual([]);
+  });
+});
+
+describe("old converter address", () => {
+  const go = (path: string) => oldConverterRedirect(new URL(`https://haineaux.com${path}`));
+
+  it("redirects its pages", () => {
+    expect(go("/tools/convert")).toBe("https://haineaux.com/tools/converters/");
+    expect(go("/tools/convert/")).toBe("https://haineaux.com/tools/converters/");
+    expect(go("/tools/convert/?x=1")).toBe("https://haineaux.com/tools/converters/?x=1");
+    expect(go("/tools/convert/licenses/")).toBe("https://haineaux.com/tools/licenses/");
+  });
+
+  it("keeps the service worker file and the new addresses", () => {
+    expect(go("/tools/convert/sw.js")).toBeNull();
+    expect(go("/tools/converters/")).toBeNull();
+    expect(go("/tools/")).toBeNull();
+  });
+});

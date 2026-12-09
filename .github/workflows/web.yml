@@ -1,7 +1,7 @@
 name: Web
 
 # Tests the web app (web/) against the shared spec, and deploys it to
-# haineaux.com/tools/convert from main. Deployment needs the repository secret
+# haineaux.com/tools from main. Deployment needs the repository secret
 # CLOUDFLARE_API_TOKEN (Workers Scripts, Workers Routes and R2 edit rights) and the
 # repository variable CLOUDFLARE_ACCOUNT_ID; without them the deploy job is skipped.
 
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: web
-      url: https://haineaux.com/tools/convert/
+      url: https://haineaux.com/tools/
     defaults:
       run:
         working-directory: web

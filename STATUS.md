@@ -10,7 +10,7 @@ Ce fichier est mis à jour à chaque étape.
 | | État | Où |
 |---|---|---|
 | Application Windows | v0.2.0 publiée (Full et Lite), mises à jour intégrées | [Releases](https://github.com/Xandrain/portable-converter/releases/latest) |
-| Version web | Étapes 0 à 3 en ligne (images, SVG, PDF, vidéo, audio) | <https://haineaux.com/tools/convert/> |
+| Version web | Étapes 0 à 4 en ligne (images, SVG, PDF, vidéo, audio, Markdown, hors ligne) | <https://haineaux.com/tools/convert/> |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 
 ## Application Windows
@@ -42,14 +42,20 @@ Ce fichier est mis à jour à chaque étape.
 | 1 | Squelette `web/` (Vite + TypeScript), Worker Cloudflare, déploiement automatique depuis `main` | Fait |
 | 2 | Images (ImageMagick WASM, HEIC compris), SVG, PDF vers images et texte (pdf.js) | Fait |
 | 3 | Vidéo et audio : encodeurs du navigateur (Mediabunny) pour MP4/MOV/MKV/WebM, sinon ffmpeg.wasm avec les mêmes réglages que l'exe | Fait |
-| 4 | Markdown (pandoc.wasm), mode hors ligne (PWA), page des licences | En attente du feu vert |
+| 4 | Markdown et documents (pandoc.wasm, mêmes choix que l'exe), mode hors ligne et installable (PWA), page des licences | Fait |
 
 - **Adresses** : le hub est sur <https://haineaux.com/tools/> et le convertisseur sur <https://haineaux.com/tools/convert/>. L'ancienne adresse `/convert` est retirée, sans redirection, puisqu'elle n'avait jamais été partagée.
 - **Hébergement** : Cloudflare Free.
   - Un Worker `universal-converter` sert `/tools` et ses fichiers statiques.
-  - Les moteurs de plus de 25 Mio (ffmpeg-core.wasm) sont dans le bucket R2 `universal-converter-engines`. La CI les y envoie et le Worker les sert sous `/tools/engines/` avec un cache en périphérie.
+  - Les moteurs de plus de 25 Mio (ffmpeg-core.wasm 32 Mio, pandoc.wasm 58 Mio) sont dans le bucket R2 `universal-converter-engines`. La CI les y envoie et le Worker les sert sous `/tools/engines/` avec un cache en périphérie.
 - **Déploiement** : chaque push sur `main` qui touche `web/` ou `spec/` lance les tests, le build et le déploiement (`.github/workflows/web.yml`).
 - **Le site indique** qu'il est open source et que les fichiers ne quittent jamais l'ordinateur.
+- **Hors ligne** : après une première visite, la page s'ouvre sans connexion. Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
+- **Licences** : <https://haineaux.com/tools/convert/licenses/>, avec les textes complets.
+
+### Pistes pour la suite
+
+- Rien n'est prévu pour l'instant. Pistes possibles : un bouton « tout rendre disponible hors ligne », de nouveaux outils sur le hub.
 
 ### Décisions
 
@@ -62,5 +68,5 @@ Ce fichier est mis à jour à chaque étape.
 - **9 déc. 2026**
   - v0.2.0 publiée.
   - Spécification partagée.
-  - Version web en ligne : images, SVG et PDF, puis passage sous `/tools`, puis vidéo et audio.
+  - Version web en ligne : images, SVG et PDF, puis passage sous `/tools`, puis vidéo et audio, puis Markdown, mode hors ligne et licences.
 - **8 déc. 2026** : phases 0 à 4 de l'application Windows.

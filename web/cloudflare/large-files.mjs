@@ -11,11 +11,18 @@ export const ENGINES_PATH = "/tools/engines/";
 /** key (versioned, so cached forever) -> local file, served type */
 export function largeFiles() {
   const ffmpeg = version("@ffmpeg/core");
+  const pandoc = version("pandoc-wasm");
   return [
     {
       id: "ffmpegWasm",
       key: `ffmpeg-core/${ffmpeg}/ffmpeg-core.wasm`,
       file: new URL("../node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.wasm", import.meta.url),
+      type: "application/wasm",
+    },
+    {
+      id: "pandocWasm",
+      key: `pandoc-wasm/${pandoc}/pandoc.wasm`,
+      file: new URL("../node_modules/pandoc-wasm/src/pandoc.wasm", import.meta.url),
       type: "application/wasm",
     },
   ];

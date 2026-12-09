@@ -28,10 +28,15 @@ function localEngines(): Plugin {
 export default defineConfig({
   base: "/tools/convert/",
   plugins: [localEngines()],
-  define: { __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")) },
+  define: { __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
-    alias: { "@spec": fileURLToPath(new URL("../spec", import.meta.url)) },
+    alias: {
+      "@spec": fileURLToPath(new URL("../spec", import.meta.url)),
+      // The wasm-agnostic part of pandoc-wasm (not exported by the package): we fetch
+      // pandoc.wasm ourselves, from R2.
+      "pandoc-wasm/core": fileURLToPath(new URL("node_modules/pandoc-wasm/src/core.js", import.meta.url)),
+    },
   },
   server: {
     fs: { allow: [".."] },

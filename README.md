@@ -28,7 +28,8 @@ The GUI (PySide6) drives bundled command-line engines as subprocesses:
 `web/` is a browser version served at <https://haineaux.com/tools/convert/> (hub of
 tools: <https://haineaux.com/tools/>): images, SVG,
 video, audio, Markdown and PDF to images or text, converted in the browser with
-WebAssembly engines (no server, files never leave the computer). Office documents,
+WebAssembly engines (no server, files never leave the computer). It works offline
+after a first visit and can be installed as an app. Office documents,
 Markdown to PDF, Compress PDF and PDF to Word stay in the Windows app.
 
 Both versions read the same [`spec/`](spec/README.md) (formats, conversion routes,

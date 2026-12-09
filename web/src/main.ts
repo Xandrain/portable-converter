@@ -10,6 +10,11 @@ import { JobQueue, STATE_LABELS, type Job } from "./queue";
 import { defaultSettings, parseTime, type ConversionSettings } from "./settings";
 import { SETTINGS, type Setting } from "./spec";
 
+// Offline support (production only: the service worker is written by post-build.mjs).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  addEventListener("load", () => void navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
 const RELEASES = "https://github.com/Xandrain/portable-converter/releases/latest";
 
 /** What this browser can convert now (engines loaded on demand, but registered). */

@@ -1,0 +1,11 @@
+{
+  "name": "Universal Converter",
+  "short_name": "Converter",
+  "description": "Convert images, documents, video and audio in your browser. Files never leave your computer.",
+  "start_url": "/tools/convert/",
+  "scope": "/tools/convert/",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#2563eb",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

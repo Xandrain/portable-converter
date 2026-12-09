@@ -41,11 +41,10 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  */
 export function langSwitch(path, lang) {
   const label = lang === "fr" ? "Langue" : "Language";
-  const links = LANGS.map((l) => {
-    const current = l === lang ? ' aria-current="true"' : "";
-    return `<a href="${esc(localize(path, l))}" hreflang="${l}" lang="${l}" data-lang="${l}" aria-label="${LANG_NAMES[l]}"${current}>${l.toUpperCase()}</a>`;
-  }).join("");
-  return `<nav class="lang-switch" aria-label="${label}">${links}</nav>`;
+  const other = LANGS.find((l) => l !== lang) ?? DEFAULT_LANG;
+  const title = lang === "fr" ? "Read this page in English" : "Lire cette page en français";
+  const globe = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.6a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 0 0 8 1.6zM1.6 8h12.8M8 1.6c-1.8 1.8-2.6 4-2.6 6.4s.8 4.6 2.6 6.4c1.8-1.8 2.6-4 2.6-6.4S9.8 3.4 8 1.6z"/></svg>';
+  return `<nav class="lang-switch" aria-label="${label}"><a class="button theme-toggle" href="${esc(localize(path, other))}" hreflang="${other}" lang="${other}" data-lang="${other}" title="${title}">${globe}<span>${LANG_NAMES[other]}</span></a></nav>`;
 }
 
 /** The <link rel="alternate" hreflang> tags of the page at `path`. */

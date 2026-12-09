@@ -118,8 +118,9 @@ describe("French addresses", () => {
 
   it("switch between the two languages of the same page", () => {
     const html = langSwitch("/tools/pdf/merge/", "fr");
-    expect(html).toContain('href="/tools/pdf/merge/" hreflang="en"');
-    expect(html).toContain('href="/tools/fr/pdf/merge/" hreflang="fr" lang="fr" data-lang="fr" aria-label="Français" aria-current="true"');
+    expect(html).toContain('href="/tools/pdf/merge/" hreflang="en" lang="en" data-lang="en"');
+    expect(html).toContain("<span>English</span>");
+    expect(langSwitch("/tools/pdf/merge/", "en")).toContain('href="/tools/fr/pdf/merge/" hreflang="fr" lang="fr" data-lang="fr"');
   });
 });
 

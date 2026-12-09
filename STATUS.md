@@ -92,17 +92,81 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 - **Aussi traduit** : messages d'erreur des outils, noms des zips téléchargés, tailles (« 2,4 Mo »), capture du convertisseur sur le hub. Sur les pages françaises, l'OCR coche le français par défaut. La recherche du hub comprend aussi les mots français (« fusionner », « détourer »…), avec ou sans accents.
 - **Pour ajouter un texte** : l'écrire en anglais dans la page ou avec `t("…")` dans le code, puis ajouter sa traduction dans `web/i18n/`.
 
-### Audit et optimisation (9 déc., branche `claude/project-thread-pojivu`, pas encore en ligne)
+### Audit et optimisation (9 déc., en ligne depuis le commit e2da10f)
 
-- **Vitesse** : polices réduites de moitié (122 → 62 Ko), pages 190 → 139 Ko en moyenne, Lighthouse 100 partout sur ordinateur, 99 à 100 sur mobile.
-- **Sécurité** : politique de sécurité stricte (CSP) et en-têtes de sécurité sur toutes les pages ; aucun appel à un autre site.
-- **Images** : métadonnées (dont le GPS) retirées par défaut, case pour les garder ; transparence aplatie en blanc pour le JPEG.
-- **Confort** : dépôt de fichier n'importe où sur la page, fichiers mal nommés reconnus, recherche tolérante aux fautes, réglages gardés, temps restant, messages d'erreur clairs, avertissement pour les très gros fichiers.
-- **Textes** : deux fois moins de mots (EN 7110 → 3381, FR 7576 → 3591) ; les trois paragraphes « à propos » remplacés par une ligne ; le lien vers l'app Windows passe sous le bouton Convertir.
-- **Partage** : aperçus Open Graph EN/FR.
-- **Tests** : 33 cas de bout en bout (`npm run e2e`, fichiers dans `web/e2e/fixtures/`) et 96 tests unitaires, dont un qui refuse les traductions inutilisées.
-- **Impact sur l'app Windows** : [WINDOWS_APP_IMPACT.md](WINDOWS_APP_IMPACT.md).
-- **En attente** : ton accord pour fusionner dans `main` (ce qui met en ligne).
+Audit complet du site et de chaque outil, puis corrections directes. Règles suivies : le guide visuel `docs/design-recipe.md` fait loi, tout reste sur l'appareil, aucun appel à un autre site, parité anglais/français, mobile autant que l'ordinateur, le moins de mots possible.
+
+**Résultat avant → après**
+
+| | Avant | Après |
+|---|---|---|
+| Lighthouse mobile / ordinateur | 100 / 100 | 99–100 / 100 |
+| Poids moyen d'une page | 190 Ko | 139 Ko |
+| Polices | 122 Ko | 62 Ko |
+| Hub, affichage principal sur mobile (LCP) | 1,8 s | 1,5 s |
+| Mots EN / FR, toutes pages | 7110 / 7576 | 3381 / 3591 |
+| Requêtes vers d'autres sites | 0 | 0 |
+| Cas de test de bout en bout | aucun | 33, tous OK |
+
+**Tes décisions (9 déc.)**
+
+| Choix | Raison |
+|---|---|
+| Les images converties perdent leurs métadonnées (EXIF, GPS…) par défaut ; une case « Garder les métadonnées » les conserve. L'orientation et le profil couleur sont gardés. | Une photo partagée ne doit pas révéler le lieu ni l'appareil sans qu'on le sache. Garder l'orientation et le profil évite une image couchée ou aux couleurs fausses. |
+| Les trois paragraphes « à propos » deviennent une ligne : « Vos fichiers ne quittent jamais cet appareil. » (open source et licences restent dans le pied de page) | La clarté passe avant l'information ; c'est la seule phrase qui compte au moment de déposer un fichier. |
+| « Obtenir l'app Windows » quitte le haut des pages de conversion pour un lien d'une ligne sous le bouton Convertir. | L'outil doit être le premier élément de la page ; l'app reste trouvable sans passer devant. |
+
+**Choix faits pendant l'audit, et pourquoi**
+
+- **Vitesse**
+  - Polices réduites aux graisses et largeurs utilisées (Archivo 600–800, Atkinson 400–700) : c'était la moitié du poids de chaque page.
+  - Hub : les listes d'outils sont dessinées par script, donc la place est réservée avant pour que le pied de page ne saute pas (sinon Lighthouse tombait à 76 sur ordinateur).
+- **Sécurité et confidentialité**
+  - Politique de sécurité stricte (CSP) : seuls les fichiers du site peuvent se charger, aucun style ni script en ligne. Elle bloque un éventuel script injecté et prouve qu'aucun fichier ne part ailleurs.
+  - `unsafe-eval` est autorisé seulement pour les 5 moteurs qui en ont besoin (Python, LibreOffice, PDF vers Word, détourage, transcription), pas pour les pages. Liste dans `web/cloudflare/security-headers.mjs`.
+  - Autres en-têtes : pas de référent envoyé, caméra, micro et position refusés, page impossible à encadrer par un autre site.
+  - Le style de la page des licences est passé dans un fichier, parce que la CSP bloquait le style en ligne.
+- **Qualité des fichiers produits**
+  - JPEG produit depuis une image transparente : fond blanc, pas noir. C'est ce qu'on attend d'une photo ou d'un logo.
+  - Un fichier mal nommé est reconnu par son contenu : « IMG_0001 » sans extension, ou « photo.png » qui est en fait un JPEG. Sinon la conversion échouait sans raison visible.
+  - Un fichier vide est refusé tout de suite avec un message clair, au lieu d'une erreur du moteur.
+- **Confort**
+  - Dépôt de fichiers n'importe où sur la page, pas seulement dans la zone : c'est ce que les gens font.
+  - Recherche du hub tolérante à une faute de frappe, ou deux à partir de 8 lettres. Elle ne sert que si la recherche exacte ne trouve rien, pour ne pas polluer les résultats.
+  - Réglages gardés sur l'appareil d'une visite à l'autre (qualité, résolution…) : on refait souvent la même conversion.
+  - Temps restant affiché seulement après 3 s, et seulement s'il reste plus de 5 s : en dessous, ce serait du bruit.
+  - Messages d'erreur humains (fichier vide, endommagé, mémoire insuffisante), avec le détail technique au survol.
+  - Alerte pour les très gros fichiers : plus de 300 Mo sur iPhone et iPad, plus de 2 Go ailleurs, la limite de mémoire des navigateurs.
+  - Message clair si le navigateur est trop ancien.
+  - L'annonce du téléchargement d'un moteur n'apparaît qu'à partir de 5 Mo : en dessous, c'est instantané.
+- **Textes**
+  - Phrases d'introduction retirées des pages d'outils.
+  - Listes de formats raccourcies.
+  - Liens « code source » retirés des crédits : la page des licences les garde.
+  - Indices réduits.
+  - Champs de temps « Début » / « Fin ».
+  - Sur PDF vers Word, un seul indice utile : « PDF scanné ? Passez d'abord par l'OCR. »
+  - Encadrés de réglages vides retirés.
+- **Accessibilité**
+  - Nom accessible du menu de langue corrigé : c'était le seul défaut Lighthouse.
+  - Fichiers ignorés annoncés aux lecteurs d'écran.
+  - Liste de formats vide marquée « — ».
+  - Fil d'Ariane raccourci sur téléphone pour tenir sur une ligne.
+- **Partage (SEO léger)** : aperçus Open Graph en anglais et en français (`og-en.jpg`, `og-fr.jpg`), pour qu'un lien partagé montre une image et un titre propres. Captures du hub refaites.
+- **Code et tests**
+  - 33 cas de bout en bout (`npm run e2e` dans `web/`, fichiers de test dans `web/e2e/fixtures/`). Chaque outil est vérifié, ainsi que les cas limites : fichier vide, endommagé, sans extension, nom accentué ou japonais. Le test échoue aussi si une page appelle un autre site ou viole la CSP.
+  - Un test refuse les traductions françaises inutilisées : 103 retirées.
+  - Dépendances mises à jour : mediabunny, workers-types.
+  - Code partagé avec l'app Windows : aucun changement ; voir [WINDOWS_APP_IMPACT.md](WINDOWS_APP_IMPACT.md) pour ce que l'app pourrait reprendre.
+
+**Laissé de côté, pour plus tard**
+
+- GPS dans les vidéos : ffmpeg copie encore les métadonnées. Impact moyen, effort faible.
+- Safari et Firefox non testés : seul Chromium tourne dans l'environnement d'audit.
+- Transcription non testée localement : les modèles viennent de Hugging Face, bloqué dans cet environnement. Elle marchait en ligne au lancement.
+- Mise à jour de magick-wasm (0.0.47).
+- Alerte de sécurité zod dans la librairie de détourage : sans risque réel, elle ne valide que notre propre configuration.
+- HSTS sur tout le domaine et ligne sitemap dans le robots.txt du site principal : à régler côté haineaux.com, hors de ce dépôt.
 
 ### Pistes pour la suite
 

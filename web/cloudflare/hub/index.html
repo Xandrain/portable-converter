@@ -4,37 +4,65 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tools · haineaux.com</title>
-    <meta name="description" content="Free, open source tools that run in your browser." />
+    <meta name="description" content="Free, open source tools that run in your browser. Nothing you open in them is uploaded." />
+    <link rel="icon" href="/tools/convert/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/tools/convert/site.css" />
+    <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#16181b" media="(prefers-color-scheme: dark)" />
     <style>
-      :root { color-scheme: light dark; --bg: #f6f7f9; --panel: #fff; --text: #1c1f24; --muted: #646b75; --line: #d9dde3; --accent: #2563eb;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.45; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #15171b; --panel: #1e2126; --text: #e8eaed; --muted: #9aa1ab; --line: #343a42; --accent: #4d8bff; } }
-      body { margin: 0; background: var(--bg); color: var(--text); }
-      main { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
-      h1 { margin: 0 0 4px; font-size: 1.6rem; }
-      p.lead { margin: 0 0 24px; color: var(--muted); }
-      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-      a.tool { display: block; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-      a.tool:hover { border-color: var(--accent); }
-      a.tool h2 { margin: 0 0 6px; font-size: 1.1rem; color: var(--accent); }
-      a.tool p { margin: 0; color: var(--muted); font-size: 0.92rem; }
-      footer { margin-top: 28px; color: var(--muted); font-size: 0.9rem; }
-      footer a { color: var(--accent); }
+      .intro { padding-top: 36px; padding-bottom: 8px; }
+      .lead { margin: 10px 0 0; max-width: 60ch; color: var(--muted); font-size: 1.05rem; }
+      .tools { list-style: none; margin: 28px 0 0; padding: 0; border-top: 2px solid var(--ink); }
+      .tool { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 28px; padding: 24px 0; border-bottom: 1px solid var(--line); align-items: start; }
+      @media (max-width: 760px) { .tool { grid-template-columns: 1fr; gap: 16px; } }
+      .tool .shot { display: block; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+      .tool .shot img { display: block; width: 100%; height: auto; }
+      .tool h2 { font-size: 1.6rem; font-stretch: 82%; }
+      .tool h2 a { color: var(--ink); text-decoration: none; }
+      .tool h2 a:hover { text-decoration: underline; }
+      .tool p { margin: 10px 0 0; max-width: 56ch; }
+      .tool .formats { color: var(--muted); font-size: 0.92rem; }
+      .tool .open { margin-top: 18px; }
     </style>
   </head>
   <body>
-    <main>
-      <h1>Tools</h1>
-      <p class="lead">Free, open source tools that run in your browser. Your files stay on your computer.</p>
-      <div class="grid">
-        <a class="tool" href="/tools/convert/">
-          <h2>Universal Converter</h2>
-          <p>Convert images, SVG, PDF, video, audio and Markdown documents, one at a time or in batches.</p>
-        </a>
+    <nav class="sitebar" aria-label="Site">
+      <div class="wrap">
+        <ol class="crumbs">
+          <li><a href="/">haineaux.com</a></li>
+          <li><span aria-current="page">Tools</span></li>
+        </ol>
       </div>
-      <footer>
-        <p><a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code on GitHub</a> · <a href="/">haineaux.com</a></p>
-      </footer>
+    </nav>
+
+    <header class="wrap intro">
+      <h1>Tools</h1>
+      <p class="lead">Free tools that run in your browser. Nothing you open in them is uploaded, and the code is public.</p>
+    </header>
+
+    <main class="wrap">
+      <ul class="tools">
+        <li class="tool">
+          <a class="shot" href="/tools/convert/" tabindex="-1" aria-hidden="true">
+            <picture>
+              <source srcset="/tools/convert/preview-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img src="/tools/convert/preview-light.webp" width="840" height="525" alt="" loading="lazy" />
+            </picture>
+          </a>
+          <div>
+            <h2><a href="/tools/convert/">Universal Converter</a></h2>
+            <p>Convert files one at a time or whole folders at once, with a choice of quality, size and compression. Works offline after the first visit.</p>
+            <p class="formats">Documents (PDF, DOCX, ODT, RTF, HTML, Markdown), images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, SVG, ICO), video (MP4, MKV, MOV, AVI, WEBM) and audio (MP3, WAV, AAC, FLAC, OGG).</p>
+            <p class="open"><a class="button primary" href="/tools/convert/">Open the converter</a></p>
+          </div>
+        </li>
+      </ul>
     </main>
+
+    <footer class="sitefoot">
+      <div class="wrap">
+        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a> · <a href="/">haineaux.com</a></p>
+      </div>
+    </footer>
   </body>
 </html>

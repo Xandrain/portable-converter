@@ -5,22 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Licenses · Universal Converter</title>
     <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../site.css" />
     <style>
-      :root { color-scheme: light dark; --bg: #f6f7f9; --text: #1c1f24; --muted: #646b75; --line: #d9dde3; --accent: #2563eb;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.5; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #15171b; --text: #e8eaed; --muted: #9aa1ab; --line: #343a42; --accent: #4d8bff; } }
-      body { margin: 0; background: var(--bg); color: var(--text); }
-      main { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
-      a { color: var(--accent); }
-      table { width: 100%; border-collapse: collapse; margin: 16px 0; }
-      th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-      th { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
-      p.muted { color: var(--muted); }
+      .intro { padding-top: 36px; }
+      main p { max-width: 72ch; }
+      table { margin: 20px 0; }
+      td { vertical-align: top; }
     </style>
   </head>
   <body>
-    <main>
-      <p><a href="../">← Back to the converter</a></p>
+    <nav class="sitebar" aria-label="Site">
+      <div class="wrap">
+        <ol class="crumbs">
+          <li><a href="/">haineaux.com</a></li>
+          <li><a href="/tools/">Tools</a></li>
+          <li><a href="../">Universal Converter</a></li>
+          <li><span aria-current="page">Licenses</span></li>
+        </ol>
+      </div>
+    </nav>
+    <main class="wrap intro">
       <h1>Licenses</h1>
       <p>Universal Converter is free software under the <a href="universal-converter.txt">GNU GPL version 3</a>.
         Its <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">source code is on GitHub</a>.
@@ -34,11 +38,17 @@
           <tr><td><a href="https://mediabunny.dev/" target="_blank" rel="noopener">Mediabunny</a></td><td>Fast MP4, MOV, MKV and WebM conversion with the browser's encoders</td><td><a href="mediabunny.txt">MPL-2.0</a></td></tr>
           <tr><td><a href="https://pandoc.org/" target="_blank" rel="noopener">Pandoc</a> (<a href="https://github.com/pandoc/pandoc-wasm" target="_blank" rel="noopener">pandoc-wasm</a>)</td><td>Markdown and documents</td><td><a href="pandoc-wasm.txt">GPL-2.0-or-later</a></td></tr>
           <tr><td><a href="https://github.com/bjorn3/browser_wasi_shim" target="_blank" rel="noopener">browser_wasi_shim</a></td><td>Runs Pandoc in the browser</td><td><a href="browser_wasi_shim-mit.txt">MIT</a> or <a href="browser_wasi_shim-apache.txt">Apache-2.0</a></td></tr>
+          <tr><td><a href="https://github.com/Omnibus-Type/Archivo" target="_blank" rel="noopener">Archivo</a> and <a href="https://github.com/googlefonts/atkinson-hyperlegible-next" target="_blank" rel="noopener">Atkinson Hyperlegible Next</a></td><td>Fonts of these pages</td><td>OFL-1.1 (<a href="archivo-ofl.txt">Archivo</a>, <a href="atkinson-hyperlegible-next-ofl.txt">Atkinson Hyperlegible Next</a>)</td></tr>
           <tr><td><a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener">fflate</a></td><td>Zip downloads</td><td><a href="fflate.txt">MIT</a></td></tr>
         </tbody>
       </table>
       <p class="muted">The versions in use are listed in the project's <a href="https://github.com/Xandrain/portable-converter/blob/main/web/package-lock.json" target="_blank" rel="noopener">package-lock.json</a>.
         The source code of each component is available from the links above.</p>
     </main>
+    <footer class="sitefoot">
+      <div class="wrap">
+        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a> · <a href="./">Licenses</a> · <a href="/tools/">All tools</a></p>
+      </div>
+    </footer>
   </body>
 </html>

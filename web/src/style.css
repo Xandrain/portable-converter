@@ -1,85 +1,87 @@
-:root {
-  color-scheme: light dark;
-  --bg: #f6f7f9;
-  --panel: #ffffff;
-  --text: #1c1f24;
-  --muted: #646b75;
-  --line: #d9dde3;
-  --accent: #2563eb;
-  --accent-text: #ffffff;
-  --error: #b42318;
-  --ok: #067647;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171b;
-    --panel: #1e2126;
-    --text: #e8eaed;
-    --muted: #9aa1ab;
-    --line: #343a42;
-    --accent: #4d8bff;
-    --error: #ff8a80;
-    --ok: #6ee7a8;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); }
-header.top, main, footer { max-width: 980px; margin: 0 auto; padding: 0 20px; }
-header.top { padding-top: 28px; }
-h1 { margin: 0 0 4px; font-size: 1.6rem; }
-h2 { margin: 0 0 10px; font-size: 1.05rem; }
-.tagline, .muted { color: var(--muted); }
-.tagline { margin: 0 0 10px; }
-.about { margin-top: 28px; color: var(--muted); font-size: 0.92rem; max-width: 70ch; }
-.about p { margin: 0 0 10px; }
-.about strong { color: var(--text); }
+/* The converter page. Shared tokens, fonts and base styles: public/site.css. */
+
+.intro { padding-top: 36px; padding-bottom: 22px; }
+.lead { margin: 10px 0 0; max-width: 60ch; color: var(--muted); font-size: 1.05rem; }
+
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .between { justify-content: space-between; }
+.check { display: inline-flex; gap: 8px; align-items: center; min-height: 28px; }
+.link { border: none; background: none; color: var(--accent); padding: 0 4px; min-height: 28px; font-weight: 600; }
+.link:hover:not(:disabled) { background: none; text-decoration: underline; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Input on the left, output and settings on the right; stacked on narrow screens. */
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; }
+@media (max-width: 880px) { .workspace { grid-template-columns: 1fr; gap: 24px; } }
+
+/* Drop zone: the dashed border turns solid and the zone tints while a file is over it. */
 .drop {
-  margin: 20px 0 12px; padding: 26px; text-align: center;
-  border: 2px dashed var(--line); border-radius: 12px; background: var(--panel);
+  padding: 36px 24px 28px; text-align: center;
+  border: 2px dashed var(--line-strong); border-radius: var(--radius); background: var(--surface);
+  transition: background-color 120ms, border-color 120ms;
 }
-.drop.over { border-color: var(--accent); }
+.drop.over { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
 .drop .row { justify-content: center; }
-.drop-title { margin: 0 0 12px; font-weight: 600; }
-button, .button, select, input {
-  font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--panel); padding: 6px 12px;
-}
-button, .button { cursor: pointer; text-decoration: none; }
-button:disabled { opacity: 0.5; cursor: default; }
-.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
-.link { border: none; background: none; color: var(--accent); padding: 0; }
-.check { display: inline-flex; gap: 6px; align-items: center; }
-.files { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-th { font-weight: 600; color: var(--muted); font-size: 0.85rem; }
+.drop-title { margin: 0 0 16px; font-family: var(--font-head); font-size: 1.45rem; font-weight: 680; font-stretch: 85%; }
+.drop-note { margin: 14px 0 0; font-size: 0.9rem; color: var(--muted); }
+.for-touch { display: none; }
+@media (pointer: coarse) { .for-touch { display: inline; } .for-mouse { display: none; } }
+.accepted { margin: 10px 0 0; font-size: 0.88rem; color: var(--muted); }
+
+.note { color: var(--muted); font-size: 0.9rem; margin: 8px 0; }
+.error { color: var(--error); font-size: 0.9rem; margin: 8px 0; }
+
+/* File list: rules, no box. */
+.files { margin-top: 28px; }
+.files-head { border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+#table thead { display: none; }
+#table:has(tbody tr) thead { display: table-header-group; }
 td.name { word-break: break-all; }
 td .folder { color: var(--muted); font-size: 0.85rem; }
-.narrow { width: 2.5em; }
-tbody:empty::after { content: "Files you add appear here."; display: block; padding: 10px 8px; color: var(--muted); }
-.state-done { color: var(--ok); }
-.state-failed { color: var(--error); }
-.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
-@media (max-width: 720px) { .panels { grid-template-columns: 1fr; } }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-.panel label:not(.check) { display: grid; grid-template-columns: 9em 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
-.dest { border: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
-.dest legend { padding: 0; margin-bottom: 4px; }
-.trim { display: grid; grid-template-columns: 9em 1fr 1fr; gap: 8px; align-items: center; }
-.trim input { min-width: 0; }
-.note { color: var(--muted); font-size: 0.9rem; margin: 6px 0; }
-.error { color: var(--error); font-size: 0.9rem; margin: 6px 0; }
-.actions { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin: 12px 0 24px; flex-wrap: wrap; }
-.actions progress { flex: 1; min-width: 160px; height: 10px; }
-footer { padding-bottom: 32px; font-size: 0.9rem; }
-.get-app { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 18px; }
-.app-button { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; font-size: 1rem; font-weight: 600;
-  background: var(--accent); color: var(--accent-text); border-color: var(--accent); border-radius: 10px; }
-.app-button:hover { filter: brightness(1.08); }
+td .link { font-size: 1rem; min-width: 28px; }
+.narrow { width: 3em; }
+tbody:empty::after {
+  content: "Nothing added yet. The files you add appear here with their format, then their progress.";
+  display: block; padding: 14px 0; color: var(--muted);
+}
+.state-done { color: var(--accent); font-weight: 600; }
+.state-failed { color: var(--error); font-weight: 600; }
+
+/* Controls column: one grouped surface, sections split by rules. */
+.controls { background: var(--surface); border-radius: var(--radius); padding: 4px 20px 20px; position: sticky; top: 16px; }
+@media (max-width: 880px) { .controls { position: static; } }
+.group { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.group h2 { margin-bottom: 12px; }
+.field { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 10px; }
+select, input:not([type]) {
+  min-height: 36px; padding: 4px 8px; width: 100%; min-width: 0;
+  border: 1px solid var(--line-strong); background: var(--bg);
+}
+.trim-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dest { border: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.dest legend { padding: 0; margin-bottom: 6px; }
+.dest .check { align-items: flex-start; }
+.dest input { margin-top: 3px; flex: none; }
+
+.actions { padding-top: 16px; display: grid; gap: 10px; }
+.actions progress {
+  appearance: none; width: 100%; height: 8px; border: none; border-radius: 2px;
+  background: var(--line); color: var(--accent); accent-color: var(--accent);
+}
+.actions progress::-webkit-progress-bar { background: var(--line); border-radius: 2px; }
+.actions progress::-webkit-progress-value { background: var(--accent); border-radius: 2px; }
+.actions progress::-moz-progress-bar { background: var(--accent); border-radius: 2px; }
+.summary { margin: 0; min-height: 1.5em; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.action-buttons { display: flex; gap: 10px; }
+.action-buttons > * { flex: 1; min-height: 46px; font-size: 1.05rem; }
+/* Once the result is ready, Download is the main action and Convert steps back. */
+.action-buttons:has(#download:not([hidden])) #btn-convert { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
+
+/* Below the tool: plain paragraphs, then the Windows app. */
+.about { margin-top: 56px; max-width: 68ch; color: var(--muted); }
+.about p { margin: 0 0 12px; }
+.about strong { color: var(--ink); }
+.get-app { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 28px; }
+.get-app p { margin: 0; }
+.app-button { min-height: 48px; padding: 10px 20px; font-size: 1rem; }
 .app-button svg { width: 18px; height: 18px; }
-[hidden] { display: none !important; }

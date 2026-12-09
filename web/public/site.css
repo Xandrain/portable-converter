@@ -1,0 +1,115 @@
+/* Shared look of haineaux.com/tools: the hub, the converter and its licenses page.
+   Design guide: docs/design-recipe.md.
+
+   One background, one ink, one accent (deep green), defined in OKLCH.
+   The accent is allowed only on: the primary button, links, the keyboard focus ring,
+   checked boxes and radios, the drop zone while a file is dragged over it,
+   the progress bar and the "Done" status. Nothing else is green.
+   One radius (4px), no shadows, no gradients.
+
+   Fonts (SIL Open Font License, served from this site so the tools work offline):
+   Archivo (Omnibus-Type) narrowed for headings, Atkinson Hyperlegible Next for
+   everything you read or click. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: oklch(0.985 0.002 240);
+  --surface: oklch(0.955 0.004 240);
+  --ink: oklch(0.22 0.012 240);
+  --muted: oklch(0.45 0.012 240);
+  --line: oklch(0.88 0.006 240);
+  --line-strong: oklch(0.6 0.01 240);
+  --accent: oklch(0.47 0.105 160);
+  --on-accent: oklch(0.99 0 0);
+  --accent-soft: oklch(0.95 0.035 160);
+  --error: oklch(0.5 0.17 27);
+  --radius: 4px;
+  --font-head: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-ui: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(0.17 0.006 240);
+    --surface: oklch(0.215 0.008 240);
+    --ink: oklch(0.95 0.004 240);
+    --muted: oklch(0.76 0.01 240);
+    --line: oklch(0.31 0.008 240);
+    --line-strong: oklch(0.55 0.01 240);
+    --accent: oklch(0.75 0.1 160);
+    --on-accent: oklch(0.17 0.02 160);
+    --accent-soft: oklch(0.27 0.045 160);
+    --error: oklch(0.77 0.13 25);
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent); color: var(--on-accent); }
+
+h1, h2, h3 { font-family: var(--font-head); color: var(--ink); margin: 0; }
+h1 {
+  font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.1rem);
+  font-weight: 760; font-stretch: 78%; line-height: 1.02; letter-spacing: -0.012em;
+}
+h2 { font-size: 1.2rem; font-weight: 680; font-stretch: 88%; line-height: 1.2; }
+
+a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
+
+.muted { color: var(--muted); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+@media (max-width: 600px) { .wrap { padding: 0 16px; } }
+
+/* Site bar: where you are, same place on every page. */
+.sitebar { border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.sitebar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; flex-wrap: wrap; }
+.crumbs { display: flex; gap: 8px; align-items: center; margin: 0; padding: 0; list-style: none; color: var(--muted); }
+.crumbs li + li::before { content: "/"; margin-right: 8px; color: var(--line-strong); }
+.crumbs a { color: var(--ink); text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs [aria-current] { color: var(--ink); font-weight: 650; }
+
+/* Footer: same text and links on every page. */
+.sitefoot { border-top: 1px solid var(--line); margin-top: 56px; padding: 20px 0 32px; font-size: 0.9rem; color: var(--muted); }
+.sitefoot p { margin: 0 0 6px; }
+
+/* Buttons and fields */
+button, .button, select, input {
+  font: inherit; color: inherit; border-radius: var(--radius);
+}
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 6px 14px; cursor: pointer; text-decoration: none;
+  border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); font-weight: 600;
+}
+button:hover:not(:disabled), .button:hover { background: var(--surface); }
+button:disabled { opacity: 0.45; cursor: default; }
+.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.primary:hover:not(:disabled), .button.primary:hover { background: var(--accent); filter: brightness(1.08); }
+@media (prefers-color-scheme: dark) { .primary:hover:not(:disabled), .button.primary:hover { filter: brightness(1.06); } }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-weight: 600; color: var(--muted); font-size: 0.85rem; }
+
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

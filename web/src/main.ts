@@ -8,7 +8,7 @@ import { ConversionMatrix, loadRules } from "./matrix";
 import { DirectorySink, outputPaths, ZipSink, type OutputSink } from "./output";
 import { JobQueue, STATE_LABELS, type Job } from "./queue";
 import { defaultSettings, parseTime, type ConversionSettings } from "./settings";
-import { SETTINGS, type Setting } from "./spec";
+import { FAMILIES, FORMATS, SETTINGS, type Setting } from "./spec";
 
 // Offline support (production only: the service worker is written by post-build.mjs).
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
@@ -34,6 +34,8 @@ interface Entry extends InputFile {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ui = {
   drop: $("drop"),
+  inputArea: $("input-area"),
+  accepted: $("accepted"),
   btnFiles: $<HTMLButtonElement>("btn-files"),
   btnFolder: $<HTMLButtonElement>("btn-folder"),
   pickFiles: $<HTMLInputElement>("pick-files"),
@@ -336,15 +338,28 @@ for (const picker of [ui.pickFiles, ui.pickFolder]) {
     picker.value = "";
   });
 }
-ui.drop.addEventListener("dragover", (e) => {
+// The whole input column (drop zone and file list) accepts drops, a little beyond the zone.
+ui.inputArea.addEventListener("dragover", (e) => {
   e.preventDefault();
   ui.drop.classList.add("over");
 });
-ui.drop.addEventListener("dragleave", () => ui.drop.classList.remove("over"));
-ui.drop.addEventListener("drop", (e) => {
+ui.inputArea.addEventListener("dragleave", (e) => {
+  if (!ui.inputArea.contains(e.relatedTarget as Node | null)) ui.drop.classList.remove("over");
+});
+ui.inputArea.addEventListener("drop", (e) => {
   e.preventDefault();
   ui.drop.classList.remove("over");
   if (e.dataTransfer) void fromDataTransfer(e.dataTransfer).then(addInputs);
+});
+// Files pasted with Ctrl+V (copied in the file manager), unless the focus is in a text field.
+document.addEventListener("paste", (e) => {
+  const target = e.target as HTMLElement | null;
+  if (target?.closest("input, textarea, select")) return;
+  const files = e.clipboardData?.files;
+  if (files?.length) {
+    e.preventDefault();
+    void addInputs(fromFileList(files));
+  }
 });
 // Dropping outside the zone must not open the file in the tab.
 window.addEventListener("dragover", (e) => e.preventDefault());
@@ -365,6 +380,17 @@ for (const el of [ui.cmbQuality, ui.cmbResolution, ui.cmbCompression, ui.cmbDpi,
   el.addEventListener("input", updateButtons);
 }
 ui.btnConvert.addEventListener("click", convert);
+
+/** "Converts images (JPG, PNG, …), video (…)": the input formats this browser converts. */
+function describeAccepted(): void {
+  const inputs = new Set(web.supportedInputs());
+  const groups = FAMILIES.map((family) => {
+    const ids = FORMATS.filter((f) => f.family === family.id && inputs.has(f.id)).map((f) => f.id.toUpperCase());
+    return ids.length ? `${family.label.toLowerCase()} (${ids.join(", ")})` : "";
+  }).filter(Boolean);
+  if (groups.length) ui.accepted.textContent = `Converts ${groups.slice(0, -1).join(", ")}${groups.length > 1 ? " and " : ""}${groups.at(-1)}.`;
+}
+describeAccepted();
 ui.btnCancel.addEventListener("click", () => queue?.cancel());
 
 refresh();

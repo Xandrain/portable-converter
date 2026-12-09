@@ -43,6 +43,7 @@ Ce fichier est mis à jour à chaque étape.
 | 2 | Images (ImageMagick WASM, HEIC compris), SVG, PDF vers images et texte (pdf.js) | Fait |
 | 3 | Vidéo et audio : encodeurs du navigateur (Mediabunny) pour MP4/MOV/MKV/WebM, sinon ffmpeg.wasm avec les mêmes réglages que l'exe | Fait |
 | 4 | Markdown et documents (pandoc.wasm, mêmes choix que l'exe), mode hors ligne et installable (PWA), page des licences | Fait |
+| Design | Refonte visuelle du hub, du convertisseur et des licences selon `docs/design-recipe.md` | Fait, en attente de ton avis |
 
 - **Adresses** : le hub est sur <https://haineaux.com/tools/> et le convertisseur sur <https://haineaux.com/tools/convert/>. L'ancienne adresse `/convert` est retirée, sans redirection, puisqu'elle n'avait jamais été partagée.
 - **Hébergement** : Cloudflare Free.
@@ -52,11 +53,18 @@ Ce fichier est mis à jour à chaque étape.
 - **Le site indique** qu'il est open source et que les fichiers ne quittent jamais l'ordinateur.
 - **Hors ligne** : après une première visite, la page s'ouvre sans connexion. Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
 - **Licences** : <https://haineaux.com/tools/convert/licenses/>, avec les textes complets.
+- **Design** : guide permanent dans [docs/design-recipe.md](docs/design-recipe.md).
+  - Accent vert profond (choisi le 9 déc.), défini en OKLCH, avec la liste des endroits où il a le droit d'apparaître en tête de `web/public/site.css` (styles communs aux trois pages).
+  - Polices libres servies par le site (hors ligne) : Archivo pour les titres, Atkinson Hyperlegible Next pour l'interface.
+  - Convertisseur : l'entrée à gauche, la sortie et les réglages à droite ; formats acceptés listés avant le dépôt ; coller des fichiers avec Ctrl+V ; zone de dépôt élargie ; résultat annoncé aux lecteurs d'écran.
+  - Hub : une vraie capture du convertisseur (claire ou sombre) au lieu d'une carte à icône.
 - **Lien vers l'exe** : un bouton « Get the Windows app » en bas de page mène à la dernière release (Office vers PDF, PDF vers Word, Compress PDF).
 
 ### Pistes pour la suite
 
-- Rien n'est prévu pour l'instant. Pistes possibles : un bouton « tout rendre disponible hors ligne », de nouveaux outils sur le hub.
+- Design, en attente de ta réponse : le texte « qui je suis / où / contact » du pied de page, et une de tes photos pour un exemple avant/après chiffré.
+- Pistes issues de la recette : afficher le gain (taille avant/après) quand la conversion est finie, une image de partage (OG) par outil, une recherche d'outils quand le hub en aura plusieurs.
+- Autres pistes : un bouton « tout rendre disponible hors ligne », de nouveaux outils sur le hub.
 
 ### Décisions
 
@@ -70,4 +78,5 @@ Ce fichier est mis à jour à chaque étape.
   - v0.2.0 publiée.
   - Spécification partagée.
   - Version web en ligne : images, SVG et PDF, puis passage sous `/tools`, puis vidéo et audio, puis Markdown, mode hors ligne et licences.
+  - Recette de design enregistrée, puis refonte visuelle du site (accent vert, nouvelles polices, mise en page outil à gauche et réglages à droite).
 - **8 déc. 2026** : phases 0 à 4 de l'application Windows.

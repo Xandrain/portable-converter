@@ -4,6 +4,7 @@ import { expandPartials } from "./shared/partials.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { ENGINES_PATH, largeFiles } from "./cloudflare/large-files.mjs";
+import { CSP_EVAL, EVAL_PATHS, SECURITY_HEADERS } from "./cloudflare/security-headers.mjs";
 
 const LARGE = largeFiles();
 const url = (id: string) => ENGINES_PATH + LARGE.find((f) => f.id === id)!.key;
@@ -21,6 +22,26 @@ function localEngines(): Plugin {
     });
   };
   return { name: "local-engines", configureServer: serve, configurePreviewServer: serve };
+}
+
+/**
+ * `vite preview` sends the production security headers (cloudflare/security-headers.mjs),
+ * so that the end-to-end checks see the same Content-Security-Policy. Not in `vite dev`,
+ * whose hot reload needs inline scripts.
+ */
+function securityHeaders(): Plugin {
+  const loose = EVAL_PATHS.map((p) => new RegExp("^" + p.replace(/[.]/g, "\\.").replace(/\*/g, ".*") + "$"));
+  return {
+    name: "security-headers",
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? "").split("?")[0];
+        for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+        if (loose.some((r) => r.test(path))) res.setHeader("Content-Security-Policy", CSP_EVAL);
+        next();
+      });
+    },
+  };
 }
 
 /** Expands the shared parts (`<!--#sitebar ...-->`) of every page: shared/partials.mjs. */
@@ -173,7 +194,7 @@ function toolPages(): Record<string, string> {
 // in production and from node_modules here.
 export default defineConfig({
   base: "/tools/",
-  plugins: [localEngines(), partials(), vtracerGlue(), servedAssets(), dropOrtWasm()],
+  plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), servedAssets(), dropOrtWasm()],
   define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/") },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {

@@ -71,5 +71,7 @@ jobs:
           if ! npx wrangler r2 bucket list | grep -q 'universal-converter-engines'; then
             npx wrangler r2 bucket create universal-converter-engines
           fi
+      - name: Upload large engine files to R2 (only missing versions)
+        run: node cloudflare/upload-engines.mjs
       - name: Deploy the Worker
         run: npm run deploy

@@ -29,7 +29,7 @@ Ce fichier est mis à jour à chaque étape.
 
 ### En attente
 
-- **VirusTotal** : un build est en cours pour vérifier la clé `VT_API_KEY` (le build v0.2.0 ne l'avait pas trouvée).
+- **VirusTotal** : actif depuis le 9 décembre (secret `VT_API_KEY`). Chaque build analyse les deux programmes, le zip Lite et le pack app, et chaque release liste les rapports dans ses notes. Les notes de v0.2.0 ne les ont pas (publiée avant la clé).
 - **Signature SignPath** : demande en cours auprès de SignPath Foundation. La signature n'est active que sur les tags, une fois les secrets en place.
 - La branche `probe-resvg` peut être supprimée (la session cloud ne peut pas supprimer de branches).
 - Gains de taille possibles : Poppler (101 Mio), FFmpeg en build partagé.

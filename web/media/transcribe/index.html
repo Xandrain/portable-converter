@@ -11,13 +11,12 @@
     <!--#sitebar group="media" page="Transcribe"-->
     <header class="wrap intro">
       <h1>Transcribe audio and video</h1>
-      <p class="lead">Turn interviews, meetings, voice notes and videos into text or subtitles. Whisper listens on this device, so the recording never leaves it.</p>
     </header>
 
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop recordings or videos here" accepted="Opens MP3, WAV, M4A, AAC, FLAC, OGG, Opus, MP4, MOV, MKV, WebM and AVI. Makes SRT, VTT or TXT."-->
+          <!--#drop title="Drop recordings or videos here" accepted="MP3, WAV, M4A, AAC, FLAC, OGG, Opus, MP4, MOV, MKV, WebM, AVI → SRT, VTT, TXT"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
@@ -49,13 +48,12 @@
                 <option value="small">More accurate (Whisper small)</option>
               </select>
             </label>
-            <p class="hint">Transcribing takes a while, and about three times longer with the accurate model. Read the text over before you share it, names especially.</p>
+            <p class="hint">Check names before sharing.</p>
           </section>
           <!--#actions verb="Transcribe"-->
-          <p class="credit">Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/transcribe.ts"></script>

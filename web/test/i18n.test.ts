@@ -152,3 +152,28 @@ describe("translatePage", () => {
     expect(translatePage(page("<p>JPEG, PNG</p><p>haineaux.com</p>"), "/tools/", "fr", dict)).toContain("<p>JPEG, PNG</p><p>haineaux.com</p>");
   });
 });
+
+describe("French dictionaries", () => {
+  // Every key is still used somewhere: in the code, a page, the build or the spec. A text
+  // removed from the English pages must leave the dictionaries too, so that the two
+  // languages never drift apart.
+  it("have no unused entries", () => {
+    const WEB = new URL("../", import.meta.url);
+    const skip = new Set(["node_modules", "dist", "i18n", "e2e", "test"]);
+    const sources: URL[] = [];
+    const walk = (dir: URL) => {
+      for (const name of readdirSync(dir)) {
+        if (skip.has(name)) continue;
+        const url = new URL(name, dir);
+        if (statSync(url).isDirectory()) walk(new URL(`${name}/`, dir));
+        else if (/\.(ts|mjs|html|json|js)$/.test(name)) sources.push(url);
+      }
+    };
+    walk(WEB);
+    for (const f of ["formats.json", "settings.json", "routes.json"]) sources.push(new URL(`../../spec/${f}`, import.meta.url));
+    const norm = (s: string) => s.replace(/\\n/g, " ").replace(/\s+/g, " ").replace(/\\"/g, '"').replace(/&amp;/g, "&");
+    const corpus = sources.map((f) => norm(readFileSync(f, "utf8"))).join("\n");
+    const unused = [...Object.keys(FR), ...Object.keys(FR_PAGES)].filter((k) => !corpus.includes(norm(k.replace(/@[\w/-]+$/, ""))));
+    expect(unused).toEqual([]);
+  });
+});

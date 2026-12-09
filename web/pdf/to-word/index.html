@@ -11,26 +11,24 @@
     <!--#sitebar group="pdf" page="PDF to Word"-->
     <header class="wrap intro">
       <h1>Convert a PDF to Word</h1>
-      <p class="lead">Get a Word document you can edit back from a PDF: paragraphs, tables, pictures and page layout are rebuilt. It works best on PDFs made from a text document; a scan needs OCR first.</p>
     </header>
 
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop PDF files or folders here" accepted="Opens PDF. Makes DOCX, which Word, LibreOffice and Google Docs open."-->
+          <!--#drop title="Drop PDF files or folders here" accepted="PDF → DOCX"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
             <h2 id="h-settings">Settings</h2>
             <label class="field">Password <input id="txt-password" type="password" autocomplete="off" placeholder="Only if the PDF has one" /></label>
-            <p class="hint">The first conversion loads Python in this tab, which takes a little while. The next ones are quicker.</p>
+            <p class="hint"><a href="/tools/pdf/ocr/">Scanned PDF? Run OCR first.</a></p>
           </section>
           <!--#actions verb="Convert to Word"-->
-          <p class="credit">Runs on pdf2docx (GPL-3.0) and PyMuPDF (AGPL-3.0, <a href="https://github.com/alam00000/bentopdf-pymupdf-wasm" target="_blank" rel="noopener">source of this build</a>) in Pyodide. <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on pdf2docx (GPL-3.0) and PyMuPDF (AGPL-3.0, <a href="https://github.com/alam00000/bentopdf-pymupdf-wasm" target="_blank" rel="noopener">source of this build</a>) in Pyodide. <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/pdfToWord.ts"></script>

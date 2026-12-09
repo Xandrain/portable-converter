@@ -9,17 +9,9 @@
   </head>
   <body>
     <!--#sitebar page="Converters"-->
-    <section class="wrap get-app" aria-label="Windows app">
-      <a class="button app-button" href="https://github.com/Xandrain/portable-converter/releases/latest" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zm7.3-1L16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zm7.3 0H16V16l-8.7-1.2z"/></svg>
-        Get the Windows app
-      </a>
-      <p class="muted">For big batches outside the browser. Free and portable, no install.</p>
-    </section>
 
     <header class="wrap intro">
       <h1>Convert files without uploading them</h1>
-      <p class="lead">Images, PDF, Office and text documents, video and audio, one file or whole folders at a time. The conversion runs in this browser tab.</p>
     </header>
 
     <main class="wrap">
@@ -28,11 +20,11 @@
           <section id="drop" class="drop" aria-label="Files to convert">
             <p class="drop-title"><span class="for-mouse">Drop files or folders here</span><span class="for-touch">Choose the files to convert</span></p>
             <div class="row">
-              <button id="btn-files" type="button">Choose files…</button>
+              <button id="btn-files" type="button" title="Or paste them with Ctrl+V">Choose files…</button>
               <button id="btn-folder" type="button">Choose a folder…</button>
               <label class="check"><input id="chk-sub" type="checkbox" checked /> Include subfolders</label>
             </div>
-            <p class="drop-note"><span class="for-mouse">You can also paste files with Ctrl+V. </span>Nothing leaves this device.</p>
+            <p class="drop-note">Your files never leave this device.</p>
             <input id="pick-files" type="file" multiple hidden />
             <input id="pick-folder" type="file" webkitdirectory multiple hidden />
           </section>
@@ -62,8 +54,8 @@
             </label>
             <p id="format-hint" class="note" hidden></p>
             <fieldset class="dest">
-              <legend>Save converted files</legend>
-              <label class="check"><input type="radio" name="dest" value="zip" checked /> Download (several files come as one zip)</label>
+              <legend>Save</legend>
+              <label class="check"><input type="radio" name="dest" value="zip" checked /> Download</label>
               <label class="check" id="dest-folder-row"><input type="radio" name="dest" value="folder" /> In a folder… <span id="dest-folder-name" class="muted"></span></label>
             </fieldset>
           </section>
@@ -86,6 +78,7 @@
               </div>
             </div>
             <p id="trim-error" class="error" hidden></p>
+            <label class="check" id="row-meta" title="Camera, GPS position, date and comments. Removed by default."><input id="chk-meta" type="checkbox" /> Keep the metadata</label>
           </section>
 
           <section class="actions" aria-label="Convert">
@@ -97,13 +90,13 @@
               <a id="download" class="button primary" hidden download>Download</a>
             </div>
           </section>
+          <p class="app-link"><a href="https://github.com/Xandrain/portable-converter/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zm7.3-1L16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zm7.3 0H16V16l-8.7-1.2z"/></svg>Get the Windows app</a></p>
         </aside>
       </div>
 
 
       <!--CONVERSIONS-->
 
-      <!--#about-->
 
     </main>
 

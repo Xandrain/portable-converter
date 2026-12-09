@@ -11,13 +11,12 @@
     <!--#sitebar group="pdf" page="OCR"-->
     <header class="wrap intro">
       <h1>Make a scan searchable (OCR)</h1>
-      <p class="lead">Read the text of a scanned PDF or a photo of a page. You get a PDF you can search and copy from, with the pages exactly as they were, or just the text.</p>
     </header>
 
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop scans, photos or PDFs here" accepted="Opens PDF, JPEG, PNG, WebP, BMP, GIF and TIFF."-->
+          <!--#drop title="Drop scans, photos or PDFs here" accepted="PDF, JPEG, PNG, WebP, BMP, GIF, TIFF"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
@@ -40,13 +39,12 @@
               <label class="check"><input type="checkbox" name="lang" value="ita" /> Italian</label>
               <label class="check"><input type="checkbox" name="lang" value="por" /> Portuguese</label>
             </fieldset>
-            <p class="hint">Tick only the languages in the document: each one is a download and slows the reading a little.</p>
+            <p class="hint">Tick only the languages in the document.</p>
           </section>
           <!--#actions verb="Read the text"-->
-          <p class="credit">Runs on Tesseract through tesseract.js (Apache-2.0), PDF.js and qpdf. <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on Tesseract through tesseract.js (Apache-2.0), PDF.js and qpdf. <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/ocr.ts"></script>

@@ -11,13 +11,12 @@
     <!--#sitebar group="pdf" page="Images to PDF"-->
     <header class="wrap intro">
       <h1>Put images into a PDF</h1>
-      <p class="lead">One page per image, in the order of the list. Scans, receipts, photos: JPEGs go in as they are, with no new compression.</p>
     </header>
 
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop images or folders here" accepted="Opens JPEG, PNG, WebP, GIF, BMP and AVIF. Use the arrows to change the order."-->
+          <!--#drop title="Drop images or folders here" accepted="JPEG, PNG, WebP, GIF, BMP, AVIF"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
@@ -40,10 +39,9 @@
             <p class="hint">Landscape pictures get landscape pages.</p>
           </section>
           <!--#actions verb="Make the PDF"-->
-          <p class="credit">Runs on pdf-lib (MIT). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on pdf-lib (MIT). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/imagesToPdf.ts"></script>

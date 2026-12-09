@@ -11,25 +11,22 @@
     <!--#sitebar group="pdf" page="Markdown to PDF"-->
     <header class="wrap intro">
       <h1>Convert Markdown to PDF</h1>
-      <p class="lead">Turn notes and READMEs written in Markdown into tidy PDF documents, with headings, lists, tables and links. Pandoc writes the document and LibreOffice lays it out.</p>
     </header>
 
     <main class="wrap" data-tool="markdown">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop Markdown files or folders here" accepted="Opens MD. Makes PDF."-->
+          <!--#drop title="Drop Markdown files or folders here" accepted="MD → PDF"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
             <h2 id="h-settings">Settings</h2>
-            <p class="hint">Nothing to set. The first conversion loads Pandoc and LibreOffice in this tab, which takes a little while. The next ones take a second or two.</p>
           </section>
           <!--#actions verb="Convert to PDF"-->
-          <p class="credit">Runs on Pandoc (GPL-2.0) and LibreOffice (MPL-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on Pandoc (GPL-2.0) and LibreOffice (MPL-2.0). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/officePdf.ts"></script>

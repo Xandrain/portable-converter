@@ -91,7 +91,6 @@ const NOUNS = {
 const TEXT = {
   en: {
     every: "Every conversion",
-    count: (n) => `${n} conversions, each with its own page where the output format is already chosen.`,
     more: "More conversions",
     from: (input) => `${input} to`,
     to: (output) => `To ${output} from`,
@@ -99,11 +98,9 @@ const TEXT = {
     title: (input, output) => `Convert ${input} to ${output} without uploading · haineaux.com`,
     description: (input, output, noun) => `Convert ${input} ${noun} to ${output} in your browser, one file or whole folders. Free, nothing is uploaded.`,
     h1: (input, output) => `Convert ${input} to ${output}`,
-    lead: (input, output, noun) => `Turn ${input} ${noun} into ${output} right in this browser tab, one file or whole folders at a time. Nothing is uploaded.`,
   },
   fr: {
     every: "Toutes les conversions",
-    count: (n) => `${n} conversions, chacune avec sa propre page où le format de sortie est déjà choisi.`,
     more: "Autres conversions",
     from: (input) => `${input} en`,
     to: (output) => `Vers ${output} depuis`,
@@ -112,8 +109,6 @@ const TEXT = {
     description: (input, output, noun) =>
       `Convertissez vos ${noun} ${input} en ${output} dans votre navigateur, un fichier ou des dossiers entiers. Gratuit, rien n’est envoyé.`,
     h1: (input, output) => `Convertir ${input} en ${output}`,
-    lead: (input, output, noun) =>
-      `Transformez vos ${noun} ${input} en ${output} directement dans cet onglet, un fichier ou des dossiers entiers à la fois. Rien n’est envoyé.`,
   },
 };
 const pairLink = (p, side, lang) =>
@@ -140,7 +135,6 @@ function everyConversion(lang) {
     .join("");
   return `<section class="conversions" id="every-conversion" aria-labelledby="h-conversions">
         <h2 id="h-conversions">${T.every}</h2>
-        <p class="muted">${esc(T.count(pairs.length))}</p>
         <div class="conversion-families">${families}</div>
       </section>`;
 }
@@ -183,7 +177,6 @@ for (const lang of LANGS) {
       `<li><a href="${localize("/tools/converters/", lang)}">${T.crumb}</a></li>\n          <li><span aria-current="page">${esc(pairTitle(pair.input, pair.output, lang))}</span></li>`,
     );
     html = html.replace(/<h1>[^<]*<\/h1>/, `<h1>${esc(T.h1(input, output))}</h1>`);
-    html = html.replace(/<p class="lead">[^<]*<\/p>/, `<p class="lead">${esc(T.lead(input, output, noun))}</p>`);
     html = replaceOnce(html, "<!--CONVERSIONS-->", moreConversions(pair, lang));
     write(`${dirOf(lang)}${pair.path.slice("/tools/".length)}index.html`, finish(html, pair.path, lang));
   }

@@ -11,13 +11,12 @@
     <!--#sitebar group="media" page="Trim without re-encoding"-->
     <header class="wrap intro">
       <h1>Trim a video or audio file</h1>
-      <p class="lead">Keep only the part you need. The file is cut, not re-encoded: it takes seconds even for long videos, and the quality stays exactly the same.</p>
     </header>
 
     <main class="wrap" data-tool="trim">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop videos or audio files here" accepted="Opens MP4, MOV, MKV, WebM, MP3, M4A, AAC, OGG, Opus, FLAC and WAV."-->
+          <!--#drop title="Drop videos or audio files here" accepted="MP4, MOV, MKV, WebM, MP3, M4A, AAC, OGG, Opus, FLAC, WAV"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
@@ -31,15 +30,14 @@
               </div>
             </div>
             <p id="time-error" class="error" hidden></p>
-            <p class="hint">Seconds (90), minutes:seconds (1:30) or hours:minutes:seconds. Leave one empty to keep the beginning or the end.</p>
+            <p class="hint">90, 1:30 or 1:02:30. Empty: from the start or to the end.</p>
             <label class="check"><input id="chk-exact" type="checkbox" /> Cut on the exact frame</label>
-            <p class="hint">Without it, a video starts on the key frame just before your start time, often a second or two earlier. With it, the video is re-encoded: slower, very slightly lower quality.</p>
+            <p class="hint">Starts exactly on time, but re-encodes the video: slower.</p>
           </section>
           <!--#actions verb="Trim"-->
-          <p class="credit">Runs on Mediabunny (MPL-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on Mediabunny (MPL-2.0). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/mediaTools.ts"></script>

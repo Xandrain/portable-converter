@@ -11,26 +11,24 @@
     <!--#sitebar group="pdf" page="Organize a PDF"-->
     <header class="wrap intro">
       <h1>Organize the pages of a PDF</h1>
-      <p class="lead">Turn scanned pages the right way up, put them in order and delete the blank ones. The pages are not re-rendered: text, links and quality stay as they were.</p>
     </header>
 
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop a PDF here" accepted="Opens one PDF at a time." folders="no"-->
+          <!--#drop title="Drop a PDF here" accepted="PDF, one at a time" folders="no"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
             <h2 id="h-settings">Pages</h2>
-            <p class="hint">Turn, move or delete pages on the thumbnails, then save the new PDF.</p>
             <div class="row">
               <button id="btn-rotate-all" type="button">↻ Turn every page</button>
               <button id="btn-reset" type="button">Start over</button>
             </div>
           </section>
           <!--#actions verb="Save the new PDF"-->
-          <p class="credit">Runs on qpdf (Apache-2.0) and PDF.js (Apache-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on qpdf (Apache-2.0) and PDF.js (Apache-2.0). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
 
@@ -39,7 +37,6 @@
         <p id="pages-note" class="note" aria-live="polite"></p>
         <ol id="pages" class="pages"></ol>
       </section>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/organize.ts"></script>

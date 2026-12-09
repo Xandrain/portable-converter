@@ -8,7 +8,6 @@
 .hub-drop .drop-title { font-size: 1.25rem; }
 .search-label { display: block; font-family: var(--font-head); font-size: 1.25rem; font-weight: 680; font-stretch: 85%; margin-bottom: 10px; }
 .search input { width: 100%; min-height: 46px; padding: 6px 12px; font-size: 1.05rem; border: 1px solid var(--line-strong); background: var(--bg); }
-@media (pointer: coarse) { #search-hint { display: none; } }
 kbd { font-family: inherit; border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 0 5px; font-size: 0.85em; }
 .results { list-style: none; margin: 4px 0 0; padding: 0; }
 .results li { padding: 8px 0; border-bottom: 1px solid var(--line); }

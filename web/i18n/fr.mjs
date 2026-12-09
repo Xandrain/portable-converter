@@ -34,71 +34,28 @@ export const FR = {
   "Images": "Images",
   "Audio and video": "Audio et vidéo",
   "Convert files": "Convertir des fichiers",
-  "Change the format of documents, images, video and audio, one file or whole folders at once, with a choice of quality, size and compression.":
-    "Changez le format de documents, d’images, de vidéos et de fichiers audio, un fichier ou des dossiers entiers d’un coup, en choisissant la qualité, la taille et la compression.",
   "Compress an image": "Compresser une image",
-  "Make photos and graphics lighter with MozJPEG, WebP, AVIF or OxiPNG, and resize them on the way. A before and after view shows what changed.":
-    "Allégez photos et visuels avec MozJPEG, WebP, AVIF ou OxiPNG, et redimensionnez-les au passage. Une vue avant/après montre ce qui a changé.",
   "Remove the background": "Supprimer l’arrière-plan",
-  "Cut out the subject of a photo and get a PNG with a transparent background.": "Détourez le sujet d’une photo et obtenez un PNG à fond transparent.",
   "Turn an image into an SVG": "Transformer une image en SVG",
-  "Trace a logo, a drawing or an icon into a colour vector file that stays sharp at any size.":
-    "Vectorisez un logo, un dessin ou une icône en un fichier couleur qui reste net à toutes les tailles.",
   "Optimize an SVG": "Optimiser un SVG",
-  "Make SVG files smaller: editor data, comments and long decimals are taken out, the drawing stays the same.":
-    "Allégez vos fichiers SVG : données d’éditeur, commentaires et longues décimales sont retirés, le dessin reste identique.",
   "Remove metadata from photos": "Supprimer les métadonnées des photos",
-  "Take out the GPS position, the camera and its serial number, the date and the comments before you share photos. The picture is not re-compressed.":
-    "Retirez la position GPS, l’appareil et son numéro de série, la date et les commentaires avant de partager vos photos. L’image n’est pas recompressée.",
   "Convert Office files to PDF": "Convertir des fichiers Office en PDF",
-  "Turn Word documents, spreadsheets and slides (DOCX, XLSX, PPTX, ODT, RTF...) into PDF with LibreOffice.":
-    "Transformez documents Word, tableurs et présentations (DOCX, XLSX, PPTX, ODT, RTF…) en PDF avec LibreOffice.",
   "Convert Markdown to PDF": "Convertir du Markdown en PDF",
-  "Turn Markdown notes and READMEs into tidy PDF documents, with headings, lists, tables and links.":
-    "Transformez vos notes et README en Markdown en documents PDF bien présentés, avec titres, listes, tableaux et liens.",
   "Compress a PDF": "Compresser un PDF",
-  "Make a PDF small enough for an email or a web form, for print, for screens or as small as possible.":
-    "Rendez un PDF assez léger pour un e-mail ou un formulaire en ligne : pour l’impression, pour l’écran ou le plus léger possible.",
   "Convert a PDF to Word": "Convertir un PDF en Word",
-  "Turn a PDF back into a Word document you can edit, with its paragraphs, tables and pictures.":
-    "Retransformez un PDF en document Word modifiable, avec ses paragraphes, ses tableaux et ses images.",
   "Make a scan searchable (OCR)": "Rendre un scan consultable (OCR)",
-  "Read the text of scanned PDFs and photos of pages: get a PDF you can search and copy from, or the text alone.":
-    "Lisez le texte de PDF scannés et de pages photographiées : obtenez un PDF où chercher et copier du texte, ou le texte seul.",
   "Merge PDF files": "Fusionner des PDF",
-  "Put several PDFs together into one, in the order you choose. Links, bookmarks and forms are kept.":
-    "Réunissez plusieurs PDF en un seul, dans l’ordre de votre choix. Les liens, signets et formulaires sont conservés.",
   "Split a PDF": "Diviser un PDF",
-  "Cut a PDF into one file per page or per range, or take out only the pages you need.":
-    "Découpez un PDF en un fichier par page ou par groupe de pages, ou ne gardez que les pages utiles.",
   "Organize the pages of a PDF": "Organiser les pages d’un PDF",
-  "See the pages, turn them the right way up, put them in order and delete the ones you don't need.":
-    "Affichez les pages, remettez-les à l’endroit, dans l’ordre, et supprimez celles dont vous n’avez pas besoin.",
   "Put images into a PDF": "Mettre des images dans un PDF",
-  "One page per image, on A4, Letter or the size of the picture. JPEGs go in without new compression.":
-    "Une page par image, en A4, en Letter ou à la taille de l’image. Les JPEG entrent sans nouvelle compression.",
   "Protect a PDF with a password": "Protéger un PDF par mot de passe",
-  "Nobody opens the file without the password (AES-256). Choose whether people can print or copy.":
-    "Personne n’ouvre le fichier sans le mot de passe (AES-256). Choisissez si l’on peut imprimer ou copier.",
   "Unlock a PDF": "Déverrouiller un PDF",
-  "Remove the password of a PDF you can open, and the restrictions on printing and copying.":
-    "Retirez le mot de passe d’un PDF que vous pouvez ouvrir, et les restrictions d’impression et de copie.",
   "Turn a video into a GIF": "Transformer une vidéo en GIF",
-  "Make a smooth animated GIF from a short clip, with gifski's colours across frames instead of the usual grain.":
-    "Créez un GIF animé fluide à partir d’un court extrait, avec les couleurs de gifski calculées sur toutes les images au lieu du grain habituel.",
   "Trim a video or audio file": "Couper une vidéo ou un fichier audio",
-  "Keep only the part you need. The file is cut without re-encoding: seconds for long videos, the same quality.":
-    "Ne gardez que le passage utile. Le fichier est coupé sans réencodage : quelques secondes pour une longue vidéo, la même qualité.",
   "Normalize the volume": "Normaliser le volume",
-  "Make every file sound as loud as the next, for streaming, podcasts or broadcast (EBU R128).":
-    "Faites que chaque fichier sonne aussi fort que le suivant, pour le streaming, les podcasts ou la diffusion (EBU R128).",
   "Transcribe audio and video": "Transcrire de l’audio et de la vidéo",
-  "Turn speech into text or subtitles (SRT, VTT) with Whisper, in about 100 languages.":
-    "Transformez la parole en texte ou en sous-titres (SRT, VTT) avec Whisper, dans une centaine de langues.",
 
   // ---------------------------------------------------------------- hub
-  "Every conversion also has its own page: {n} of them, such as": "Chaque conversion a aussi sa propre page, {n} en tout, comme",
-  "See them all": "Les voir toutes",
   "Open": "Ouvrir",
   "Open: {tool}": "Ouvrir : {tool}",
   "No tool matches. Try a format name, such as PDF or MP3.": "Aucun outil ne correspond. Essayez un nom de format, comme PDF ou MP3.",
@@ -443,4 +400,37 @@ export const FR = {
   "IMG.LY background-removal with the ISNet model (DIS, Xuebin Qin) as packaged by IMG.LY, on onnxruntime-web (Microsoft), with lodash, ndarray and zod":
     "background-removal d’IMG.LY avec le modèle ISNet (DIS, Xuebin Qin) empaqueté par IMG.LY, sur onnxruntime-web (Microsoft), avec lodash, ndarray et zod",
   "Apache-2.0 (ISNet model)": "Apache-2.0 (modèle ISNet)",
+
+  // Audit pass (December 2026).
+  "This file is empty.": "Ce fichier est vide.",
+  "Not enough memory for this file in the browser. Try a smaller file.": "Pas assez de mémoire pour ce fichier dans le navigateur. Essayez un fichier plus petit.",
+  "This file can't be read. It may be damaged.": "Ce fichier est illisible. Il est peut-être abîmé.",
+  "This file could not be processed.": "Ce fichier n’a pas pu être traité.",
+  "About {time} left": "Encore environ {time}",
+  "{n} s": "{n} s",
+  "{n} min": "{n} min",
+  "All {n} conversions": "Les {n} conversions",
+  "{name} is very large ({size}): this browser may run out of memory.": "{name} est très lourd ({size}) : ce navigateur risque de manquer de mémoire.",
+  "This browser can't run this tool. Use a recent Chrome, Edge, Firefox or Safari.": "Ce navigateur ne peut pas faire tourner cet outil. Utilisez un Chrome, Edge, Firefox ou Safari récent.",
+  "Documents, images, video and audio. Whole folders at once.": "Documents, images, vidéo et audio. Des dossiers entiers d’un coup.",
+  "Lighter JPEG, PNG, WebP and AVIF, with a before/after view.": "JPEG, PNG, WebP et AVIF plus légers, avec une vue avant/après.",
+  "The subject on a transparent PNG.": "Le sujet sur un PNG transparent.",
+  "Logos and drawings as sharp vectors.": "Logos et dessins en vecteurs nets.",
+  "Smaller SVG files, same drawing.": "Des SVG plus légers, le même dessin.",
+  "GPS, camera, date. No re-compression.": "GPS, appareil, date. Sans recompression.",
+  "Word, Excel, PowerPoint, ODT, RTF.": "Word, Excel, PowerPoint, ODT, RTF.",
+  "Headings, lists, tables and links kept.": "Titres, listes, tableaux et liens conservés.",
+  "Small enough for an email.": "Assez léger pour un e-mail.",
+  "An editable DOCX, tables and pictures included.": "Un DOCX modifiable, tableaux et images compris.",
+  "Scans into searchable PDFs or plain text.": "Des scans en PDF cherchables ou en texte.",
+  "Several PDFs into one, in your order.": "Plusieurs PDF en un, dans votre ordre.",
+  "By page, by range, or only the pages you need.": "Par page, par plage, ou seulement les pages utiles.",
+  "Rotate, reorder and delete pages.": "Pivoter, réordonner et supprimer des pages.",
+  "One page per image.": "Une page par image.",
+  "AES-256 password, print and copy rights.": "Mot de passe AES-256, droits d’impression et de copie.",
+  "Remove a password you know.": "Retirer un mot de passe que vous connaissez.",
+  "Smooth GIFs from short clips.": "Des GIF fluides à partir de courts extraits.",
+  "Keep one part, without re-encoding.": "Garder un passage, sans réencodage.",
+  "Even loudness for streaming, podcasts or broadcast.": "Un volume homogène pour le streaming, les podcasts ou la diffusion.",
+  "Text or subtitles, in about 100 languages.": "Texte ou sous-titres, dans une centaine de langues.",
 };

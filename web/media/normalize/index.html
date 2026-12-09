@@ -11,13 +11,12 @@
     <!--#sitebar group="media" page="Normalize the volume"-->
     <header class="wrap intro">
       <h1>Normalize the volume</h1>
-      <p class="lead">Make every file sound as loud as the next: a podcast episode, a playlist, the sound of a video. The loudness is measured, then corrected without squashing the sound.</p>
     </header>
 
     <main class="wrap" data-tool="normalize">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop audio or video files here" accepted="Opens MP3, WAV, FLAC, OGG, M4A, AAC, MP4, MOV, MKV and WebM. The picture of a video is kept as it is."-->
+          <!--#drop title="Drop audio or video files here" accepted="MP3, WAV, FLAC, OGG, M4A, AAC, MP4, MOV, MKV, WebM"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
@@ -30,13 +29,12 @@
                 <option value="broadcast">TV, broadcast (−23 LUFS, EBU R128)</option>
               </select>
             </label>
-            <p class="hint">The same file type comes out. MP3, OGG, M4A and the sound of videos are re-encoded at high quality; WAV and FLAC stay lossless.</p>
+            <p class="hint">Same format out. WAV and FLAC stay lossless.</p>
           </section>
           <!--#actions verb="Normalize"-->
-          <p class="credit">Runs on FFmpeg (GPL-2.0 or later) with its loudnorm filter. <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on FFmpeg (GPL-2.0 or later) with its loudnorm filter. <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/mediaTools.ts"></script>

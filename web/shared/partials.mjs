@@ -3,9 +3,8 @@
 //   #head       fonts, styles, icon, manifest, theme
 //   #sitebar    group="images" page="Compress an image" (no page: the hub), with the
 //               EN · FR switch and the theme button
-//   #drop       title="Drop images here" accepted="JPEG, PNG, WebP and AVIF." multiple="no"
+//   #drop       title="Drop images here" accepted="JPEG, PNG, WebP, AVIF" folders="no"
 //   #actions    verb="Compress" (progress, summary, buttons, the "Next:" line)
-//   #about      the three paragraphs on privacy, source and offline use
 //   #footer     home="yes" (link to haineaux.com instead of all tools), licenses="no"
 // The pages are written in English; cloudflare/post-build.mjs makes their French copies.
 import { fileURLToPath } from "node:url";
@@ -22,6 +21,9 @@ function pagePath(file) {
 }
 
 const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", media: "Audio and video" };
+
+/** The one privacy statement of the site, under every drop zone. */
+export const PRIVACY = "Your files never leave this device.";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -55,10 +57,10 @@ const PARTIALS = {
   drop: ({ title, accepted, folders = "yes" }) => `<section id="drop" class="drop" aria-label="Files">
             <p class="drop-title"><span class="for-mouse">${esc(title)}</span><span class="for-touch">Choose the files</span></p>
             <div class="row">
-              <button id="btn-files" type="button">Choose files…</button>
+              <button id="btn-files" type="button" title="Or paste them with Ctrl+V">Choose files…</button>
               ${folders === "yes" ? `<button id="btn-folder" type="button">Choose a folder…</button>` : ""}
             </div>
-            <p class="drop-note"><span class="for-mouse">You can also paste files with Ctrl+V. </span>Nothing leaves this device.</p>
+            <p class="drop-note">${PRIVACY}</p>
             <input id="pick-files" type="file" multiple hidden />
             ${folders === "yes" ? `<input id="pick-folder" type="file" webkitdirectory multiple hidden />` : ""}
           </section>
@@ -88,12 +90,6 @@ const PARTIALS = {
             </div>
             <p id="next" class="next" hidden></p>
           </section>`,
-
-  about: () => `<section class="about" aria-label="About">
-        <p><strong>Your files stay with you.</strong> Everything happens right here in your browser tab. Your files are never sent anywhere, because there's simply no server on the other end to receive them.</p>
-        <p><strong>It's open source.</strong> All the code is on <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">GitHub</a>, so you don't have to take my word for it: anyone can read it and see exactly what it does.</p>
-        <p><strong>It works offline.</strong> After your first visit, the page opens without a connection, and each tool you have used once keeps working offline too. You can also install the tools as an app from your browser's menu.</p>
-      </section>`,
 
   footer: ({ home, licenses }) => `<footer class="sitefoot">
       <div class="wrap">

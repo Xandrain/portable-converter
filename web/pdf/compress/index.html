@@ -11,13 +11,12 @@
     <!--#sitebar group="pdf" page="Compress a PDF"-->
     <header class="wrap intro">
       <h1>Compress a PDF</h1>
-      <p class="lead">Make a PDF small enough for an email or a web form. The pictures inside are resampled and recompressed; text and drawings stay sharp.</p>
     </header>
 
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop PDF files or folders here" accepted="Opens PDF."-->
+          <!--#drop title="Drop PDF files or folders here" accepted="PDF"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
@@ -30,13 +29,11 @@
                 <option value="small">Smallest file (72 dpi)</option>
               </select>
             </label>
-            <p class="hint">When a PDF is already as small as it gets, you get it back unchanged.</p>
           </section>
           <!--#actions verb="Compress"-->
-          <p class="credit">Runs on Ghostscript (AGPL-3.0, <a href="https://github.com/alam00000/bentopdf-gs-wasm" target="_blank" rel="noopener">source of this build</a>). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on Ghostscript (AGPL-3.0, <a href="https://github.com/alam00000/bentopdf-gs-wasm" target="_blank" rel="noopener">source of this build</a>). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/compressPdf.ts"></script>

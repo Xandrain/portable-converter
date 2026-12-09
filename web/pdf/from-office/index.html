@@ -11,26 +11,24 @@
     <!--#sitebar group="pdf" page="Office to PDF"-->
     <header class="wrap intro">
       <h1>Convert Office files to PDF</h1>
-      <p class="lead">Turn Word documents, spreadsheets and slides into PDF files that look the same everywhere. LibreOffice does the layout, here in your browser tab.</p>
     </header>
 
     <main class="wrap" data-tool="office">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop documents or folders here" accepted="Opens DOCX, DOC, ODT, RTF, TXT, HTML, XLSX, XLS, ODS, CSV, PPTX, PPT and ODP. Makes PDF."-->
+          <!--#drop title="Drop documents or folders here" accepted="DOCX, DOC, ODT, RTF, TXT, HTML, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP → PDF"-->
         </div>
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
             <h2 id="h-settings">Settings</h2>
             <label class="field">Password <input id="txt-password" type="password" autocomplete="off" placeholder="Only if the file has one" /></label>
-            <p class="hint">The first conversion loads LibreOffice in this tab, which takes a little while. The next ones take a second or two. Fonts that are not in LibreOffice are replaced by similar ones.</p>
+            <p class="hint">Missing fonts are replaced by similar ones.</p>
           </section>
           <!--#actions verb="Convert to PDF"-->
-          <p class="credit">Runs on LibreOffice (MPL-2.0, <a href="https://github.com/LibreOffice/core" target="_blank" rel="noopener">source</a>). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+          <p class="credit">Runs on LibreOffice (MPL-2.0, <a href="https://github.com/LibreOffice/core" target="_blank" rel="noopener">source</a>). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-      <!--#about-->
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/officePdf.ts"></script>

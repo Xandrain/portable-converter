@@ -12,7 +12,6 @@
 
     <header class="wrap intro">
       <h1>Tools</h1>
-      <p class="lead">Free tools that run in your browser. Nothing you open in them is uploaded, and the code is public.</p>
     </header>
 
     <main class="wrap">
@@ -20,15 +19,14 @@
         <div id="hub-drop" class="drop hub-drop">
           <p class="drop-title"><span class="for-mouse">Drop a file to see what you can do with it</span><span class="for-touch">Choose a file to see what you can do with it</span></p>
           <div class="row">
-            <button id="hub-pick" type="button">Choose files…</button>
+            <button id="hub-pick" type="button" title="Or paste them with Ctrl+V">Choose files…</button>
           </div>
-          <p class="drop-note">The file stays on this device. You pick the tool next.</p>
+          <p class="drop-note">Your files never leave this device.</p>
           <input id="hub-files" type="file" multiple hidden />
         </div>
         <div class="search">
-          <label for="hub-search" class="search-label">Or search the tools</label>
-          <input id="hub-search" type="search" autocomplete="off" spellcheck="false" placeholder="heic to jpg, compress, mp4…" aria-describedby="search-hint" aria-controls="search-results" />
-          <p id="search-hint" class="note">Press <kbd>/</kbd> to search from anywhere on this page.</p>
+          <label for="hub-search" class="search-label">Or search</label>
+          <input id="hub-search" type="search" autocomplete="off" spellcheck="false" placeholder="heic to jpg, compress, mp4…" aria-keyshortcuts="/" title="Shortcut: /" aria-controls="search-results" />
           <ul id="search-results" class="results" aria-live="polite"></ul>
         </div>
       </section>

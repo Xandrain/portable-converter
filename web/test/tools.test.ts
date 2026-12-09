@@ -87,3 +87,17 @@ describe("search finds the new tools", () => {
     expect(first("minify svg")).toBe("/tools/images/optimize-svg/");
   });
 });
+
+describe("search forgives typos", () => {
+  const first = (q: string) => search(q)[0]?.path;
+  it("finds tools and conversions despite one mistake", () => {
+    expect(first("comrpess pdf")).toBe("/tools/pdf/compress/");
+    expect(first("transcirbe")).toBe("/tools/media/transcribe/");
+    expect(first("heic to jgp")).toBe("/tools/converters/heic-to-jpg/");
+    expect(first("merge pfd")).toBe("/tools/pdf/merge/");
+  });
+  it("never trades an exact format for a near one", () => {
+    expect(search("mp3 to wav").map((r) => r.path)).not.toContain("/tools/converters/mp4-to-wav/");
+    expect(first("heif to jpeg")).toBe("/tools/converters/heic-to-jpg/");
+  });
+});

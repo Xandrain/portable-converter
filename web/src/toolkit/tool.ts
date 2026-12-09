@@ -6,14 +6,20 @@
 // them at once, for merging); the markup comes from shared/partials.mjs.
 import "../style.css";
 import "./tool.css";
-import { canPickDirectories, fromDataTransfer, fromFileList, type InputFile } from "../files";
+import { fromFileList, type InputFile } from "../files";
+import { dropAnywhere } from "../drop";
+import { Eta } from "../eta";
+import { friendlyError } from "../errors";
+import { largeFileNote, unsupportedBrowser } from "../limits";
+import { rememberControls } from "../remember";
+import { identify } from "../sniff";
 import { detect } from "../formats";
 import { handFiles, takeFiles } from "../handoff";
 import { stem, ZipSink } from "../output";
 import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
 import { TOOLS, toolsAccepting } from "../tools";
-import { formatNumber, href, sizeText, t, tn, translateMessage } from "../i18n";
+import { href, sizeText, t, tn } from "../i18n";
 
 export interface ToolOutput {
   name: string;
@@ -68,21 +74,8 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   return node;
 };
 
-/** "2.45 MB" ("2,45 Mo" in French). */
-export function formatSize(bytes: number): string {
-  const n = (value: number, digits: number) => formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  if (bytes < 1000) return t("{n} B", { n: bytes });
-  if (bytes < 1e6) return t("{n} KB", { n: n(bytes / 1e3, bytes < 1e4 ? 1 : 0) });
-  if (bytes < 1e9) return t("{n} MB", { n: n(bytes / 1e6, bytes < 1e7 ? 2 : 1) });
-  return t("{n} GB", { n: n(bytes / 1e9, 2) });
-}
-
-export function sizeChange(before: number, after: number): string {
-  const pct = Math.round((1 - after / before) * 100);
-  if (pct > 0) return t("{size}, {pct}% smaller", { size: formatSize(after), pct });
-  if (pct < 0) return t("{size}, {pct}% bigger", { size: formatSize(after), pct: -pct });
-  return formatSize(after);
-}
+export { formatSize, sizeChange } from "../size";
+import { formatSize, sizeChange } from "../size";
 
 export const extensionOf = (name: string) => {
   const dot = name.lastIndexOf(".");
@@ -115,6 +108,13 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     next: $("next"),
   };
   const verb = ui.btnRun.textContent ?? t("Run");
+  // Time left, under the progress bar. Not announced: it changes every second.
+  const etaLine = el("p", { className: "eta", hidden: true });
+  ui.progress.after(etaLine);
+  const showEta = (text: string) => {
+    etaLine.textContent = text;
+    etaLine.hidden = !text;
+  };
   ui.pickFiles.accept = spec.accepts.map((e) => "." + e).join(",");
   if (spec.single) ui.pickFiles.multiple = false;
 
@@ -127,18 +127,25 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
 
   const files = () => entries.map((e) => e.file);
 
-  function setResult(entry: Entry, text: string, cls = ""): void {
+  function setResult(entry: Entry, text: string, cls = "", details = ""): void {
     const cell = entry.row.cells[2];
     cell.textContent = text;
     cell.className = cls;
+    cell.title = details;
   }
 
-  function addInputs(inputs: InputFile[]): void {
+  async function addInputs(found: InputFile[]): Promise<void> {
     if (running) return;
+    // The name may not say what the file is (no extension, a JPEG named .png).
+    const inputs = await identify(found);
     const ok = inputs.filter((i) => spec.accepts.includes(extensionOf(i.file.name)));
     const skipped = inputs.length - ok.length;
-    ui.skipped.hidden = skipped === 0;
-    ui.skipped.textContent = skipped ? tn(skipped, "{n} file skipped: this tool does not open it.", "{n} files skipped: this tool does not open them.") : "";
+    const notes = [
+      skipped ? tn(skipped, "{n} file skipped: this tool does not open it.", "{n} files skipped: this tool does not open them.") : "",
+      largeFileNote([...files(), ...ok.map((i) => i.file)], formatSize),
+    ].filter(Boolean);
+    ui.skipped.hidden = !notes.length;
+    ui.skipped.textContent = notes.join(" ");
     if (spec.single && ok.length) {
       for (const e of entries) e.row.remove();
       entries = [];
@@ -228,9 +235,13 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     let before = 0;
     let after = 0;
     const total = entries.length;
+    const eta = new Eta();
     const progressOf = (index: number, count: number): Progress => (f) => {
       if (f === null) ui.progress.removeAttribute("value");
-      else ui.progress.value = (index + Math.min(1, Math.max(0, f))) / count;
+      else {
+        ui.progress.value = (index + Math.min(1, Math.max(0, f))) / count;
+        showEta(eta.text(ui.progress.value));
+      }
     };
     const store = async (outputs: ToolOutput[], folder: string) => {
       for (const o of outputs) {
@@ -250,7 +261,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
           entries.forEach((e) => setResult(e, t("Done"), "state-done"));
         } catch (err) {
           failed = total;
-          entries.forEach((e) => setResult(e, message(err), "state-failed"));
+          const { text, details } = friendlyError(err);
+          entries.forEach((e) => setResult(e, text, "state-failed", details));
         }
       } else {
         for (const [i, entry] of entries.entries()) {
@@ -260,6 +272,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
           }
           setResult(entry, t("Working…"));
           try {
+            if (!entry.file.size) throw new Error("empty");
             const outputs = await spec.run!(entry.file, settings, progressOf(i, total));
             entry.outputs = outputs;
             before += entry.file.size;
@@ -269,9 +282,11 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? t("Already as small as it gets") : sizeChange(entry.file.size, size)), "state-done");
           } catch (err) {
             failed++;
-            setResult(entry, message(err), "state-failed");
+            const { text, details } = friendlyError(err, entry.file);
+            setResult(entry, text, "state-failed", details);
           }
           ui.progress.value = (i + 1) / total;
+          showEta(eta.text(ui.progress.value));
         }
       }
       const download = await sink.close();
@@ -295,6 +310,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       void showEngineNote();
     } finally {
       running = false;
+      showEta("");
       ui.btnCancel.hidden = true;
       ui.btnRun.disabled = ui.btnClear.disabled = !entries.length;
     }
@@ -324,34 +340,26 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   // ---------------------------------------------------------------- wiring
   ui.btnFiles.addEventListener("click", () => ui.pickFiles.click());
   ui.pickFiles.addEventListener("change", () => {
-    addInputs(fromFileList(ui.pickFiles.files ?? []));
+    void addInputs(fromFileList(ui.pickFiles.files ?? []));
     ui.pickFiles.value = "";
   });
   if (ui.btnFolder && ui.pickFolder) {
     const folder = ui.pickFolder;
     ui.btnFolder.addEventListener("click", () => folder.click());
     folder.addEventListener("change", () => {
-      addInputs(fromFileList(folder.files ?? []));
+      void addInputs(fromFileList(folder.files ?? []));
       folder.value = "";
     });
-    void canPickDirectories;
   }
-  ui.drop.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    ui.drop.classList.add("over");
-  });
-  ui.drop.addEventListener("dragleave", () => ui.drop.classList.remove("over"));
-  ui.drop.addEventListener("drop", async (e) => {
-    e.preventDefault();
-    ui.drop.classList.remove("over");
-    if (e.dataTransfer) addInputs(await fromDataTransfer(e.dataTransfer));
-  });
-  // A file dropped beside the zone must not open in the tab instead.
-  window.addEventListener("dragover", (e) => e.preventDefault());
-  window.addEventListener("drop", (e) => e.preventDefault());
+  dropAnywhere(ui.drop, (found) => void addInputs(found));
   document.addEventListener("paste", (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("input, textarea")) return;
     const pasted = [...(e.clipboardData?.files ?? [])];
-    if (pasted.length) addInputs(fromFileList(pasted));
+    if (pasted.length) {
+      e.preventDefault();
+      void addInputs(fromFileList(pasted));
+    }
   });
   ui.btnClear.addEventListener("click", () => {
     if (running) return;
@@ -366,16 +374,19 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   });
   ui.btnRun.textContent = verb;
 
+  if (unsupportedBrowser()) {
+    ui.btnFiles.disabled = true;
+    if (ui.btnFolder) ui.btnFolder.disabled = true;
+    ui.skipped.textContent = t("This browser can't run this tool. Use a recent Chrome, Edge, Firefox or Safari.");
+    ui.skipped.hidden = false;
+  }
+  // Last settings used here, on this device.
+  rememberControls(spec.id, [...document.querySelectorAll<HTMLSelectElement | HTMLInputElement>(".controls select, .controls input")]);
   void takeFiles(location.pathname).then(addInputs);
   void showEngineNote();
   return { entries: files, refresh: changed };
 }
 
-function message(err: unknown): string {
-  const text = err instanceof Error ? err.message : String(err);
-  const translated = translateMessage(text);
-  return translated.length > 140 ? translated.slice(0, 137) + "…" : translated || t("Failed");
-}
 
 function uniquePath(path: string, used: Set<string>): string {
   const dot = path.lastIndexOf(".");

@@ -40,14 +40,8 @@ td.name { word-break: break-all; }
 td .folder { color: var(--muted); font-size: 0.85rem; }
 td .link { font-size: 1rem; min-width: 28px; }
 .narrow { width: 3em; }
-tbody:empty::after {
-  content: "Nothing added yet. The files you add appear here with their format, then their progress.";
-  display: block; padding: 14px 0; color: var(--muted);
-}
-/* French pages (/tools/fr/): the only text written in CSS. */
-:root:lang(fr) tbody:empty::after {
-  content: "Rien pour l’instant. Les fichiers ajoutés s’affichent ici avec leur format, puis leur avancement.";
-}
+/* Nothing to list yet: the drop zone says what to do. */
+.files:has(tbody:empty) { display: none; }
 .state-done { color: var(--accent); font-weight: 600; }
 .state-failed { color: var(--error); font-weight: 600; }
 
@@ -75,6 +69,7 @@ select, input:not([type]) {
 .actions progress::-webkit-progress-bar { background: var(--line); border-radius: 2px; }
 .actions progress::-webkit-progress-value { background: var(--accent); border-radius: 2px; }
 .actions progress::-moz-progress-bar { background: var(--accent); border-radius: 2px; }
+.eta { margin: -4px 0 0; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .summary { margin: 0; min-height: 1.5em; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .action-buttons { display: flex; gap: 10px; }
 .action-buttons > * { flex: 1; min-height: 46px; font-size: 1.05rem; }
@@ -82,16 +77,10 @@ select, input:not([type]) {
 .action-buttons:has(#download:not([hidden])) #btn-convert { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
 
 
-/* Below the tool: plain paragraphs, then the Windows app. */
-.about { margin-top: 56px; max-width: 68ch; color: var(--muted); }
-.about p { margin: 0 0 12px; }
-.about strong { color: var(--ink); }
-/* The Windows app, first thing under the site bar. */
-.get-app { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 20px; }
-.get-app p { margin: 0; }
-.app-button { min-height: 48px; padding: 10px 20px; font-size: 1rem; }
-.app-button svg { width: 18px; height: 18px; }
-.get-app + .intro { padding-top: 24px; }
+/* The Windows app: one link under the Convert button. */
+.app-link { margin: 14px 0 0; font-size: 0.9rem; }
+.app-link a { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+.app-link svg { width: 14px; height: 14px; }
 
 /* Every conversion (converters page) and the neighbours of a conversion page. */
 .conversions { margin-top: 56px; border-top: 2px solid var(--ink); padding-top: 24px; }

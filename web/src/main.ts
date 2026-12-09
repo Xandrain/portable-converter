@@ -2,7 +2,14 @@ import "./style.css";
 import "./engines";
 import { engineAvailable, getEngine } from "./engines/registry";
 import type { Task } from "./engines/types";
-import { canPickDirectories, filterInputs, fromDataTransfer, fromFileList, type InputFile } from "./files";
+import { canPickDirectories, filterInputs, fromFileList, type InputFile } from "./files";
+import { dropAnywhere } from "./drop";
+import { Eta } from "./eta";
+import { friendlyError } from "./errors";
+import { largeFileNote, unsupportedBrowser } from "./limits";
+import { rememberControls } from "./remember";
+import { identify } from "./sniff";
+import { formatSize } from "./size";
 import { detect, displayName, getFormat } from "./formats";
 import { ConversionMatrix, loadRules } from "./matrix";
 import { DirectorySink, outputPaths, ZipSink, type OutputSink } from "./output";
@@ -15,7 +22,7 @@ import { takeFiles } from "./handoff";
 import { rememberTool } from "./recent";
 import { registerServiceWorker } from "./sw";
 import { PAIRS } from "./tools";
-import { href, list, t, tn, translateMessage, tx } from "./i18n";
+import { href, list, t, tn, tx } from "./i18n";
 
 registerServiceWorker();
 
@@ -75,6 +82,8 @@ const ui = {
   trimStart: $<HTMLInputElement>("trim-start"),
   trimEnd: $<HTMLInputElement>("trim-end"),
   trimError: $("trim-error"),
+  rowMeta: $("row-meta"),
+  chkMeta: $<HTMLInputElement>("chk-meta"),
   progress: $<HTMLProgressElement>("progress"),
   summary: $("summary"),
   btnConvert: $<HTMLButtonElement>("btn-convert"),
@@ -105,6 +114,7 @@ function readSettings(): ConversionSettings | null {
   settings.resolution = ui.cmbResolution.value;
   settings.compression = ui.cmbCompression.value;
   settings.pdfDpi = Number(ui.cmbDpi.value);
+  settings.keepMetadata = !ui.rowMeta.hidden && ui.chkMeta.checked;
   if (!ui.rowTrim.hidden) {
     try {
       settings.trimStart = parseTime(ui.trimStart.value);
@@ -121,8 +131,10 @@ function readSettings(): ConversionSettings | null {
 
 // ------------------------------------------------------------------ adding files
 
-async function addInputs(found: InputFile[]): Promise<void> {
+async function addInputs(dropped: InputFile[]): Promise<void> {
   if (queue?.isRunning) return;
+  // The name may not say what the file is (no extension, a JPEG named .png).
+  const found = await identify(dropped);
   resetResults();
   const known = filterInputs(found, ui.chkSub.checked);
   const unknown = found.length - filterInputs(found, true).length;
@@ -147,6 +159,8 @@ async function addInputs(found: InputFile[]): Promise<void> {
       t("{formats} files are converted by the {link}Windows app{end} only.", { formats: [...windowsOnly].join(", "), link: `<a href="${RELEASES}" target="_blank" rel="noopener">`, end: "</a>" }),
     );
   }
+  const large = largeFileNote(entries.map((e) => e.file), formatSize);
+  if (large) notes.push(escapeHtml(large));
   ui.skipped.innerHTML = notes.join(" ");
   ui.skipped.hidden = !notes.length;
   refresh();
@@ -220,6 +234,8 @@ function refresh(): void {
     option.disabled = true;
     ui.cmbFormat.add(option);
   }
+  // A conversion page shows its output format before any file is added.
+  if (!formats.length && preset && FORMATS.some((f) => f.id === preset)) ui.cmbFormat.add(new Option(displayName(getFormat(preset)), preset));
   if (formatChosen && now.includes(previous)) ui.cmbFormat.value = previous;
   else if (preset && now.includes(preset)) ui.cmbFormat.value = preset;
   else if (now.includes(previous)) ui.cmbFormat.value = previous;
@@ -242,6 +258,7 @@ function refresh(): void {
 
   const output = ui.cmbFormat.value ? getFormat(ui.cmbFormat.value) : null;
   ui.rowDpi.hidden = !formats.includes("pdf");
+  ui.rowMeta.hidden = output?.family !== "image" || !formats.some((f) => getFormat(f).family === "image");
   ui.rowTrim.hidden = !(
     output &&
     (output.family === "video" || output.family === "audio") &&
@@ -317,19 +334,25 @@ function convert(): void {
   const sink = makeSink();
   const used = new Set<string>();
   const byTask = new Map<number, Entry>();
+  const eta = new Eta();
   queue = new JobQueue({
     changed(job) {
       const entry = byTask.get(job.task.id)!;
       const pct = job.state === "running" && job.progress !== null ? ` ${Math.round(job.progress * 100)}%` : "";
-      setStatus(entry, STATE_LABELS[job.state] + pct, job.state, job.error ? translateMessage(job.error) : "");
+      if (job.state === "failed") {
+        const { text, details } = friendlyError(job.error ?? "", entry.file);
+        setStatus(entry, text, job.state, details);
+      } else setStatus(entry, STATE_LABELS[job.state] + pct, job.state);
       const jobs = queue!.jobs;
       ui.progress.value = jobs.reduce((sum, j) => sum + (j.state === "running" ? (j.progress ?? 0) : j.state === "pending" ? 0 : 1), 0) / jobs.length;
+      showEta(queue!.isRunning ? eta.text(ui.progress.value) : "");
     },
     async output(job, outputs) {
       const paths = outputPaths(job.task, outputs, used);
       for (let i = 0; i < outputs.length; i++) await sink.write(paths[i], outputs[i].data);
     },
     async finished() {
+      showEta("");
       const c = queue!.counts();
       const result = await sink.close();
       const parts = [tn(c.done, "{n} converted", "{n} converted")];
@@ -377,19 +400,8 @@ for (const picker of [ui.pickFiles, ui.pickFolder]) {
     picker.value = "";
   });
 }
-// The whole input column (drop zone and file list) accepts drops, a little beyond the zone.
-ui.inputArea.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  ui.drop.classList.add("over");
-});
-ui.inputArea.addEventListener("dragleave", (e) => {
-  if (!ui.inputArea.contains(e.relatedTarget as Node | null)) ui.drop.classList.remove("over");
-});
-ui.inputArea.addEventListener("drop", (e) => {
-  e.preventDefault();
-  ui.drop.classList.remove("over");
-  if (e.dataTransfer) void fromDataTransfer(e.dataTransfer).then(addInputs);
-});
+// Files dropped anywhere on the page land in the drop zone.
+dropAnywhere(ui.drop, (files) => void addInputs(files));
 // Files pasted with Ctrl+V (copied in the file manager), unless the focus is in a text field.
 document.addEventListener("paste", (e) => {
   const target = e.target as HTMLElement | null;
@@ -400,9 +412,6 @@ document.addEventListener("paste", (e) => {
     void addInputs(fromFileList(files));
   }
 });
-// Dropping outside the zone must not open the file in the tab.
-window.addEventListener("dragover", (e) => e.preventDefault());
-window.addEventListener("drop", (e) => e.preventDefault());
 
 ui.btnClear.addEventListener("click", () => {
   entries = [];
@@ -432,6 +441,22 @@ function describeAccepted(): void {
 }
 describeAccepted();
 ui.btnCancel.addEventListener("click", () => queue?.cancel());
+
+// Time left, under the progress bar. Not announced: it changes every second.
+const etaLine = Object.assign(document.createElement("p"), { className: "eta", hidden: true });
+ui.progress.after(etaLine);
+function showEta(text: string): void {
+  etaLine.textContent = text;
+  etaLine.hidden = !text;
+}
+
+if (unsupportedBrowser()) {
+  ui.btnFiles.disabled = ui.btnFolder.disabled = true;
+  ui.skipped.textContent = t("This browser can't run this tool. Use a recent Chrome, Edge, Firefox or Safari.");
+  ui.skipped.hidden = false;
+}
+// Last settings used, on this device (not the output format: conversion pages choose it).
+rememberControls("converter", [ui.cmbQuality, ui.cmbResolution, ui.cmbCompression, ui.cmbDpi, ui.chkSub, ui.chkMeta]);
 
 refresh();
 // Files dropped on the hub for this page.

@@ -2,7 +2,9 @@
 // tools and conversion pages, the recently used tools, then every tool by group.
 import "./style.css";
 import "./hub.css";
-import { fromDataTransfer, fromFileList, type InputFile } from "./files";
+import { fromFileList, type InputFile } from "./files";
+import { dropAnywhere } from "./drop";
+import { identify } from "./sniff";
 import { detect } from "./formats";
 import { handFiles } from "./handoff";
 import { ConversionMatrix, loadRules } from "./matrix";
@@ -40,11 +42,9 @@ function toolItem(tool: Tool): HTMLLIElement {
     const examples = ["heic>jpg", "mp4>mp3", "png>ico"]
       .map((k) => PAIRS.find((p) => `${p.input}>${p.output}` === k))
       .filter((p) => p !== undefined);
-    const line = el("p", { className: "formats" }, t("Every conversion also has its own page: {n} of them, such as", { n: PAIRS.length }), " ");
-    examples.forEach((p, i) => {
-      line.append(el("a", { href: href(p.path) }, pairLabel(p.input, p.output)), i < examples.length - 2 ? ", " : i === examples.length - 2 ? ` ${t("and")} ` : ". ");
-    });
-    line.append(el("a", { href: `${href("/tools/converters/")}#every-conversion` }, t("See them all")), ".");
+    const line = el("p", { className: "formats" });
+    for (const p of examples) line.append(el("a", { href: href(p.path) }, pairLabel(p.input, p.output)), " · ");
+    line.append(el("a", { href: `${href("/tools/converters/")}#every-conversion` }, t("All {n} conversions", { n: PAIRS.length })));
     text.append(line);
   }
   text.append(el("p", { className: "open" }, Object.assign(el("a", { className: "button primary", href: tool.path }, t("Open")), { ariaLabel: t("Open: {tool}", { tool: tool.name }) })));
@@ -121,7 +121,9 @@ function handLink(label: string, target: string, files: InputFile[], title?: str
   return link;
 }
 
-function showActions(found: InputFile[]): void {
+async function showActions(dropped: InputFile[]): Promise<void> {
+  // The name may not say what the file is (no extension, a JPEG named .png).
+  const found = await identify(dropped);
   const files = found.filter((f) => detect(f.file.name));
   const formats = [...new Set(files.map((f) => detect(f.file.name)!.id))];
   const what = found.length === 1 ? found[0].file.name : tn(found.length, "{n} file", "{n} files");
@@ -160,29 +162,16 @@ const drop = $("hub-drop");
 const picker = $<HTMLInputElement>("hub-files");
 $("hub-pick").addEventListener("click", () => picker.click());
 picker.addEventListener("change", () => {
-  if (picker.files?.length) showActions(fromFileList(picker.files));
+  if (picker.files?.length) void showActions(fromFileList(picker.files));
   picker.value = "";
 });
-drop.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  drop.classList.add("over");
-});
-drop.addEventListener("dragleave", (e) => {
-  if (!drop.contains(e.relatedTarget as Node | null)) drop.classList.remove("over");
-});
-drop.addEventListener("drop", (e) => {
-  e.preventDefault();
-  drop.classList.remove("over");
-  if (e.dataTransfer) void fromDataTransfer(e.dataTransfer).then((files) => files.length && showActions(files));
-});
-window.addEventListener("dragover", (e) => e.preventDefault());
-window.addEventListener("drop", (e) => e.preventDefault());
+dropAnywhere(drop, (files) => void showActions(files));
 document.addEventListener("paste", (e) => {
   const target = e.target as HTMLElement | null;
   if (target?.closest("input, textarea, select")) return;
   if (e.clipboardData?.files.length) {
     e.preventDefault();
-    showActions(fromFileList(e.clipboardData.files));
+    void showActions(fromFileList(e.clipboardData.files));
   }
 });
 

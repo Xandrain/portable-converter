@@ -44,8 +44,7 @@ export const TOOLS: Tool[] = [
     id: "converter",
     group: "converters",
     name: t("Convert files"),
-    description:
-      t("Change the format of documents, images, video and audio, one file or whole folders at once, with a choice of quality, size and compression."),
+    description: t("Documents, images, video and audio. Whole folders at once."),
     path: href("/tools/converters/"),
     accepts: "*",
     keywords: ["convert", "converter", "conversion", "format", "change", "transform", "export", "save as", "turn into"],
@@ -55,7 +54,7 @@ export const TOOLS: Tool[] = [
     id: "compress-image",
     group: "images",
     name: t("Compress an image"),
-    description: t("Make photos and graphics lighter with MozJPEG, WebP, AVIF or OxiPNG, and resize them on the way. A before and after view shows what changed."),
+    description: t("Lighter JPEG, PNG, WebP and AVIF, with a before/after view."),
     path: href("/tools/images/compress/"),
     accepts: ["jpg", "png", "webp"],
     keywords: ["compress", "compression", "shrink", "reduce", "smaller", "smaller size", "lighter", "optimize", "optimise", "resize", "photo", "picture", "image", "mozjpeg", "avif", "squoosh", "tinypng"],
@@ -64,7 +63,7 @@ export const TOOLS: Tool[] = [
     id: "remove-background",
     group: "images",
     name: t("Remove the background"),
-    description: t("Cut out the subject of a photo and get a PNG with a transparent background."),
+    description: t("The subject on a transparent PNG."),
     path: href("/tools/images/remove-background/"),
     accepts: ["jpg", "jpeg", "png", "webp", "avif", "bmp", "gif"],
     keywords: ["background", "remove background", "remove bg", "cut out", "cutout", "transparent", "isolate", "subject", "erase background", "png", "detourer", "ai"],
@@ -73,7 +72,7 @@ export const TOOLS: Tool[] = [
     id: "image-to-svg",
     group: "images",
     name: t("Turn an image into an SVG"),
-    description: t("Trace a logo, a drawing or an icon into a colour vector file that stays sharp at any size."),
+    description: t("Logos and drawings as sharp vectors."),
     path: href("/tools/images/to-svg/"),
     accepts: ["jpg", "png", "webp", "gif", "bmp"],
     keywords: ["svg", "vector", "vectorize", "vectorise", "trace", "tracing", "logo", "icon", "potrace", "vtracer", "png to svg", "jpg to svg"],
@@ -82,7 +81,7 @@ export const TOOLS: Tool[] = [
     id: "optimize-svg",
     group: "images",
     name: t("Optimize an SVG"),
-    description: t("Make SVG files smaller: editor data, comments and long decimals are taken out, the drawing stays the same."),
+    description: t("Smaller SVG files, same drawing."),
     path: href("/tools/images/optimize-svg/"),
     accepts: ["svg"],
     keywords: ["svg", "optimize", "optimise", "minify", "compress", "shrink", "smaller", "clean", "svgo", "svgomg"],
@@ -91,7 +90,7 @@ export const TOOLS: Tool[] = [
     id: "remove-metadata",
     group: "images",
     name: t("Remove metadata from photos"),
-    description: t("Take out the GPS position, the camera and its serial number, the date and the comments before you share photos. The picture is not re-compressed."),
+    description: t("GPS, camera, date. No re-compression."),
     path: href("/tools/images/remove-metadata/"),
     accepts: ["jpg", "png", "webp"],
     keywords: ["metadata", "exif", "gps", "location", "privacy", "remove", "strip", "clean", "delete", "camera", "iptc", "xmp", "anonymize", "anonymise"],
@@ -100,7 +99,7 @@ export const TOOLS: Tool[] = [
     id: "office-pdf",
     group: "pdf",
     name: t("Convert Office files to PDF"),
-    description: t("Turn Word documents, spreadsheets and slides (DOCX, XLSX, PPTX, ODT, RTF...) into PDF with LibreOffice."),
+    description: t("Word, Excel, PowerPoint, ODT, RTF."),
     path: href("/tools/pdf/from-office/"),
     accepts: ["docx", "doc", "odt", "rtf", "txt", "html", "htm", "pptx", "ppt", "odp", "xlsx", "xls", "ods", "csv"],
     keywords: ["office", "word", "excel", "powerpoint", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "rtf", "libreoffice", "openoffice", "document", "spreadsheet", "slides", "presentation", "word to pdf", "excel to pdf", "powerpoint to pdf", "print"],
@@ -109,7 +108,7 @@ export const TOOLS: Tool[] = [
     id: "markdown-pdf",
     group: "pdf",
     name: t("Convert Markdown to PDF"),
-    description: t("Turn Markdown notes and READMEs into tidy PDF documents, with headings, lists, tables and links."),
+    description: t("Headings, lists, tables and links kept."),
     path: href("/tools/pdf/from-markdown/"),
     accepts: ["md", "markdown"],
     keywords: ["markdown", "md", "readme", "notes", "markdown to pdf", "md to pdf", "pandoc"],
@@ -118,7 +117,7 @@ export const TOOLS: Tool[] = [
     id: "compress-pdf",
     group: "pdf",
     name: t("Compress a PDF"),
-    description: t("Make a PDF small enough for an email or a web form, for print, for screens or as small as possible."),
+    description: t("Small enough for an email."),
     path: href("/tools/pdf/compress/"),
     accepts: ["pdf"],
     keywords: ["compress", "compression", "shrink", "reduce", "smaller", "size", "optimize", "optimise", "lighter", "email", "ghostscript"],
@@ -127,7 +126,7 @@ export const TOOLS: Tool[] = [
     id: "pdf-to-word",
     group: "pdf",
     name: t("Convert a PDF to Word"),
-    description: t("Turn a PDF back into a Word document you can edit, with its paragraphs, tables and pictures."),
+    description: t("An editable DOCX, tables and pictures included."),
     path: href("/tools/pdf/to-word/"),
     accepts: ["pdf"],
     keywords: ["word", "docx", "doc", "pdf to word", "pdf to docx", "edit", "editable", "convert", "pdf2docx"],
@@ -136,7 +135,7 @@ export const TOOLS: Tool[] = [
     id: "ocr",
     group: "pdf",
     name: t("Make a scan searchable (OCR)"),
-    description: t("Read the text of scanned PDFs and photos of pages: get a PDF you can search and copy from, or the text alone."),
+    description: t("Scans into searchable PDFs or plain text."),
     path: href("/tools/pdf/ocr/"),
     accepts: ["pdf", "jpg", "png", "webp", "bmp", "gif", "tiff"],
     keywords: ["ocr", "scan", "scanned", "searchable", "text recognition", "recognize", "extract text", "read text", "copy text", "tesseract", "image to text"],
@@ -145,7 +144,7 @@ export const TOOLS: Tool[] = [
     id: "merge-pdf",
     group: "pdf",
     name: t("Merge PDF files"),
-    description: t("Put several PDFs together into one, in the order you choose. Links, bookmarks and forms are kept."),
+    description: t("Several PDFs into one, in your order."),
     path: href("/tools/pdf/merge/"),
     accepts: ["pdf"],
     keywords: ["merge", "combine", "join", "append", "concatenate", "together", "one pdf", "assemble"],
@@ -154,7 +153,7 @@ export const TOOLS: Tool[] = [
     id: "split-pdf",
     group: "pdf",
     name: t("Split a PDF"),
-    description: t("Cut a PDF into one file per page or per range, or take out only the pages you need."),
+    description: t("By page, by range, or only the pages you need."),
     path: href("/tools/pdf/split/"),
     accepts: ["pdf"],
     keywords: ["split", "separate", "extract", "pages", "cut", "divide", "burst", "range"],
@@ -163,7 +162,7 @@ export const TOOLS: Tool[] = [
     id: "organize-pdf",
     group: "pdf",
     name: t("Organize the pages of a PDF"),
-    description: t("See the pages, turn them the right way up, put them in order and delete the ones you don't need."),
+    description: t("Rotate, reorder and delete pages."),
     path: href("/tools/pdf/organize/"),
     accepts: ["pdf"],
     keywords: ["organize", "organise", "rotate", "turn", "reorder", "sort", "move", "delete", "remove pages", "pages", "arrange"],
@@ -172,7 +171,7 @@ export const TOOLS: Tool[] = [
     id: "images-to-pdf",
     group: "pdf",
     name: t("Put images into a PDF"),
-    description: t("One page per image, on A4, Letter or the size of the picture. JPEGs go in without new compression."),
+    description: t("One page per image."),
     path: href("/tools/pdf/from-images/"),
     accepts: ["jpg", "png", "webp", "gif", "bmp"],
     keywords: ["images", "image", "photos", "pictures", "scans", "jpg", "png", "to pdf", "make pdf", "create pdf", "combine"],
@@ -181,7 +180,7 @@ export const TOOLS: Tool[] = [
     id: "protect-pdf",
     group: "pdf",
     name: t("Protect a PDF with a password"),
-    description: t("Nobody opens the file without the password (AES-256). Choose whether people can print or copy."),
+    description: t("AES-256 password, print and copy rights."),
     path: href("/tools/pdf/protect/"),
     accepts: ["pdf"],
     keywords: ["protect", "password", "encrypt", "lock", "secure", "security", "aes"],
@@ -190,7 +189,7 @@ export const TOOLS: Tool[] = [
     id: "unlock-pdf",
     group: "pdf",
     name: t("Unlock a PDF"),
-    description: t("Remove the password of a PDF you can open, and the restrictions on printing and copying."),
+    description: t("Remove a password you know."),
     path: href("/tools/pdf/unlock/"),
     accepts: ["pdf"],
     keywords: ["unlock", "decrypt", "remove password", "password", "unprotect", "restrictions", "print", "copy"],
@@ -199,7 +198,7 @@ export const TOOLS: Tool[] = [
     id: "video-to-gif",
     group: "media",
     name: t("Turn a video into a GIF"),
-    description: t("Make a smooth animated GIF from a short clip, with gifski's colours across frames instead of the usual grain."),
+    description: t("Smooth GIFs from short clips."),
     path: href("/tools/media/to-gif/"),
     accepts: ["mp4", "mov", "mkv", "webm"],
     keywords: ["gif", "animated", "animation", "video to gif", "mp4 to gif", "clip", "gifski", "meme"],
@@ -208,7 +207,7 @@ export const TOOLS: Tool[] = [
     id: "trim-media",
     group: "media",
     name: t("Trim a video or audio file"),
-    description: t("Keep only the part you need. The file is cut without re-encoding: seconds for long videos, the same quality."),
+    description: t("Keep one part, without re-encoding."),
     path: href("/tools/media/trim/"),
     accepts: ["mp4", "mov", "mkv", "webm", "mp3", "aac", "ogg", "flac", "wav"],
     keywords: ["trim", "cut", "clip", "shorten", "crop", "split", "start", "end", "lossless", "without re-encoding"],
@@ -217,7 +216,7 @@ export const TOOLS: Tool[] = [
     id: "normalize-volume",
     group: "media",
     name: t("Normalize the volume"),
-    description: t("Make every file sound as loud as the next, for streaming, podcasts or broadcast (EBU R128)."),
+    description: t("Even loudness for streaming, podcasts or broadcast."),
     path: href("/tools/media/normalize/"),
     accepts: ["mp3", "wav", "flac", "ogg", "aac", "mp4", "mov", "mkv", "webm"],
     keywords: ["normalize", "normalise", "volume", "loudness", "louder", "quieter", "lufs", "ebu", "r128", "level", "gain", "podcast", "audio"],
@@ -225,7 +224,7 @@ export const TOOLS: Tool[] = [
     id: "transcribe",
     group: "media",
     name: t("Transcribe audio and video"),
-    description: t("Turn speech into text or subtitles (SRT, VTT) with Whisper, in about 100 languages."),
+    description: t("Text or subtitles, in about 100 languages."),
     path: href("/tools/media/transcribe/"),
     accepts: ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "mp4", "mov", "mkv", "webm", "avi"],
     keywords: ["transcribe", "transcription", "speech to text", "subtitles", "captions", "srt", "vtt", "whisper", "dictation", "interview", "podcast", "text", "ai"],
@@ -290,6 +289,8 @@ for (const f of FORMATS) {
   if (f.id === "xlsx" || f.id === "xls") words.add("excel");
   if (f.id === "pptx" || f.id === "ppt") words.add("powerpoint");
   if (f.id === "jpg") words.add("jpeg");
+  if (f.id === "mp4") words.add("mpeg4");
+  if (f.id === "html") words.add("web page");
   if (f.id === "agif") words.add("gif");
   FORMAT_WORDS.set(f.id, [...words]);
 }
@@ -305,10 +306,53 @@ export function tokens(text: string): string[] {
     .filter((t) => t && !STOP.has(t));
 }
 
-const matches = (query: string, words: string[]) => words.some((w) => w.startsWith(query));
+/** Edit distance with swapped neighbours counting as one edit ("jgp" -> "jpg"). */
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
 
-/** Tools, then conversion pages, best matches first. At most `limit` results. */
+/**
+ * A query word matches a word it starts, or one it misspells: one typo from 3 letters
+ * ("jgp", "comrpess"), two from 8 ("transcirbe"). The typed word is compared with the
+ * whole word and with its start, so a misspelled beginning still finds it.
+ */
+function near(query: string, word: string): boolean {
+  if (word.startsWith(query)) return true;
+  if (!fuzzy || query.length < 3) return false;
+  const allowed = query.length >= 8 ? 2 : 1;
+  return distance(query, word) <= allowed || (word.length > query.length && distance(query, word.slice(0, query.length)) <= allowed);
+}
+
+/** Typos are only forgiven when the exact search finds nothing: "mp3" never finds MP4. */
+let fuzzy = false;
+const matches = (query: string, words: string[]) => words.some((w) => near(query, w));
+
+/**
+ * Tools, then conversion pages, best matches first. At most `limit` results. Typing
+ * mistakes are forgiven when the words as typed find nothing.
+ */
 export function search(text: string, limit = 8): SearchResult[] {
+  fuzzy = false;
+  const exact = searchWords(text, limit);
+  if (exact.length) return exact;
+  fuzzy = true;
+  try {
+    return searchWords(text, limit);
+  } finally {
+    fuzzy = false;
+  }
+}
+
+function searchWords(text: string, limit: number): SearchResult[] {
   const query = tokens(text);
   if (!query.length) return [];
   const results: { score: number; result: SearchResult }[] = [];

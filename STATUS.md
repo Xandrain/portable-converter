@@ -60,12 +60,12 @@ Ce fichier est mis à jour à chaque étape.
   - Thème jour par défaut, aux couleurs de haineaux.com (#1a1917 sur #fafaf8). Un bouton « Night mode » dans la barre du haut passe au thème nuit. Le choix est gardé sur l'appareil et vaut pour les trois pages (`web/public/theme.js`).
   - Hub : une vraie capture du convertisseur au lieu d'une carte à icône.
   - Page du convertisseur : un exemple mesuré avec une photo d'Alexandre (JPEG 15,8 Mo → WEBP 2,4 Mo, ou 328 Ko en 1080p).
-  - Pied de page : « These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. »
+  - Pied de page : « These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: contact@haineaux.com »
 - **Lien vers l'exe** : un bouton « Get the Windows app » en bas de page mène à la dernière release (Office vers PDF, PDF vers Word, Compress PDF).
 
 ### Pistes pour la suite
 
-- Design, en attente : l'adresse e-mail à afficher dans le pied de page.
+- Design : rien en attente.
 - Pistes issues de la recette : afficher le gain (taille avant/après) quand la conversion est finie, une image de partage (OG) par outil, une recherche d'outils quand le hub en aura plusieurs.
 - Autres pistes : un bouton « tout rendre disponible hors ligne », de nouveaux outils sur le hub.
 

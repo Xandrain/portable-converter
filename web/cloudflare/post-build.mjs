@@ -90,8 +90,6 @@ for (const pair of pairs) {
   html = html.replace(/<h1>[^<]*<\/h1>/, `<h1>Convert ${esc(input)} to ${esc(output)}</h1>`);
   html = html.replace(/<p class="lead">[^<]*<\/p>/, `<p class="lead">Turn ${esc(input)} ${noun} into ${esc(output)} right in this browser tab, one file or whole folders at a time. Nothing is uploaded.</p>`);
   html = replaceOnce(html, "<!--CONVERSIONS-->", moreConversions(pair));
-  // The photo example is about images: only pages converting images keep it.
-  if (pair.inputFamily !== "image") html = html.replace(/\s*<section class="example"[\s\S]*?<\/section>/, "");
   write(`${DIST}${pair.path.slice("/tools/".length)}index.html`, html);
 }
 

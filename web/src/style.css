@@ -77,15 +77,6 @@ select, input:not([type]) {
 /* Once the result is ready, Download is the main action and Convert steps back. */
 .action-buttons:has(#download:not([hidden])) #btn-convert { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
 
-/* A measured example with one of my photos. */
-.example { margin-top: 56px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 28px 0 0; align-items: start; }
-@media (max-width: 760px) { .example { grid-template-columns: 1fr; } .example img { max-width: 320px; } }
-.example img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
-.example h2 { font-size: 1.35rem; }
-.example p { margin: 10px 0 0; max-width: 56ch; }
-.example table { max-width: 480px; margin-top: 16px; }
-.example td:last-child, .example th:last-child { text-align: right; }
-.example .muted { font-size: 0.9rem; }
 
 /* Below the tool: plain paragraphs, then the Windows app. */
 .about { margin-top: 56px; max-width: 68ch; color: var(--muted); }

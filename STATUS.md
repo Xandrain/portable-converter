@@ -78,7 +78,7 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
   - Convertisseur : l'entrée à gauche, la sortie et les réglages à droite ; formats acceptés listés avant le dépôt ; coller des fichiers avec Ctrl+V ; zone de dépôt élargie ; résultat annoncé aux lecteurs d'écran.
   - Thème jour par défaut, aux couleurs de haineaux.com (#1a1917 sur #fafaf8). Un bouton « Night mode » dans la barre du haut passe au thème nuit. Le choix est gardé sur l'appareil et vaut pour les trois pages (`web/public/theme.js`).
   - Hub : une vraie capture du convertisseur au lieu d'une carte à icône.
-  - Page du convertisseur : un exemple mesuré avec une photo d'Alexandre (JPEG 15,8 Mo → WEBP 2,4 Mo, ou 328 Ko en 1080p).
+  - Page du convertisseur : l'exemple mesuré avec une photo d'Alexandre a été retiré le 9 décembre (à sa demande).
   - Pied de page : « These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: contact@haineaux.com »
 - **Lien vers l'exe** : un bouton « Get the Windows app » en bas de page mène à la dernière release (Office vers PDF, PDF vers Word, Compress PDF).
 

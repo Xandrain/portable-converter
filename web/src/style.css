@@ -82,10 +82,12 @@ select, input:not([type]) {
 .about { margin-top: 56px; max-width: 68ch; color: var(--muted); }
 .about p { margin: 0 0 12px; }
 .about strong { color: var(--ink); }
-.get-app { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 28px; }
+/* The Windows app, first thing under the site bar. */
+.get-app { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 20px; }
 .get-app p { margin: 0; }
 .app-button { min-height: 48px; padding: 10px 20px; font-size: 1rem; }
 .app-button svg { width: 18px; height: 18px; }
+.get-app + .intro { padding-top: 24px; }
 
 /* Every conversion (converters page) and the neighbours of a conversion page. */
 .conversions { margin-top: 56px; border-top: 2px solid var(--ink); padding-top: 24px; }

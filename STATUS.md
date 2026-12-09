@@ -80,7 +80,7 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
   - Hub : une vraie capture du convertisseur au lieu d'une carte à icône.
   - Page du convertisseur : l'exemple mesuré avec une photo d'Alexandre a été retiré le 9 décembre (à sa demande).
   - Pied de page : « These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: contact@haineaux.com »
-- **Lien vers l'exe** : un bouton « Get the Windows app » en bas de page mène à la dernière release (Office vers PDF, PDF vers Word, Compress PDF).
+- **Lien vers l'exe** : un bouton « Get the Windows app », premier élément sous la barre du haut des pages de conversion (choix du 9 décembre), mène à la dernière release (Office vers PDF, PDF vers Word, Compress PDF).
 
 ### Pistes pour la suite
 

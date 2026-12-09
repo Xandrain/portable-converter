@@ -11,7 +11,7 @@ Ce fichier est mis à jour à chaque étape.
 |---|---|---|
 | Application Windows | **En pause** depuis le 9 décembre. v0.2.0 publiée (Full et Lite), mises à jour intégrées | [Releases](https://github.com/Xandrain/portable-converter/releases/latest) |
 | Version web (produit principal) | Étapes 0 à 4 en ligne, puis étape 1 du plan d'outils : hub avec dépôt et recherche, 150 pages de conversion | <https://haineaux.com/tools/> |
-| Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étape 1 faite |
+| Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étapes 1 à 3 faites |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 
 ## Application Windows
@@ -45,13 +45,13 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 |---|---|---|
 | 1 | Socle : registre des outils (`web/src/tools.ts`), hub avec zone de dépôt universelle, recherche et « Recently used », section `/tools/converters/` avec une page par conversion (150, générées depuis `spec/`), redirection de `/tools/convert/`, page `/tools/licenses/` générée depuis `web/licenses/components.json` et testée, sitemap | Fait |
 | 2 | Outils légers. **En ligne** : gabarit commun des pages d'outils (`web/src/toolkit/`, morceaux HTML partagés dans `web/shared/partials.mjs`), groupe Images avec compresser une image (jSquash), image vers SVG (vtracer, paquet officiel), alléger un SVG (svgo), retirer les métadonnées (sans réencoder). groupe PDF avec fusionner, découper, organiser les pages (vignettes, pivoter, déplacer, supprimer), images vers PDF, protéger par mot de passe (AES-256), déverrouiller. qpdf fait toutes les opérations sur les pages (rien n'est recalculé, texte et liens intacts), pdf-lib sert seulement pour images vers PDF. Groupe Audio et vidéo avec vidéo vers GIF (gifski, AGPL, lien vers sa source sous le bouton), couper sans réencoder (Mediabunny), normaliser le volume (FFmpeg loudnorm en deux passes, −14, −16 ou −23 LUFS). Tous testés dans Chromium. Le convertisseur encode aussi JPEG, WebP et PNG avec jSquash depuis le 9 déc. (validé par Alexandre) : JPEG 7 % plus léger et plus fidèle (PSNR 47 dB contre 44 avec ImageMagick), PNG 6 % plus léger, WebP identique ; ImageMagick lit toujours les images et écrit TIFF, ICO, BMP, GIF, et garde la main sur les images à profil de couleur autre que sRGB | Fait |
-| 3 | PDF lourds : compresser un PDF (Ghostscript), PDF vers Word (pdf2docx sous Pyodide), OCR (tesseract.js) | À faire |
+| 3 | PDF lourds. **En ligne** : compresser un PDF (Ghostscript 10 en WASM, AGPL, 15,5 Mo chargés au premier usage ; trois niveaux, −83 % à −94 % sur un PDF de photos ; le fichier d'origine est gardé si le résultat n'est pas plus léger ; un PDF protégé est refusé avec un message), OCR (tesseract.js 7, 8 langues dont le luxembourgeois ; une image donne un PDF cherchable ou du texte ; un PDF scanné reçoit une couche de texte invisible posée par qpdf sur les pages d'origine, sans les réencoder), PDF vers Word (pdf2docx et PyMuPDF sous Pyodide, 55 Mo au premier usage, champ mot de passe ; texte, gras et tableaux retrouvés dans le DOCX). Testés dans Chromium | Fait |
 | 4 | Office vers PDF et Markdown vers PDF (LibreOffice WASM) | À faire |
 | 5 | IA : transcription (Whisper), détourage | À faire |
 
 - **Décidé le 9 déc.** : groupes `/tools/converters/`, `/tools/images/`, `/tools/pdf/`, `/tools/media/` ; pages en anglais d'abord, textes prêts pour une traduction française plus tard ; règle Cloudflare de limitation de débit sur `/tools/engines/` créée par Alexandre (20 requêtes par 10 s et par IP).
 - **Ancienne adresse** : `/tools/convert/` redirige vers `/tools/converters/`. Son service worker est remplacé par un fichier qui vide les anciens caches et se désinstalle (`web/cloudflare/sw-retire.js`).
-- **Pages d'outils** : <https://haineaux.com/tools/images/compress/>, `/tools/images/to-svg/`, `/tools/images/optimize-svg/`, `/tools/images/remove-metadata/`, `/tools/pdf/merge/`, `/tools/pdf/split/`, `/tools/pdf/organize/`, `/tools/pdf/from-images/`, `/tools/pdf/protect/`, `/tools/pdf/unlock/`, `/tools/media/to-gif/`, `/tools/media/trim/`, `/tools/media/normalize/`. Chaque page a la liste des fichiers avec la taille avant et après, un aperçu avant/après à curseur pour les images, le téléchargement en zip pour plusieurs fichiers et une ligne « Next: » qui passe le résultat à un autre outil sans nouveau dépôt.
+- **Pages d'outils** : <https://haineaux.com/tools/images/compress/>, `/tools/images/to-svg/`, `/tools/images/optimize-svg/`, `/tools/images/remove-metadata/`, `/tools/pdf/merge/`, `/tools/pdf/split/`, `/tools/pdf/organize/`, `/tools/pdf/from-images/`, `/tools/pdf/protect/`, `/tools/pdf/unlock/`, `/tools/media/to-gif/`, `/tools/media/trim/`, `/tools/media/normalize/`, `/tools/pdf/compress/`, `/tools/pdf/ocr/`, `/tools/pdf/to-word/`. Chaque page a la liste des fichiers avec la taille avant et après, un aperçu avant/après à curseur pour les images, le téléchargement en zip pour plusieurs fichiers et une ligne « Next: » qui passe le résultat à un autre outil sans nouveau dépôt.
 - **Licences** : <https://haineaux.com/tools/licenses/>. Un test fait échouer le build si une dépendance de `web/package.json` n'y figure pas.
 
 ## Version web
@@ -100,6 +100,7 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 - **9 déc. 2026**
   - Audit GitHub des projets open source, application Windows mise en pause, plan d'import de 16 outils sur le site, puis étape 1 (hub, 150 pages de conversion, licences).
   - Étape 2 commencée : quatre outils d'images en ligne (compresser, image vers SVG, alléger un SVG, retirer les métadonnées), puis six outils PDF (fusionner, découper, organiser, images vers PDF, protéger, déverrouiller), puis trois outils audio et vidéo (GIF, couper, normaliser) : étape 2 terminée, 13 outils en plus du convertisseur.
+  - Étape 3 : compresser un PDF, OCR et PDF vers Word en ligne.
   - v0.2.0 publiée.
   - Spécification partagée.
   - Version web en ligne : images, SVG et PDF, puis passage sous `/tools`, puis vidéo et audio, puis Markdown, mode hors ligne et licences.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Compress a PDF without uploading it · haineaux.com</title>
+    <meta name="description" content="Make PDF files smaller with Ghostscript, the engine behind most PDF compressors: for print, for screens or as small as possible. In your browser, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/pdf/compress/" />
+  </head>
+  <body>
+    <!--#sitebar group="pdf" page="Compress a PDF"-->
+    <header class="wrap intro">
+      <h1>Compress a PDF</h1>
+      <p class="lead">Make a PDF small enough for an email or a web form. The pictures inside are resampled and recompressed; text and drawings stay sharp.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop PDF files or folders here" accepted="Opens PDF."-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Quality
+              <select id="cmb-level">
+                <option value="high">For print (300 dpi)</option>
+                <option value="medium" selected>For screens (150 dpi)</option>
+                <option value="small">Smallest file (72 dpi)</option>
+              </select>
+            </label>
+            <p class="hint">When a PDF is already as small as it gets, you get it back unchanged.</p>
+          </section>
+          <!--#actions verb="Compress"-->
+          <p class="credit">Runs on Ghostscript (AGPL-3.0, <a href="https://github.com/alam00000/bentopdf-gs-wasm" target="_blank" rel="noopener">source of this build</a>). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/compressPdf.ts"></script>
+  </body>
+</html>

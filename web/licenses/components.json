@@ -51,7 +51,8 @@
         "@jsquash/resize"
       ],
       "usedBy": [
-        "Compress an image"
+        "Compress an image",
+        "Converters: JPEG, WebP and PNG output"
       ],
       "licenses": [
         {
@@ -160,7 +161,8 @@
       ],
       "usedBy": [
         "Converters: PDF to images and text",
-        "Organize the pages of a PDF: thumbnails"
+        "Organize the pages of a PDF: thumbnails",
+        "OCR: reading the pages"
       ],
       "licenses": [
         {
@@ -172,6 +174,136 @@
       "source": "https://github.com/mozilla/pdf.js"
     },
     {
+      "name": "Ghostscript",
+      "detail": "by Artifex Software, compiled to WebAssembly by BentoPDF (gs-wasm)",
+      "href": "https://www.ghostscript.com/",
+      "packages": [
+        "@bentopdf/gs-wasm"
+      ],
+      "usedBy": [
+        "Compress a PDF"
+      ],
+      "licenses": [
+        {
+          "label": "AGPL-3.0",
+          "file": "ghostscript-agpl-3.0.txt",
+          "from": "node_modules/@bentopdf/gs-wasm/LICENSE"
+        }
+      ],
+      "source": "https://github.com/alam00000/bentopdf-gs-wasm"
+    },
+    {
+      "name": "Tesseract",
+      "detail": "through tesseract.js and tesseract.js-core, with Leptonica, and the tessdata_best language models",
+      "href": "https://tesseract.projectnaptha.com/",
+      "packages": [
+        "tesseract.js",
+        "@tesseract.js-data/eng",
+        "@tesseract.js-data/fra",
+        "@tesseract.js-data/deu",
+        "@tesseract.js-data/spa",
+        "@tesseract.js-data/ita",
+        "@tesseract.js-data/por",
+        "@tesseract.js-data/nld",
+        "@tesseract.js-data/ltz"
+      ],
+      "usedBy": [
+        "Make a scan searchable (OCR)"
+      ],
+      "licenses": [
+        {
+          "label": "Apache-2.0 (tesseract.js, Tesseract)",
+          "file": "tesseract-js.txt",
+          "from": "node_modules/tesseract.js-core/LICENSE"
+        },
+        {
+          "label": "BSD-2-Clause style (Leptonica)",
+          "file": "leptonica.txt",
+          "from": "licenses/texts/leptonica.txt"
+        },
+        {
+          "label": "Apache-2.0 (language models)",
+          "file": "tessdata.txt",
+          "from": "licenses/texts/tessdata-apache-2.0.txt"
+        }
+      ],
+      "source": "https://github.com/naptha/tesseract.js"
+    },
+    {
+      "name": "pdf2docx on PyMuPDF, in Pyodide",
+      "detail": "pdf2docx, PyMuPDF and MuPDF (Artifex), python-docx, lxml with libxml2 and libxslt, NumPy, OpenCV, fontTools, typing_extensions, CPython and Pyodide, packaged by BentoPDF (pymupdf-wasm)",
+      "href": "https://github.com/ArtifexSoftware/pdf2docx",
+      "packages": [
+        "@bentopdf/pymupdf-wasm"
+      ],
+      "usedBy": [
+        "PDF to Word"
+      ],
+      "licenses": [
+        {
+          "label": "GPL-3.0 (pdf2docx)",
+          "file": "pdf2docx-gpl-3.0.txt",
+          "from": "licenses/texts/pdf2docx.txt"
+        },
+        {
+          "label": "AGPL-3.0 (PyMuPDF, MuPDF, pymupdf-wasm)",
+          "file": "agpl-3.0.txt",
+          "from": "node_modules/gifski-wasm/LICENSE"
+        },
+        {
+          "label": "MIT (python-docx)",
+          "file": "python-docx.txt",
+          "from": "licenses/texts/python-docx.txt"
+        },
+        {
+          "label": "BSD-3-Clause (lxml)",
+          "file": "lxml.txt",
+          "from": "licenses/texts/lxml.txt"
+        },
+        {
+          "label": "MIT and others (libxml2, libxslt in lxml)",
+          "file": "lxml-libraries.txt",
+          "from": "licenses/texts/lxml-libraries.txt"
+        },
+        {
+          "label": "BSD-3-Clause (NumPy)",
+          "file": "numpy.txt",
+          "from": "licenses/texts/numpy.txt"
+        },
+        {
+          "label": "Apache-2.0 (OpenCV)",
+          "file": "opencv.txt",
+          "from": "licenses/texts/opencv.txt"
+        },
+        {
+          "label": "third-party notices (OpenCV)",
+          "file": "opencv-third-party.txt",
+          "from": "licenses/texts/opencv-third-party.txt"
+        },
+        {
+          "label": "MIT (fontTools)",
+          "file": "fonttools.txt",
+          "from": "licenses/texts/fonttools.txt"
+        },
+        {
+          "label": "PSF-2.0 (typing_extensions)",
+          "file": "typing-extensions.txt",
+          "from": "licenses/texts/typing-extensions.txt"
+        },
+        {
+          "label": "PSF-2.0 (CPython)",
+          "file": "cpython.txt",
+          "from": "licenses/texts/cpython.txt"
+        },
+        {
+          "label": "MPL-2.0 (Pyodide)",
+          "file": "pyodide.txt",
+          "from": "licenses/texts/pyodide.txt"
+        }
+      ],
+      "source": "https://github.com/alam00000/bentopdf-pymupdf-wasm"
+    },
+    {
       "name": "qpdf",
       "detail": "compiled to WebAssembly by Tommaso Pifferi (qpdf-wasm), with zlib and libjpeg-turbo",
       "href": "https://qpdf.sourceforge.io/",
@@ -179,7 +311,8 @@
         "@neslinesli93/qpdf-wasm"
       ],
       "usedBy": [
-        "Merge, split, organize, protect and unlock PDFs"
+        "Merge, split, organize, protect and unlock PDFs",
+        "OCR: text layer over the pages"
       ],
       "licenses": [
         {

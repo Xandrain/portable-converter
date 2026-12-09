@@ -1,0 +1,120 @@
+// OCR (pdf/ocr/): tesseract.js (Apache-2.0) reads the text of scans and photos.
+// - A PDF keeps its pages as they are: each page is rendered by PDF.js, read, and an
+//   invisible text layer is laid over the original page with qpdf (--overlay).
+// - Images become a PDF with the picture and the text layer.
+// - Or just the text, as a .txt file.
+import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { createWorker, OEM, type Worker as Tesseract } from "tesseract.js";
+import { stem } from "../output";
+import { extensionOf, isCached, mountTool, type Progress, type ToolOutput } from "../toolkit/tool";
+import { pdfBlob, runQpdf } from "./qpdf";
+
+declare const __OCR_BASE__: string;
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const output = $<HTMLSelectElement>("cmb-output");
+const langBoxes = [...document.querySelectorAll<HTMLInputElement>('input[name="lang"]')];
+
+/** Pages are read at 300 dpi: what Tesseract is trained for. */
+const DPI = 300;
+
+// The browser's language is ticked, along with English.
+const browserLang = ({ fr: "fra", de: "deu", es: "spa", it: "ita", pt: "por", nl: "nld", lb: "ltz" } as Record<string, string>)[navigator.language.slice(0, 2)];
+for (const box of langBoxes) box.checked = box.value === "eng" || box.value === browserLang;
+
+let tesseract: { langs: string; worker: Promise<Tesseract> } | null = null;
+let report: Progress = () => {};
+
+function reader(langs: string[]): Promise<Tesseract> {
+  const key = langs.join("+");
+  if (tesseract?.langs !== key) {
+    void tesseract?.worker.then((w) => w.terminate());
+    const worker = createWorker(langs, OEM.LSTM_ONLY, {
+      workerPath: `${__OCR_BASE__}worker.min.js`,
+      corePath: `${__OCR_BASE__}core`,
+      langPath: `${__OCR_BASE__}lang`,
+      gzip: true,
+      workerBlobURL: false,
+      logger: (m: { status: string; progress: number }) => {
+        if (m.status === "recognizing text") report(m.progress);
+      },
+    } as never);
+    tesseract = { langs: key, worker };
+    worker.catch(() => (tesseract = null));
+  }
+  return tesseract!.worker;
+}
+
+async function renderPages(file: File, each: (png: Blob, index: number, count: number) => Promise<void>): Promise<void> {
+  const lib = await import("pdfjs-dist");
+  lib.GlobalWorkerOptions.workerSrc = workerUrl;
+  let doc;
+  try {
+    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  } catch (err) {
+    throw new Error(err instanceof lib.PasswordException ? "This PDF has a password: unlock it first." : "This PDF cannot be read.");
+  }
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale: DPI / 72 });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+    const png = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+    canvas.width = canvas.height = 0;
+    await each(png, n - 1, doc.numPages);
+  }
+  await doc.cleanup();
+}
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+mountTool({
+  id: "ocr",
+  accepts: ["pdf", "jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff"],
+  zipName: "ocr.zip",
+  totals: false,
+  engine: { size: "about 7 MB, and 1 to 3 MB per language", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },
+  settings: () => {
+    const langs = langBoxes.filter((b) => b.checked).map((b) => b.value);
+    if (!langs.length) throw new Error("Tick at least one language.");
+    return { langs, output: output.value };
+  },
+  async run(file, s, progress): Promise<ToolOutput[]> {
+    progress(null);
+    const worker = await reader(s.langs);
+    await worker.setParameters({ user_defined_dpi: String(DPI) });
+    const base = stem(file.name);
+    const texts: string[] = [];
+    if (extensionOf(file.name) !== "pdf") {
+      report = progress;
+      const { data } = await worker.recognize(file, { pdfTitle: base }, { text: true, pdf: s.output === "pdf" });
+      const note = `${words(data.text)} words found`;
+      if (s.output === "txt") return [{ name: `${base}.txt`, blob: new Blob([data.text], { type: "text/plain" }), note }];
+      return [{ name: `${base}.pdf`, blob: pdfBlob(new Uint8Array(data.pdf!)), note }];
+    }
+    const layers: Uint8Array[] = [];
+    await renderPages(file, async (png, i, count) => {
+      report = (f) => progress((i + (f ?? 0)) / count);
+      const { data } = await worker.recognize(png, { pdfTextOnly: true, pdfTitle: base }, { text: true, pdf: s.output === "pdf" });
+      texts.push(data.text);
+      if (data.pdf) layers.push(new Uint8Array(data.pdf));
+    });
+    const note = `${texts.length} page${texts.length > 1 ? "s" : ""}, ${words(texts.join(" "))} words found`;
+    if (s.output === "txt") {
+      return [{ name: `${base}.txt`, blob: new Blob([texts.join("\n\f\n")], { type: "text/plain" }), note }];
+    }
+    // The text layers of every page in one PDF, laid over the original pages.
+    const inputs = layers.map((l, i) => ({ name: `t${i}.pdf`, data: new Blob([l as BlobPart]) }));
+    const [text] = await runQpdf({ inputs, args: ["--empty", "--pages", ...layers.flatMap((_, i) => [`/in/t${i}.pdf`, "1"]), "--", "/out/text.pdf"] });
+    const [out] = await runQpdf({
+      inputs: [{ name: "doc.pdf", data: file }, { name: "text.pdf", data: new Blob([text.data as BlobPart]) }],
+      args: ["/in/doc.pdf", "--overlay", "/in/text.pdf", "--", "/out/x.pdf"],
+    });
+    return [{ name: `${base} (searchable).pdf`, blob: pdfBlob(out.data), note }];
+  },
+});

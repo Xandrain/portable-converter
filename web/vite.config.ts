@@ -52,6 +52,57 @@ function vtracerGlue(): Plugin {
   };
 }
 
+/**
+ * Engines loaded by URL at run time rather than imported: tesseract.js (its worker
+ * script, its WebAssembly cores, the language data) and Pyodide with the PDF-to-Word
+ * wheels. They are copied from node_modules into /tools/<name>/<version>/ at build time
+ * and served from there by vite dev and preview. No file is over the 25 MiB limit of
+ * Cloudflare static assets.
+ */
+export const OCR_LANGUAGES = ["eng", "fra", "deu", "spa", "ita", "por", "nld", "ltz"];
+const nm = (p: string) => fileURLToPath(new URL(`node_modules/${p}`, import.meta.url));
+const version = (pkg: string) => JSON.parse(readFileSync(nm(`${pkg}/package.json`), "utf8")).version as string;
+export const OCR_BASE = `ocr/${version("tesseract.js-core")}/`;
+export const PYODIDE_BASE = `pyodide/${version("@bentopdf/pymupdf-wasm")}/`;
+export const PYODIDE_WHEELS = readdirSync(nm("@bentopdf/pymupdf-wasm/assets")).filter((f) => f.endsWith(".whl") && !f.startsWith("pymupdf4llm"));
+interface Served { url: string; file: string; type: string }
+function servedFiles(): Served[] {
+  const js = "text/javascript";
+  const bin = "application/octet-stream";
+  const pyodideAssets = nm("@bentopdf/pymupdf-wasm/assets");
+  return [
+    { url: OCR_BASE + "worker.min.js", file: nm("tesseract.js/dist/worker.min.js"), type: js },
+    ...["lstm", "simd-lstm", "relaxedsimd-lstm"].map((v) => ({ url: `${OCR_BASE}core/tesseract-core-${v}.wasm.js`, file: nm(`tesseract.js-core/tesseract-core-${v}.wasm.js`), type: js })),
+    ...OCR_LANGUAGES.map((l) => ({ url: `${OCR_BASE}lang/${l}.traineddata.gz`, file: nm(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`), type: bin })),
+    ...readdirSync(pyodideAssets)
+      .filter((f) => !f.startsWith("pymupdf4llm"))
+      .map((f) => ({
+        url: PYODIDE_BASE + f,
+        file: `${pyodideAssets}/${f}`,
+        type: f.endsWith(".js") ? js : f.endsWith(".wasm") ? "application/wasm" : f.endsWith(".json") ? "application/json" : bin,
+      })),
+  ];
+}
+function servedAssets(): Plugin {
+  const files = servedFiles();
+  const serve = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }): void => {
+    server.middlewares.use((req, res, next) => {
+      const f = files.find((x) => req.url === `/tools/${x.url}`);
+      if (!f) return next();
+      res.setHeader("Content-Type", f.type);
+      createReadStream(f.file).pipe(res);
+    });
+  };
+  return {
+    name: "served-assets",
+    configureServer: serve,
+    configurePreviewServer: serve,
+    generateBundle() {
+      for (const f of files) this.emitFile({ type: "asset", fileName: f.url, source: readFileSync(f.file) });
+    },
+  };
+}
+
 /** Pages of the single-purpose tools: <group>/<tool>/index.html. */
 function toolPages(): Record<string, string> {
   const pages: Record<string, string> = {};
@@ -73,8 +124,8 @@ function toolPages(): Record<string, string> {
 // in production and from node_modules here.
 export default defineConfig({
   base: "/tools/",
-  plugins: [localEngines(), partials(), vtracerGlue()],
-  define: { __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")) },
+  plugins: [localEngines(), partials(), vtracerGlue(), servedAssets()],
+  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: {

@@ -36,3 +36,5 @@ input:disabled { opacity: 0.5; }
 .page-button { min-height: 30px; min-width: 30px; padding: 0 6px; font-size: 0.95rem; }
 .page.deleted .thumb { opacity: 0.25; }
 .page.deleted .page-number { color: var(--error); font-weight: 600; }
+.langs { grid-template-columns: 1fr 1fr; }
+.langs legend { grid-column: 1 / -1; }

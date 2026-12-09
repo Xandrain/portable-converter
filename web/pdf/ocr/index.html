@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>OCR: make a scanned PDF searchable without uploading · haineaux.com</title>
+    <meta name="description" content="Read the text of scanned PDFs and photos with Tesseract: get a searchable PDF you can copy from, or the text alone. English, French, German, Spanish, Italian, Portuguese, Dutch and Luxembourgish. In your browser, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/pdf/ocr/" />
+  </head>
+  <body>
+    <!--#sitebar group="pdf" page="OCR"-->
+    <header class="wrap intro">
+      <h1>Make a scan searchable (OCR)</h1>
+      <p class="lead">Read the text of a scanned PDF or a photo of a page. You get a PDF you can search and copy from, with the pages exactly as they were, or just the text.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop scans, photos or PDFs here" accepted="Opens PDF, JPEG, PNG, WebP, BMP, GIF and TIFF."-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Make
+              <select id="cmb-output">
+                <option value="pdf" selected>A searchable PDF</option>
+                <option value="txt">The text only (.txt)</option>
+              </select>
+            </label>
+            <fieldset class="choices langs">
+              <legend>Languages of the text</legend>
+              <label class="check"><input type="checkbox" name="lang" value="eng" /> English</label>
+              <label class="check"><input type="checkbox" name="lang" value="fra" /> French</label>
+              <label class="check"><input type="checkbox" name="lang" value="deu" /> German</label>
+              <label class="check"><input type="checkbox" name="lang" value="ltz" /> Luxembourgish</label>
+              <label class="check"><input type="checkbox" name="lang" value="nld" /> Dutch</label>
+              <label class="check"><input type="checkbox" name="lang" value="spa" /> Spanish</label>
+              <label class="check"><input type="checkbox" name="lang" value="ita" /> Italian</label>
+              <label class="check"><input type="checkbox" name="lang" value="por" /> Portuguese</label>
+            </fieldset>
+            <p class="hint">Tick only the languages in the document: each one is a download and slows the reading a little.</p>
+          </section>
+          <!--#actions verb="Read the text"-->
+          <p class="credit">Runs on Tesseract through tesseract.js (Apache-2.0), PDF.js and qpdf. <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/ocr.ts"></script>
+  </body>
+</html>

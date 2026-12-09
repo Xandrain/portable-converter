@@ -22,15 +22,34 @@ const TYPES: Record<string, string> = {
 };
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/convert") {
       return Response.redirect(`${url.origin}/convert/${url.search}`, 301);
     }
-    if (url.pathname.startsWith(ENGINES_PREFIX)) return engine(request, env, url);
+    if (url.pathname.startsWith(ENGINES_PREFIX)) return cachedEngine(request, env, url, ctx);
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+/**
+ * Engine files are served from Cloudflare's edge cache when possible, so repeated
+ * downloads (or a download loop) do not read R2 again. Every read of R2 also goes
+ * through this Worker, whose free plan stops at 100,000 requests a day: at most about
+ * 3 million R2 reads a month, below the 10 million free Class B operations.
+ */
+async function cachedEngine(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
+  const plain = request.method === "GET" && !request.headers.has("Range");
+  const cache = caches.default;
+  const key = new Request(url.toString(), { method: "GET" });
+  if (plain) {
+    const hit = await cache.match(key);
+    if (hit) return hit;
+  }
+  const response = await engine(request, env, url);
+  if (plain && response.status === 200) ctx.waitUntil(cache.put(key, response.clone()));
+  return response;
+}
 
 async function engine(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {

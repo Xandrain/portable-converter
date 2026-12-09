@@ -80,9 +80,7 @@ export const FR_PAGES = {
   "Keep only part of every video, animated GIF and audio file. Seconds (90), minutes:seconds (1:30) or hours:minutes:seconds.":
     "Ne garder qu’une partie de chaque vidéo, GIF animé et fichier audio. En secondes (90), minutes:secondes (1:30) ou heures:minutes:secondes.",
   "Trim": "Couper",
-  "Start, e.g. 0:30": "Début, par ex. 0:30",
   "Trim start": "Début de la coupe",
-  "End, e.g. 1:45": "Fin, par ex. 1:45",
   "Trim end": "Fin de la coupe",
   "Convert": "Convertir",
 
@@ -336,9 +334,7 @@ export const FR_PAGES = {
   "Turn a video into a GIF": "Transformer une vidéo en GIF",
   "Drop videos here": "Déposez des vidéos ici",
   "From, to": "De, à",
-  "Start, e.g. 0:05": "Début, par ex. 0:05",
   "Start": "Début",
-  "End, e.g. 0:12": "Fin, par ex. 0:12",
   "End": "Fin",
   "Width": "Largeur",
   "320 px": "320 px",

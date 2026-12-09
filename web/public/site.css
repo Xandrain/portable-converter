@@ -117,6 +117,8 @@ a:hover { text-decoration-thickness: 2px; }
 :root[data-theme="dark"] .only-dark { display: block; }
 :root[data-theme="dark"] .only-light { display: none; }
 .crumbs [aria-current] { color: var(--ink); font-weight: 650; }
+/* Narrow screens: the group step of the path goes (the page title says where you are). */
+@media (max-width: 600px) { .crumbs li:nth-child(3):not(:last-child) { display: none; } }
 
 /* Footer: same text and links on every page. */
 .sitefoot { border-top: 1px solid var(--line); margin-top: 56px; padding: 20px 0 32px; font-size: 0.9rem; color: var(--muted); }

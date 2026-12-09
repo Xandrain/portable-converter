@@ -216,7 +216,9 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
 
   async function showEngineNote(): Promise<void> {
     if (!spec.engine) return;
-    const cached = await spec.engine.cached().catch(() => false);
+    // Only worth a line when the wait is noticeable: from 5 MB.
+    const mb = Number(/([\d.]+)\s*MB/.exec(spec.engine.size)?.[1] ?? 0);
+    const cached = mb < 5 || (await spec.engine.cached().catch(() => false));
     ui.engineNote.hidden = cached;
     ui.engineNote.textContent = t("The first time, this downloads {size}. It then works offline.", { size: sizeText(spec.engine.size) });
   }

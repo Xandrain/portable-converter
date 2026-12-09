@@ -69,10 +69,29 @@ const tr = (en, lang) => {
  * address and the hreflang links to the other language.
  */
 function finish(html, path, lang) {
-  const canonical = `<link rel="canonical" href="${ORIGIN}${localize(path, lang)}" />`;
+  const url = `${ORIGIN}${localize(path, lang)}`;
+  const canonical = `<link rel="canonical" href="${url}" />`;
   return html
     .replace(/<nav class="lang-switch"[\s\S]*?<\/nav>/, () => langSwitch(path, lang))
-    .replace(/<link rel="canonical" href="[^"]*" \/>/, () => `${canonical}\n    ${alternates(path, ORIGIN)}`);
+    .replace(/<link rel="canonical" href="[^"]*" \/>/, () => `${canonical}\n    ${alternates(path, ORIGIN)}\n    ${openGraph(html, url, lang)}`);
+}
+
+/** Link previews (Open Graph): the page's own title and description, one picture per language. */
+function openGraph(html, url, lang) {
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
+  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
+  return [
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="haineaux.com" />`,
+    `<meta property="og:title" content="${title.replace(/ · haineaux\.com$/, "")}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:locale" content="${lang === "fr" ? "fr_FR" : "en_US"}" />`,
+    `<meta property="og:image" content="${ORIGIN}/tools/og-${lang}.jpg" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+  ].join("\n    ");
 }
 
 /** The page at `path` in `lang`, from its built English version. */

@@ -138,6 +138,20 @@ function servedAssets(): Plugin {
   };
 }
 
+/**
+ * onnxruntime-web references its .wasm files, so Vite copies them, but both users load
+ * their own (wasmPaths): transformers.js from R2 (too big for static assets), the
+ * background removal from BGREMOVAL_BASE. Drop the unused copies.
+ */
+function dropOrtWasm(): Plugin {
+  return {
+    name: "drop-ort-wasm",
+    generateBundle(_options, bundle) {
+      for (const name of Object.keys(bundle)) if (/^assets\/ort-wasm-[^/]*\.wasm$/.test(name)) delete bundle[name];
+    },
+  };
+}
+
 /** Pages of the single-purpose tools: <group>/<tool>/index.html. */
 function toolPages(): Record<string, string> {
   const pages: Record<string, string> = {};
@@ -159,7 +173,7 @@ function toolPages(): Record<string, string> {
 // in production and from node_modules here.
 export default defineConfig({
   base: "/tools/",
-  plugins: [localEngines(), partials(), vtracerGlue(), servedAssets()],
+  plugins: [localEngines(), partials(), vtracerGlue(), servedAssets(), dropOrtWasm()],
   define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/") },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
@@ -191,7 +205,7 @@ export default defineConfig({
       },
     },
   },
-  worker: { format: "es", plugins: () => [vtracerGlue()] },
+  worker: { format: "es", plugins: () => [vtracerGlue(), dropOrtWasm()] },
   test: {
     environment: "node",
   },

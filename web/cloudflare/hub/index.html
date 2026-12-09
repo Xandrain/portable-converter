@@ -2,13 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script src="/tools/convert/theme.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tools · haineaux.com</title>
     <meta name="description" content="Free, open source tools that run in your browser. Nothing you open in them is uploaded." />
     <link rel="icon" href="/tools/convert/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/tools/convert/site.css" />
-    <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#16181b" media="(prefers-color-scheme: dark)" />
     <style>
       .intro { padding-top: 36px; padding-bottom: 8px; }
       .lead { margin: 10px 0 0; max-width: 60ch; color: var(--muted); font-size: 1.05rem; }
@@ -17,20 +16,14 @@
       @media (max-width: 760px) { .tool { grid-template-columns: 1fr; gap: 16px; } }
       .tool .shot { display: block; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
       .tool .shot img { display: block; width: 100%; height: auto; }
+      .tool .shot img.only-dark, :root[data-theme="dark"] .tool .shot img.only-light { display: none; }
+      :root[data-theme="dark"] .tool .shot img.only-dark { display: block; }
       .tool h2 { font-size: 1.6rem; font-stretch: 82%; }
       .tool h2 a { color: var(--ink); text-decoration: none; }
       .tool h2 a:hover { text-decoration: underline; }
       .tool p { margin: 10px 0 0; max-width: 56ch; }
       .tool .formats { color: var(--muted); font-size: 0.92rem; }
       .tool .open { margin-top: 18px; }
-      .example { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; padding: 28px 0 0; align-items: start; }
-      @media (max-width: 760px) { .example { grid-template-columns: 1fr; } .example img { max-width: 320px; } }
-      .example img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
-      .example h2 { font-size: 1.35rem; }
-      .example p { margin: 10px 0 0; max-width: 56ch; }
-      .example table { max-width: 480px; margin-top: 16px; }
-      .example td:last-child, .example th:last-child { text-align: right; }
-      .example .muted { font-size: 0.9rem; }
     </style>
   </head>
   <body>
@@ -40,6 +33,10 @@
           <li><a href="/">haineaux.com</a></li>
           <li><span aria-current="page">Tools</span></li>
         </ol>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" title="Switch between the day and night themes">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>
+          <span>Night mode</span>
+        </button>
       </div>
     </nav>
 
@@ -52,10 +49,8 @@
       <ul class="tools">
         <li class="tool">
           <a class="shot" href="/tools/convert/" tabindex="-1" aria-hidden="true">
-            <picture>
-              <source srcset="/tools/convert/preview-dark.webp" media="(prefers-color-scheme: dark)" />
-              <img src="/tools/convert/preview-light.webp" width="840" height="525" alt="" loading="lazy" />
-            </picture>
+            <img class="only-light" src="/tools/convert/preview-light.webp" width="840" height="525" alt="" loading="lazy" />
+            <img class="only-dark" src="/tools/convert/preview-dark.webp" width="840" height="525" alt="" loading="lazy" />
           </a>
           <div>
             <h2><a href="/tools/convert/">Universal Converter</a></h2>
@@ -65,24 +60,6 @@
           </div>
         </li>
       </ul>
-
-      <section class="example" aria-labelledby="h-example">
-        <img src="/tools/convert/example-meadow.webp" width="640" height="960" loading="lazy"
-          alt="A sheep walking away along a grassy path between a fence and a hedge, on a misty autumn morning." />
-        <div>
-          <h2 id="h-example">One of my photos, through the converter</h2>
-          <p>A JPEG straight out of my export, 4672 × 7008 pixels, converted to WEBP with the default settings (Medium quality).</p>
-          <table>
-            <thead><tr><th>File</th><th>Size</th></tr></thead>
-            <tbody>
-              <tr><td>Original JPEG, 4672 × 7008</td><td>15.8 MB</td></tr>
-              <tr><td>WEBP, same size</td><td>2.4 MB</td></tr>
-              <tr><td>WEBP, 1080p (1280 × 1920)</td><td>328 KB</td></tr>
-            </tbody>
-          </table>
-          <p class="muted">Measured on 9 December 2026. The image on this page is a smaller copy.</p>
-        </div>
-      </section>
     </main>
 
     <footer class="sitefoot">

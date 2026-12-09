@@ -57,7 +57,9 @@ Ce fichier est mis à jour à chaque étape.
   - Accent vert profond (choisi le 9 déc.), défini en OKLCH, avec la liste des endroits où il a le droit d'apparaître en tête de `web/public/site.css` (styles communs aux trois pages).
   - Polices libres servies par le site (hors ligne) : Archivo pour les titres, Atkinson Hyperlegible Next pour l'interface.
   - Convertisseur : l'entrée à gauche, la sortie et les réglages à droite ; formats acceptés listés avant le dépôt ; coller des fichiers avec Ctrl+V ; zone de dépôt élargie ; résultat annoncé aux lecteurs d'écran.
-  - Hub : une vraie capture du convertisseur (claire ou sombre) au lieu d'une carte à icône, et un exemple mesuré avec une photo d'Alexandre (JPEG 15,8 Mo → WEBP 2,4 Mo, ou 328 Ko en 1080p).
+  - Thème jour par défaut, aux couleurs de haineaux.com (#1a1917 sur #fafaf8). Un bouton « Night mode » dans la barre du haut passe au thème nuit. Le choix est gardé sur l'appareil et vaut pour les trois pages (`web/public/theme.js`).
+  - Hub : une vraie capture du convertisseur au lieu d'une carte à icône.
+  - Page du convertisseur : un exemple mesuré avec une photo d'Alexandre (JPEG 15,8 Mo → WEBP 2,4 Mo, ou 328 Ko en 1080p).
   - Pied de page : « These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. »
 - **Lien vers l'exe** : un bouton « Get the Windows app » en bas de page mène à la dernière release (Office vers PDF, PDF vers Word, Compress PDF).
 

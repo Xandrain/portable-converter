@@ -22,6 +22,11 @@ export interface MagickPlan {
    * for the other formats, written by ImageMagick.
    */
   jsquash: JsquashPlan | null;
+  /**
+   * Remove EXIF (camera, GPS, date), XMP, IPTC and comments; the colour profile stays and
+   * the picture is turned upright first, so nothing visible changes.
+   */
+  stripMetadata: boolean;
 }
 
 export type JsquashPlan =
@@ -41,6 +46,7 @@ export function magickPlan(output: string, s: ConversionSettings): MagickPlan {
     defines: [],
     compression: null,
     jsquash: null,
+    stripMetadata: !s.keepMetadata,
   };
   if (output === "ico") {
     plan.maxEdge = Math.min(plan.maxEdge ?? 256, 256);
@@ -59,6 +65,8 @@ export function magickPlan(output: string, s: ConversionSettings): MagickPlan {
   if (output === "jpg") plan.jsquash = { codec: "jpeg", quality: plan.quality!, chromaSubsample: s.quality === "high" ? 1 : 2 };
   if (output === "webp") plan.jsquash = { codec: "webp", quality: plan.quality!, method: Number(engineValue("webp_method", s.compression)) };
   if (output === "png") plan.jsquash = { codec: "oxipng", level: OXIPNG_LEVEL[s.compression] ?? 2 };
+  // jSquash encodes bare pixels: whatever metadata there was is lost. ImageMagick keeps it.
+  if (s.keepMetadata) plan.jsquash = null;
   return plan;
 }
 

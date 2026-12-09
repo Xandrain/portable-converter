@@ -10,6 +10,8 @@ export interface ConversionSettings {
   trimStart: number | null;
   /** Video/audio: stop at this time of the source in seconds (null = to the end). */
   trimEnd: number | null;
+  /** Images: keep the camera details, GPS position and comments (web only; off = removed). */
+  keepMetadata: boolean;
 }
 
 export function defaultSettings(): ConversionSettings {
@@ -20,6 +22,7 @@ export function defaultSettings(): ConversionSettings {
     pdfDpi: SETTINGS.pdf_dpi.default,
     trimStart: null,
     trimEnd: null,
+    keepMetadata: false,
   };
 }
 

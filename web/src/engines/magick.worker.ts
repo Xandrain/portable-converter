@@ -2,6 +2,7 @@
 import {
   AlphaAction,
   CompressionMethod,
+  type IMagickImage,
   ImageMagick,
   initializeImageMagick,
   MagickColor,
@@ -52,6 +53,14 @@ async function encodeJsquash(p: Pixels, plan: JsquashPlan): Promise<Uint8Array> 
   return new Uint8Array(out);
 }
 
+/** Everything but the colour profile: camera, GPS, dates, XMP, IPTC, comments. */
+function stripMetadata(image: IMagickImage): void {
+  for (const name of image.profileNames) if (name !== "icc" && name !== "icm") image.removeProfile(name);
+  for (const name of image.attributeNames) {
+    if (/^(exif:|xmp|iptc|8bim|comment|label|date:|tiff:(make|model|software|artist|copyright|datetime|hostcomputer|document|imagedescription)|png:(text|itxt|ztxt))/i.test(name)) image.removeAttribute(name);
+  }
+}
+
 /** Only sRGB pictures go to jSquash: raw pixels would lose another colour profile. */
 function isSrgb(profile: { description: string | null } | null): boolean {
   return profile === null || /srgb/i.test(profile.description ?? "");
@@ -70,6 +79,7 @@ function convert(data: Uint8Array, plan: MagickPlan): Uint8Array | Pixels {
     for (const [format, name, value] of plan.defines) {
       image.settings.setDefine(format as MagickFormat, name, value);
     }
+    if (plan.stripMetadata) stripMetadata(image);
     if (plan.flatten) {
       image.backgroundColor = new MagickColor("white");
       image.alpha(AlphaAction.Remove);

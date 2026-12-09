@@ -23,6 +23,19 @@ async function decode(file: Blob, type: string): Promise<ImageData> {
   }
 }
 
+function flattenOnWhite(image: ImageData): void {
+  const p = image.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const a = p[i + 3];
+    if (a === 255) continue;
+    const k = a / 255;
+    p[i] = Math.round(p[i] * k + 255 * (1 - k));
+    p[i + 1] = Math.round(p[i + 1] * k + 255 * (1 - k));
+    p[i + 2] = Math.round(p[i + 2] * k + 255 * (1 - k));
+    p[i + 3] = 255;
+  }
+}
+
 async function encode(image: ImageData, req: CompressRequest): Promise<ArrayBuffer> {
   const { format, quality } = req.plan;
   switch (format) {
@@ -48,11 +61,14 @@ self.onmessage = async (event: MessageEvent<CompressRequest>) => {
       const resize = (await import("@jsquash/resize")).default;
       image = await resize(image, { width, height, method: "lanczos3", premultiply: true, linearRGB: true });
     }
+    // JPEG has no transparency: transparent pixels go on white, not on black.
+    if (req.plan.format === "jpg") flattenOnWhite(image);
     const data = await encode(image, req);
     const result: CompressResult = { ok: true, data, width, height };
     (self as unknown as Worker).postMessage(result, [data]);
   } catch (err) {
-    const result: CompressResult = { ok: false, error: err instanceof Error ? err.message : String(err) };
+    const message = err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String(err.message) : "";
+    const result: CompressResult = { ok: false, error: message || "This image cannot be read." };
     (self as unknown as Worker).postMessage(result);
   }
 };

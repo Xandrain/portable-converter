@@ -44,10 +44,11 @@ it("hides routes whose engine is not available", () => {
   expect(matrix.route("png", "jpg")).toBe("image");
 });
 
-it("web has no desktop-only route", () => {
+it("web routes of LibreOffice and its Markdown chain", () => {
   const web = new ConversionMatrix(loadRules("web"));
-  expect(web.route("docx", "pdf")).toBeNull();
-  expect(web.route("pdf", "docx")).toBeNull();
-  expect(web.route("md", "pdf")).toBeNull();
+  expect(web.route("docx", "pdf")).toBe("office");
+  expect(web.route("pptx", "pdf")).toBe("office");
+  expect(web.route("md", "pdf")).toBe("pandoc+office");
   expect(web.route("md", "docx")).toBe("pandoc");
+  expect(web.route("pdf", "docx")).toBeNull();
 });

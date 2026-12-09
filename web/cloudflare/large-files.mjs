@@ -12,6 +12,7 @@ export const ENGINES_PATH = "/tools/engines/";
 export function largeFiles() {
   const ffmpeg = version("@ffmpeg/core");
   const pandoc = version("pandoc-wasm");
+  const office = version("@bentopdf/libreoffice-wasm");
   return [
     {
       id: "ffmpegWasm",
@@ -25,5 +26,12 @@ export function largeFiles() {
       file: new URL("../node_modules/pandoc-wasm/src/pandoc.wasm", import.meta.url),
       type: "application/wasm",
     },
+    // LibreOffice, gzipped (49 and 29 MB, 147 and 100 MB unpacked): the page unpacks them.
+    ...["wasm", "data"].map((kind) => ({
+      id: kind === "wasm" ? "officeWasm" : "officeData",
+      key: `libreoffice-wasm/${office}/soffice.${kind}.gz`,
+      file: new URL(`../node_modules/@bentopdf/libreoffice-wasm/assets/soffice.${kind}.gz`, import.meta.url),
+      type: "application/octet-stream",
+    })),
   ];
 }

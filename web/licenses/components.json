@@ -230,6 +230,27 @@
       "source": "https://github.com/naptha/tesseract.js"
     },
     {
+      "name": "LibreOffice",
+      "detail": "LibreOfficeKit (The Document Foundation, development build d1c9e0e) with its bundled libraries and fonts, compiled to WebAssembly by matbee (libreoffice-document-converter, MPL-2.0, whose conversion worker is used) and packaged by BentoPDF",
+      "href": "https://www.libreoffice.org/",
+      "packages": [
+        "@bentopdf/libreoffice-wasm"
+      ],
+      "usedBy": [
+        "Office to PDF",
+        "Markdown to PDF",
+        "Converters (documents)"
+      ],
+      "licenses": [
+        {
+          "label": "MPL-2.0, with the licenses of its third-party libraries and fonts",
+          "file": "libreoffice.txt",
+          "from": "licenses/texts/libreoffice.txt"
+        }
+      ],
+      "source": "https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1"
+    },
+    {
       "name": "pdf2docx on PyMuPDF, in Pyodide",
       "detail": "pdf2docx, PyMuPDF and MuPDF (Artifex), python-docx, lxml with libxml2 and libxslt, NumPy, OpenCV, fontTools, typing_extensions, CPython and Pyodide, packaged by BentoPDF (pymupdf-wasm)",
       "href": "https://github.com/ArtifexSoftware/pdf2docx",
@@ -455,7 +476,8 @@
         "pandoc-wasm"
       ],
       "usedBy": [
-        "Converters: Markdown and documents"
+        "Converters: Markdown and documents",
+        "Markdown to PDF"
       ],
       "licenses": [
         {

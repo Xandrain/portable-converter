@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@bentopdf/gs-wasm": "^0.1.1",
+    "@bentopdf/libreoffice-wasm": "^2.3.1",
     "@bentopdf/pymupdf-wasm": "^0.11.16",
     "@cantoo/pdf-lib": "^2.11.1",
     "@ffmpeg/core": "^0.12.10",

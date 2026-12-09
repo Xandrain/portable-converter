@@ -64,6 +64,7 @@ const nm = (p: string) => fileURLToPath(new URL(`node_modules/${p}`, import.meta
 const version = (pkg: string) => JSON.parse(readFileSync(nm(`${pkg}/package.json`), "utf8")).version as string;
 export const OCR_BASE = `ocr/${version("tesseract.js-core")}/`;
 export const PYODIDE_BASE = `pyodide/${version("@bentopdf/pymupdf-wasm")}/`;
+export const OFFICE_BASE = `libreoffice/${version("@bentopdf/libreoffice-wasm")}/`;
 export const PYODIDE_WHEELS = readdirSync(nm("@bentopdf/pymupdf-wasm/assets")).filter((f) => f.endsWith(".whl") && !f.startsWith("pymupdf4llm"));
 interface Served { url: string; file: string; type: string }
 function servedFiles(): Served[] {
@@ -74,6 +75,7 @@ function servedFiles(): Served[] {
     { url: OCR_BASE + "worker.min.js", file: nm("tesseract.js/dist/worker.min.js"), type: js },
     ...["lstm", "simd-lstm", "relaxedsimd-lstm"].map((v) => ({ url: `${OCR_BASE}core/tesseract-core-${v}.wasm.js`, file: nm(`tesseract.js-core/tesseract-core-${v}.wasm.js`), type: js })),
     ...OCR_LANGUAGES.map((l) => ({ url: `${OCR_BASE}lang/${l}.traineddata.gz`, file: nm(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`), type: bin })),
+    ...["soffice.js", "soffice.worker.js", "browser.worker.global.js"].map((f) => ({ url: OFFICE_BASE + f, file: nm(`@bentopdf/libreoffice-wasm/assets/${f}`), type: js })),
     ...readdirSync(pyodideAssets)
       .filter((f) => !f.startsWith("pymupdf4llm"))
       .map((f) => ({
@@ -90,6 +92,9 @@ function servedAssets(): Plugin {
       const f = files.find((x) => req.url === `/tools/${x.url}`);
       if (!f) return next();
       res.setHeader("Content-Type", f.type);
+      // As in production (cloudflare/_headers): a classic worker script needs them.
+      res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+      res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
       createReadStream(f.file).pipe(res);
     });
   };
@@ -125,7 +130,7 @@ function toolPages(): Record<string, string> {
 export default defineConfig({
   base: "/tools/",
   plugins: [localEngines(), partials(), vtracerGlue(), servedAssets()],
-  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")) },
+  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: {

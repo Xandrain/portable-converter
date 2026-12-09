@@ -26,6 +26,11 @@ const preset: string | null =
   pairFromPath(location.pathname, formatsJson)?.output ?? new URLSearchParams(location.search).get("to");
 let formatChosen = false;
 
+/** Conversions of a PDF done by a tool page rather than by this converter. */
+const PDF_TOOLS: Record<string, { name: string; what: string; path: string }> = {
+  docx: { name: "PDF to Word", what: "To get an editable Word document", path: "/tools/pdf/to-word/" },
+  pdf: { name: "Compress a PDF", what: "To make a PDF smaller", path: "/tools/pdf/compress/" },
+};
 const RELEASES = "https://github.com/Xandrain/portable-converter/releases/latest";
 
 /** What this browser can convert now (engines loaded on demand, but registered). */
@@ -192,11 +197,20 @@ function refresh(): void {
   const previous = ui.cmbFormat.value;
   const now = web.commonOutputs(formats);
   const planned = webPlanned.commonOutputs(formats).filter((f) => !now.includes(f));
-  const windowsOnly = desktop.commonOutputs(formats).filter((f) => !now.includes(f) && !planned.includes(f));
+  const elsewhere = desktop.commonOutputs(formats).filter((f) => !now.includes(f) && !planned.includes(f));
+  // PDF to Word and PDF compression have their own tool pages on the web.
+  const allPdf = formats.length > 0 && formats.every((f) => f === "pdf");
+  const tools = allPdf ? elsewhere.filter((f) => f in PDF_TOOLS) : [];
+  const windowsOnly = elsewhere.filter((f) => !tools.includes(f));
   ui.cmbFormat.replaceChildren();
   for (const id of now) ui.cmbFormat.add(new Option(displayName(getFormat(id)), id));
   for (const id of planned) {
     const option = new Option(`${displayName(getFormat(id))} (coming soon)`, id);
+    option.disabled = true;
+    ui.cmbFormat.add(option);
+  }
+  for (const id of tools) {
+    const option = new Option(`${displayName(getFormat(id))} (${PDF_TOOLS[id].name} tool)`, id);
     option.disabled = true;
     ui.cmbFormat.add(option);
   }
@@ -215,6 +229,9 @@ function refresh(): void {
     hint = "These files have no output format in common. Convert them in separate batches.";
   } else if (formats.length && !now.length && planned.length) {
     hint = "Converting these files in the browser is coming soon.";
+  }
+  for (const id of tools) {
+    hint += `${hint ? " " : ""}${PDF_TOOLS[id].what}: <a href="${PDF_TOOLS[id].path}">${PDF_TOOLS[id].name}</a>.`;
   }
   if (windowsOnly.length) {
     hint += `${hint ? " " : ""}${windowsOnly.map((f) => f.toUpperCase()).join(", ")}: in the <a href="${RELEASES}" target="_blank" rel="noopener">Windows app</a>.`;

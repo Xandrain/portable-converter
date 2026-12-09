@@ -78,12 +78,17 @@ for (const [name, path, files, setup, expect] of CASES) {
   const page = await ctx.newPage();
   const foreign = [];
   const consoleErrors = [];
+  // Violations inside workers are not seen by the page's event: their console is.
+  const cspConsole = [];
   page.on("request", (req) => {
     const u = new URL(req.url());
     if (!["http:", "https:"].includes(u.protocol)) return;
     if (u.origin !== new URL(BASE).origin) foreign.push(req.url());
   });
-  page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text().slice(0, 200)));
+  page.on("console", (m) => {
+    if (m.type() === "error") consoleErrors.push(m.text().slice(0, 200));
+    if (/Content Security Policy/i.test(m.text())) cspConsole.push(m.text().slice(0, 200));
+  });
   await page.addInitScript(() => {
     globalThis.__csp = [];
     addEventListener("securitypolicyviolation", (e) => globalThis.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
@@ -122,10 +127,13 @@ for (const [name, path, files, setup, expect] of CASES) {
         const r = { name: dl.name, size: dl.size, bytes, head: Buffer.from(bytes.slice(0, 8)).toString("hex"), text: Buffer.from(bytes).toString("latin1") };
         row.output = `${dl.name} (${dl.size} B)`;
         if (expect) row.check = expect(r) || "ok";
-      } else row.output = null;
+      } else {
+        row.output = null;
+        if (expect) row.check = "no output";
+      }
     }
-    row.shown = (await page.evaluate(() => [...document.querySelectorAll("#skipped:not([hidden]), td.state-failed, .state-failed, #summary, #format-hint:not([hidden])")].map((e) => e.textContent.trim()).filter(Boolean).join(" | "))).slice(0, 300);
-    row.csp = await page.evaluate(() => globalThis.__csp);
+    row.shown = (await page.evaluate(() => [...document.querySelectorAll("#skipped:not([hidden]), td.state-failed, .state-failed, #summary, #format-hint:not([hidden])")].map((e) => e.textContent.trim() + (e.title ? ` [${e.title}]` : "")).filter(Boolean).join(" | "))).slice(0, 400);
+    row.csp = [...(await page.evaluate(() => globalThis.__csp)), ...cspConsole];
   } catch (err) {
     row.error = String(err.message ?? err).split("\n")[0];
   }

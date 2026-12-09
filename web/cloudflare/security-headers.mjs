@@ -5,8 +5,10 @@
 // Content-Security-Policy: everything comes from this site. No inline script, no third
 // party, no form posting anywhere. WebAssembly needs 'wasm-unsafe-eval'. blob: URLs are
 // the results shown and downloaded, and LibreOffice's engine unpacked in the page.
-// PDF to Word runs Python (Pyodide), which compiles JavaScript glue at run time: only its
-// worker gets 'unsafe-eval' (EVAL_PATHS).
+// A few engines compile JavaScript at run time (new Function): Pyodide (PDF to Word),
+// LibreOffice's Emscripten build, ndarray in the background removal and, to be safe,
+// Transformers.js (transcription). They run in Web Workers, and only those workers get
+// 'unsafe-eval' (EVAL_PATHS): the pages themselves never do.
 const POLICY = {
   "default-src": "'self'",
   "script-src": "'self' 'wasm-unsafe-eval' blob:",
@@ -38,8 +40,11 @@ export const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()",
 };
 
-/**
- * Scripts that get CSP_EVAL instead: the PDF to Word worker and Pyodide. A worker's
- * policy is the one sent with its own script.
- */
-export const EVAL_PATHS = ["/tools/pyodide/*", "/tools/assets/pdf2docx.worker-*"];
+/** Scripts that get CSP_EVAL instead. A worker's policy is the one sent with its own script. */
+export const EVAL_PATHS = [
+  "/tools/pyodide/*",
+  "/tools/libreoffice/*",
+  "/tools/assets/pdf2docx.worker-*",
+  "/tools/assets/bgremove.worker-*",
+  "/tools/assets/asr.worker-*",
+];

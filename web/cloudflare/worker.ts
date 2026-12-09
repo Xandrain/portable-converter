@@ -68,7 +68,8 @@ async function engine(request: Request, env: Env, url: URL): Promise<Response> {
     headers.set("Content-Type", TYPES[ext] ?? "application/octet-stream");
   }
   if (!("body" in object)) return new Response(null, { status: 304, headers });
-  if (object.range && "offset" in object.range) {
+  // R2 reports a range even for a plain GET: answer 206 only when one was asked for.
+  if (request.headers.has("Range") && object.range && "offset" in object.range) {
     const { offset = 0, length = object.size - offset } = object.range as { offset?: number; length?: number };
     headers.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
     return new Response(request.method === "HEAD" ? null : object.body, { status: 206, headers });

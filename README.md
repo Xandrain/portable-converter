@@ -166,8 +166,9 @@ Note: LibreOffice does not work reliably from a path containing non-ASCII charac
 
 ## Releases and updates
 
-Push a tag `vX.Y.Z` matching `__version__` (`src/universal_converter/__init__.py`): the
-**Build** workflow publishes a GitHub release with three zips:
+Run the **Build** workflow with "Publish the release" ticked (it tags `v<__version__>`
+from `src/universal_converter/__init__.py`), or push a tag `vX.Y.Z` matching it: the
+workflow publishes a GitHub release with three zips:
 
 - `UniversalConverter-X.Y.Z-win64.zip`: everything;
 - `UniversalConverter-X.Y.Z-win64-lite.zip`: without LibreOffice and pdf2docx (about

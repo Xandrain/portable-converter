@@ -159,7 +159,8 @@
         "pdfjs-dist"
       ],
       "usedBy": [
-        "Converters: PDF to images and text"
+        "Converters: PDF to images and text",
+        "Organize the pages of a PDF: thumbnails"
       ],
       "licenses": [
         {
@@ -169,6 +170,79 @@
         }
       ],
       "source": "https://github.com/mozilla/pdf.js"
+    },
+    {
+      "name": "qpdf",
+      "detail": "compiled to WebAssembly by Tommaso Pifferi (qpdf-wasm), with zlib and libjpeg-turbo",
+      "href": "https://qpdf.sourceforge.io/",
+      "packages": [
+        "@neslinesli93/qpdf-wasm"
+      ],
+      "usedBy": [
+        "Merge, split, organize, protect and unlock PDFs"
+      ],
+      "licenses": [
+        {
+          "label": "Apache-2.0 (qpdf)",
+          "file": "qpdf-apache-2.0.txt",
+          "from": "licenses/texts/qpdf-apache-2.0.txt"
+        },
+        {
+          "label": "notices (qpdf)",
+          "file": "qpdf-notice.txt",
+          "from": "licenses/texts/qpdf-notice.txt"
+        },
+        {
+          "label": "ISC (qpdf-wasm)",
+          "file": "qpdf-wasm.txt",
+          "from": "node_modules/@neslinesli93/qpdf-wasm/LICENSE"
+        },
+        {
+          "label": "zlib",
+          "file": "zlib.txt",
+          "from": "licenses/texts/zlib.txt"
+        },
+        {
+          "label": "IJG, BSD-3-Clause, zlib (libjpeg-turbo)",
+          "file": "libjpeg-turbo.txt",
+          "from": "licenses/texts/libjpeg-turbo.txt"
+        }
+      ],
+      "source": "https://github.com/qpdf/qpdf"
+    },
+    {
+      "name": "pdf-lib",
+      "detail": "the version maintained by Cantoo, with culori, node-html-better-parser and tslib",
+      "href": "https://github.com/cantoo-scribe/pdf-lib",
+      "packages": [
+        "@cantoo/pdf-lib"
+      ],
+      "usedBy": [
+        "Put images into a PDF"
+      ],
+      "licenses": [
+        {
+          "label": "MIT",
+          "file": "pdf-lib.txt",
+          "from": "node_modules/@cantoo/pdf-lib/LICENSE.md"
+        },
+        {
+          "label": "MIT (culori)",
+          "file": "culori.txt",
+          "from": "node_modules/culori/LICENSE"
+        },
+        {
+          "label": "MIT (node-html-better-parser)",
+          "file": "node-html-better-parser.txt",
+          "from": "node_modules/node-html-better-parser/LICENSE"
+        },
+        {
+          "label": "0BSD (tslib)",
+          "file": "tslib.txt",
+          "from": "node_modules/tslib/LICENSE.txt"
+        }
+      ],
+      "source": "https://github.com/cantoo-scribe/pdf-lib"
     },
     {
       "name": "ffmpeg.wasm",

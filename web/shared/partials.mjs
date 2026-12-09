@@ -53,7 +53,7 @@ const PARTIALS = {
             </div>
             <table id="table">
               <thead>
-                <tr><th>File</th><th>Size</th><th>Result</th><th class="narrow"><span class="sr-only">Remove</span></th></tr>
+                <tr><th>File</th><th>Size</th><th>Result</th><th class="narrow"><span class="sr-only">Order and remove</span></th></tr>
               </thead>
               <tbody></tbody>
             </table>

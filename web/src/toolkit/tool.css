@@ -20,3 +20,19 @@
 .compare-slider { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
 .compare-slider:focus-visible + * , .compare-stage:has(.compare-slider:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .compare figcaption { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
+.row-buttons { white-space: nowrap; text-align: right; }
+input[type="password"] { min-height: 36px; padding: 4px 8px; width: 100%; min-width: 0; border: 1px solid var(--line-strong); background: var(--bg); }
+input:disabled { opacity: 0.5; }
+
+/* Organize a PDF: the page thumbnails. */
+.pages-box { margin-top: 36px; border-top: 2px solid var(--ink); padding-top: 16px; }
+.pages { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 16px; }
+.page { display: grid; gap: 6px; justify-items: center; padding: 10px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: grab; }
+.page.dragging { opacity: 0.4; }
+.page .thumb { width: 150px; height: 150px; display: grid; place-items: center; }
+.page .thumb canvas { width: auto; height: auto; max-width: 150px; max-height: 150px; box-shadow: 0 0 0 1px var(--line-strong); transform: rotate(var(--turn, 0deg)); transition: transform 150ms; }
+.page-number { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.page-tools { display: flex; gap: 2px; }
+.page-button { min-height: 30px; min-width: 30px; padding: 0 6px; font-size: 0.95rem; }
+.page.deleted .thumb { opacity: 0.25; }
+.page.deleted .page-number { color: var(--error); font-weight: 600; }

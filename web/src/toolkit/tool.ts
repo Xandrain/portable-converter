@@ -46,6 +46,8 @@ export interface ToolSpec<S> {
   finished?: (results: { file: File; outputs: ToolOutput[] }[]) => void;
   /** Show the total size before and after in the summary (default true). */
   totals?: boolean;
+  /** Up and down buttons on each row: the order matters (merging). */
+  reorderable?: boolean;
   /** Only one file at a time (a PDF to split). */
   single?: boolean;
 }
@@ -144,8 +146,27 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       remove.setAttribute("aria-label", `Remove ${input.file.name}`);
       const name = el("td", { className: "name" }, input.file.name);
       if (input.folder) name.append(el("div", { className: "folder" }, input.folder));
-      const row = el("tr", {}, name, el("td", {}, formatSize(input.file.size)), el("td"), el("td", {}, remove));
+      const buttons = el("td", { className: "row-buttons" });
+      const row = el("tr", {}, name, el("td", {}, formatSize(input.file.size)), el("td"), buttons);
       const entry: Entry = { id: nextId++, file: input.file, folder: input.folder, row };
+      if (spec.reorderable) {
+        for (const [label, step] of [["↑", -1], ["↓", 1]] as const) {
+          const move = el("button", { type: "button", className: "link", textContent: label, title: step < 0 ? "Move up" : "Move down" });
+          move.setAttribute("aria-label", `Move ${input.file.name} ${step < 0 ? "up" : "down"}`);
+          move.addEventListener("click", () => {
+            if (running) return;
+            const i = entries.indexOf(entry);
+            const j = i + step;
+            if (j < 0 || j >= entries.length) return;
+            [entries[i], entries[j]] = [entries[j], entries[i]];
+            ui.tbody.replaceChildren(...entries.map((e) => e.row));
+            move.focus();
+            changed();
+          });
+          buttons.append(move);
+        }
+      }
+      buttons.append(remove);
       remove.addEventListener("click", () => {
         if (running) return;
         entries = entries.filter((e) => e !== entry);

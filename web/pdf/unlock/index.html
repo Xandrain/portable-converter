@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Remove a PDF password without uploading · haineaux.com</title>
+    <meta name="description" content="Remove the password and the printing or copying restrictions of a PDF you can open. In your browser with qpdf, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/pdf/unlock/" />
+  </head>
+  <body>
+    <!--#sitebar group="pdf" page="Unlock a PDF"-->
+    <header class="wrap intro">
+      <h1>Unlock a PDF</h1>
+      <p class="lead">Remove the password of a PDF you know the password of, and the restrictions on printing or copying. You get the same PDF without the lock.</p>
+    </header>
+
+    <main class="wrap" data-tool="unlock">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop PDF files here" accepted="Opens PDF." folders="yes"-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Password</h2>
+            <label class="field">Password <input id="txt-password" type="password" autocomplete="off" /></label>
+            <p class="hint">Leave it empty for a PDF that opens without a password but cannot be printed or copied.</p>
+          </section>
+          <!--#actions verb="Unlock"-->
+          <p class="credit">Runs on qpdf (Apache-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/pdfTools.ts"></script>
+  </body>
+</html>

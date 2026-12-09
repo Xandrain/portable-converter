@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Images to PDF without uploading them · haineaux.com</title>
+    <meta name="description" content="Put JPEG, PNG, WebP and other images into one PDF, one page per image, on A4, Letter or the size of the picture. In your browser, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/pdf/from-images/" />
+  </head>
+  <body>
+    <!--#sitebar group="pdf" page="Images to PDF"-->
+    <header class="wrap intro">
+      <h1>Put images into a PDF</h1>
+      <p class="lead">One page per image, in the order of the list. Scans, receipts, photos: JPEGs go in as they are, with no new compression.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop images or folders here" accepted="Opens JPEG, PNG, WebP, GIF, BMP and AVIF. Use the arrows to change the order."-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Page
+              <select id="cmb-page">
+                <option value="a4" selected>A4</option>
+                <option value="letter">US Letter</option>
+                <option value="image">Size of each image</option>
+              </select>
+            </label>
+            <label class="field">Margin
+              <select id="cmb-margin">
+                <option value="0">None</option>
+                <option value="10" selected>Small (10 mm)</option>
+                <option value="20">Wide (20 mm)</option>
+              </select>
+            </label>
+            <p class="hint">Landscape pictures get landscape pages.</p>
+          </section>
+          <!--#actions verb="Make the PDF"-->
+          <p class="credit">Runs on pdf-lib (MIT). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/imagesToPdf.ts"></script>
+  </body>
+</html>

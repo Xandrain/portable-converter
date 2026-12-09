@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Protect a PDF with a password without uploading · haineaux.com</title>
+    <meta name="description" content="Add a password to PDF files with AES-256 encryption, and choose whether people can print or copy. In your browser with qpdf, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/pdf/protect/" />
+  </head>
+  <body>
+    <!--#sitebar group="pdf" page="Protect a PDF"-->
+    <header class="wrap intro">
+      <h1>Protect a PDF with a password</h1>
+      <p class="lead">Nobody can open the file without the password. The encryption is AES-256, the strongest PDF readers support.</p>
+    </header>
+
+    <main class="wrap" data-tool="protect">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop PDF files here" accepted="Opens PDF." folders="yes"-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Password</h2>
+            <label class="field">Password <input id="txt-password" type="password" autocomplete="new-password" /></label>
+            <label class="field">Again <input id="txt-confirm" type="password" autocomplete="new-password" /></label>
+            <p id="password-error" class="error" hidden></p>
+            <p class="hint">Keep it somewhere safe: there is no way to open the file without it.</p>
+            <fieldset class="choices">
+              <legend>Once it is open, people can</legend>
+              <label class="check"><input id="chk-print" type="checkbox" checked /> Print it</label>
+              <label class="check"><input id="chk-copy" type="checkbox" checked /> Copy text and images</label>
+              <label class="check"><input id="chk-edit" type="checkbox" /> Change it</label>
+            </fieldset>
+          </section>
+          <!--#actions verb="Protect"-->
+          <p class="credit">Runs on qpdf (Apache-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/pdfTools.ts"></script>
+  </body>
+</html>

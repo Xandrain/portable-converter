@@ -44,14 +44,14 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Socle : registre des outils (`web/src/tools.ts`), hub avec zone de dépôt universelle, recherche et « Recently used », section `/tools/converters/` avec une page par conversion (150, générées depuis `spec/`), redirection de `/tools/convert/`, page `/tools/licenses/` générée depuis `web/licenses/components.json` et testée, sitemap | Fait |
-| 2 | Outils légers. **En ligne** : gabarit commun des pages d'outils (`web/src/toolkit/`, morceaux HTML partagés dans `web/shared/partials.mjs`), groupe Images avec compresser une image (jSquash), image vers SVG (vtracer, paquet officiel), alléger un SVG (svgo), retirer les métadonnées (sans réencoder). **Reste** : organiser et protéger un PDF, vidéo vers GIF (gifski), couper sans réencoder, normaliser le volume | En cours |
+| 2 | Outils légers. **En ligne** : gabarit commun des pages d'outils (`web/src/toolkit/`, morceaux HTML partagés dans `web/shared/partials.mjs`), groupe Images avec compresser une image (jSquash), image vers SVG (vtracer, paquet officiel), alléger un SVG (svgo), retirer les métadonnées (sans réencoder). groupe PDF avec fusionner, découper, organiser les pages (vignettes, pivoter, déplacer, supprimer), images vers PDF, protéger par mot de passe (AES-256), déverrouiller. qpdf fait toutes les opérations sur les pages (rien n'est recalculé, texte et liens intacts), pdf-lib sert seulement pour images vers PDF. **Reste** : vidéo vers GIF (gifski), couper sans réencoder, normaliser le volume | En cours |
 | 3 | PDF lourds : compresser un PDF (Ghostscript), PDF vers Word (pdf2docx sous Pyodide), OCR (tesseract.js) | À faire |
 | 4 | Office vers PDF et Markdown vers PDF (LibreOffice WASM) | À faire |
 | 5 | IA : transcription (Whisper), détourage | À faire |
 
 - **Décidé le 9 déc.** : groupes `/tools/converters/`, `/tools/images/`, `/tools/pdf/`, `/tools/media/` ; pages en anglais d'abord, textes prêts pour une traduction française plus tard ; règle Cloudflare de limitation de débit sur `/tools/engines/` créée par Alexandre (20 requêtes par 10 s et par IP).
 - **Ancienne adresse** : `/tools/convert/` redirige vers `/tools/converters/`. Son service worker est remplacé par un fichier qui vide les anciens caches et se désinstalle (`web/cloudflare/sw-retire.js`).
-- **Pages d'outils** : <https://haineaux.com/tools/images/compress/>, `/tools/images/to-svg/`, `/tools/images/optimize-svg/`, `/tools/images/remove-metadata/`. Chaque page a la liste des fichiers avec la taille avant et après, un aperçu avant/après à curseur pour les images, le téléchargement en zip pour plusieurs fichiers et une ligne « Next: » qui passe le résultat à un autre outil sans nouveau dépôt.
+- **Pages d'outils** : <https://haineaux.com/tools/images/compress/>, `/tools/images/to-svg/`, `/tools/images/optimize-svg/`, `/tools/images/remove-metadata/`, `/tools/pdf/merge/`, `/tools/pdf/split/`, `/tools/pdf/organize/`, `/tools/pdf/from-images/`, `/tools/pdf/protect/`, `/tools/pdf/unlock/`. Chaque page a la liste des fichiers avec la taille avant et après, un aperçu avant/après à curseur pour les images, le téléchargement en zip pour plusieurs fichiers et une ligne « Next: » qui passe le résultat à un autre outil sans nouveau dépôt.
 - **Licences** : <https://haineaux.com/tools/licenses/>. Un test fait échouer le build si une dépendance de `web/package.json` n'y figure pas.
 
 ## Version web
@@ -99,7 +99,7 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 
 - **9 déc. 2026**
   - Audit GitHub des projets open source, application Windows mise en pause, plan d'import de 16 outils sur le site, puis étape 1 (hub, 150 pages de conversion, licences).
-  - Étape 2 commencée : quatre outils d'images en ligne (compresser, image vers SVG, alléger un SVG, retirer les métadonnées).
+  - Étape 2 commencée : quatre outils d'images en ligne (compresser, image vers SVG, alléger un SVG, retirer les métadonnées), puis six outils PDF (fusionner, découper, organiser, images vers PDF, protéger, déverrouiller).
   - v0.2.0 publiée.
   - Spécification partagée.
   - Version web en ligne : images, SVG et PDF, puis passage sous `/tools`, puis vidéo et audio, puis Markdown, mode hors ligne et licences.

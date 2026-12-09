@@ -10,7 +10,8 @@
     "preview": "npm run build && wrangler dev --config cloudflare/wrangler.jsonc",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p cloudflare",
-    "deploy": "wrangler deploy --config cloudflare/wrangler.jsonc"
+    "deploy": "wrangler deploy --config cloudflare/wrangler.jsonc",
+    "e2e": "node e2e/run.mjs"
   },
   "dependencies": {
     "@bentopdf/gs-wasm": "^0.1.1",

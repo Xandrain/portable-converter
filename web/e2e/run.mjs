@@ -1,0 +1,143 @@
+// End-to-end checks of every tool with the files of e2e/fixtures/ (make-fixtures.py), in
+// Chromium (Playwright). For each case: the time to the result, what came out, and the
+// two privacy rules: no request leaves the site's origin, and the Content-Security-Policy
+// reports no violation. Needs a served build: `npx vite preview --port 4173` after
+// `npm run build`, then `node e2e/run.mjs [filter]`. Engines from R2 come from
+// node_modules (vite.config.ts); the Whisper models are not on npm, so transcription is
+// only checked up to its model download.
+import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { readFileSync, writeFileSync } from "node:fs";
+
+// Playwright from the project if installed, else the global one.
+const require = createRequire(import.meta.url);
+const { chromium } = (() => {
+  try {
+    return require("playwright");
+  } catch {
+    return require(`${execSync("npm root -g").toString().trim()}/playwright`);
+  }
+})();
+
+const BASE = process.env.BASE ?? "http://localhost:4173";
+// Given as bytes: Playwright does not pass a file whose path has non-ASCII characters.
+const FX = (name) => ({ name, mimeType: "application/octet-stream", buffer: readFileSync(fileURLToPath(new URL("fixtures/", import.meta.url)) + name) });
+const filter = process.argv[2] ?? "";
+
+const jpegHead = (h) => h.startsWith("ffd8ff");
+const pdfHead = (h) => h.startsWith("255044462d"); // %PDF-
+const zipHead = (h) => h.startsWith("504b0304");
+
+/** Byte offsets of EXIF GPS / camera strings left in a JPEG. */
+const leaks = (bytes) => ["TestCam", "SERIAL123", "Model X"].filter((s) => Buffer.from(bytes).includes(s));
+
+// [name, page, files, setup, expect(result) -> error text or ""]
+const CASES = [
+  ["compress jpg", "images/compress/", ["photo-gps.jpg"], null, (r) => (jpegHead(r.head) && !leaks(r.bytes).length ? "" : `metadata left: ${leaks(r.bytes)}`)],
+  ["compress png->jpg alpha", "images/compress/", ["alpha.png"], async (p) => p.selectOption("#cmb-format", "jpg"), (r) => (jpegHead(r.head) ? "" : "not jpeg")],
+  ["to-svg", "images/to-svg/", ["alpha.png"], null, (r) => (r.text.includes("<svg") ? "" : "no svg")],
+  ["optimize-svg", "images/optimize-svg/", ["logo.svg"], null, (r) => (!r.text.includes("Inkscape") && r.text.includes("<svg") ? "" : "not optimized")],
+  ["remove-metadata", "images/remove-metadata/", ["photo-gps.jpg"], null, (r) => (!leaks(r.bytes).length ? "" : `left: ${leaks(r.bytes)}`)],
+  ["remove-background", "images/remove-background/", ["alpha.png"], null, (r) => (r.head.startsWith("89504e47") ? "" : "not png")],
+  ["merge", "pdf/merge/", ["three-pages.pdf", "one-page.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["split", "pdf/split/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) || pdfHead(r.head) ? "" : "bad")],
+  ["organize", "pdf/organize/", ["three-pages.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click("#btn-rotate-all"); }, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["from-images", "pdf/from-images/", ["photo-gps.jpg", "alpha.png"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["protect", "pdf/protect/", ["one-page.pdf"], async (p) => { await p.fill("#txt-password", "s3cret!"); await p.fill("#txt-confirm", "s3cret!"); }, (r) => (r.text.includes("/Encrypt") ? "" : "not encrypted")],
+  ["compress pdf", "pdf/compress/", ["three-pages.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["ocr", "pdf/ocr/", ["scan.png"], null, (r) => (pdfHead(r.head) || /hello/i.test(r.text) ? "" : "no text")],
+  ["to-word", "pdf/to-word/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) ? "" : "not docx")],
+  ["from-office docx", "pdf/from-office/", ["letter.docx"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["from-markdown", "pdf/from-markdown/", ["notes.md"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["to-gif", "media/to-gif/", ["clip.webm"], null, (r) => (r.head.startsWith("474946") ? "" : "not gif")],
+  ["trim", "media/trim/", ["clip.webm"], async (p) => { await p.fill("#time-start", "1"); await p.fill("#time-end", "2"); }, (r) => (r.size > 1000 ? "" : "empty")],
+  ["normalize", "media/normalize/", ["quiet.wav"], null, (r) => (r.size > 1000 ? "" : "empty")],
+  ["convert heic page jpg->png", "converters/jpg-to-png/", ["photo-gps.jpg"], null, (r) => (r.head.startsWith("89504e47") ? "" : "not png")],
+  ["convert jpg->tiff (IM path, exif)", "converters/jpg-to-tiff/", ["photo-gps.jpg"], null, (r) => (!leaks(r.bytes).length ? "" : `metadata left: ${leaks(r.bytes)}`)],
+  ["convert png->jpg alpha", "converters/png-to-jpg/", ["alpha.png"], null, (r) => (jpegHead(r.head) ? "" : "not jpeg")],
+  ["convert webm->mp3", "converters/webm-to-mp3/", ["clip.webm"], null, (r) => (r.size > 1000 ? "" : "empty")],
+  ["convert md->html", "converters/md-to-html/", ["notes.md"], null, (r) => (r.text.includes("<table") ? "" : "no table")],
+  ["convert pdf->png", "converters/pdf-to-png/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) ? "" : "not zip")],
+  ["convert rtf->pdf", "converters/rtf-to-pdf/", ["letter.rtf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  // Edge cases: what the user is told.
+  ["edge empty", "images/compress/", ["empty.jpg"], null, null],
+  ["edge corrupt", "images/compress/", ["corrupt.jpg"], null, null],
+  ["edge corrupt pdf", "pdf/merge/", ["corrupt.pdf", "one-page.pdf"], null, null],
+  ["edge wrong extension", "images/compress/", ["jpeg-named.png"], null, null],
+  ["edge no extension", "images/compress/", ["no-extension"], null, null],
+  ["edge unicode name", "images/compress/", ["été 東京 #1 (copie).jpg"], null, (r) => (r.name.startsWith("été 東京 #1 (copie)") ? "" : `name ${r.name}`)],
+  ["edge converter no extension", "converters/", ["no-extension"], null, null],
+];
+
+const browser = await chromium.launch();
+const report = [];
+for (const [name, path, files, setup, expect] of CASES) {
+  if (filter && !name.includes(filter)) continue;
+  const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const foreign = [];
+  const consoleErrors = [];
+  page.on("request", (req) => {
+    const u = new URL(req.url());
+    if (!["http:", "https:"].includes(u.protocol)) return;
+    if (u.origin !== new URL(BASE).origin) foreign.push(req.url());
+  });
+  page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text().slice(0, 200)));
+  await page.addInitScript(() => {
+    globalThis.__csp = [];
+    addEventListener("securitypolicyviolation", (e) => globalThis.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  const row = { name, path };
+  try {
+    await page.goto(`${BASE}/tools/${path}`, { waitUntil: "networkidle" });
+    const converter = path.startsWith("converters/");
+    await page.setInputFiles("#pick-files", files.map(FX));
+    if (setup) await setup(page);
+    const t0 = Date.now();
+    const run = converter ? "#btn-convert" : "#btn-run";
+    if (await page.locator(run).isDisabled()) {
+      row.outcome = "not started";
+    } else {
+      await page.click(run);
+      await page.waitForFunction(
+        (c) => {
+          const dl = document.getElementById("download");
+          if (dl && !dl.hidden) return true;
+          const s = document.getElementById("summary")?.textContent ?? "";
+          return c ? /failed|cancelled|converted/.test(s) : /done|failed|Done/.test(s);
+        },
+        converter,
+        { timeout: 240_000 },
+      );
+      row.ms = Date.now() - t0;
+      const dl = await page.evaluate(async () => {
+        const a = document.getElementById("download");
+        if (!a || a.hidden || !a.href) return null;
+        const buf = new Uint8Array(await (await fetch(a.href)).arrayBuffer());
+        return { name: a.download, size: buf.length, bytes: [...buf] };
+      });
+      if (dl) {
+        const bytes = Uint8Array.from(dl.bytes);
+        const r = { name: dl.name, size: dl.size, bytes, head: Buffer.from(bytes.slice(0, 8)).toString("hex"), text: Buffer.from(bytes).toString("latin1") };
+        row.output = `${dl.name} (${dl.size} B)`;
+        if (expect) row.check = expect(r) || "ok";
+      } else row.output = null;
+    }
+    row.shown = (await page.evaluate(() => [...document.querySelectorAll("#skipped:not([hidden]), td.state-failed, .state-failed, #summary, #format-hint:not([hidden])")].map((e) => e.textContent.trim()).filter(Boolean).join(" | "))).slice(0, 300);
+    row.csp = await page.evaluate(() => globalThis.__csp);
+  } catch (err) {
+    row.error = String(err.message ?? err).split("\n")[0];
+  }
+  row.foreign = foreign;
+  if (consoleErrors.length) row.console = consoleErrors.slice(0, 3);
+  report.push(row);
+  console.log(JSON.stringify(row));
+  await ctx.close();
+}
+await browser.close();
+const out = process.env.OUT;
+if (out) writeFileSync(out, JSON.stringify(report, null, 1));
+const bad = report.filter((r) => r.error || (r.check && r.check !== "ok") || r.foreign.length || r.csp?.length);
+console.log(`\n${report.length} cases, ${bad.length} with problems`);
+process.exitCode = bad.length ? 1 : 0;

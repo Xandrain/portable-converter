@@ -125,9 +125,10 @@ jobs:
             if (Test-Path "$upd\$left") { throw "good update: $left is still there" }
           }
           "good update applied and confirmed"
-          # 2. A broken update is rolled back and the previous version starts.
+          # 2. A broken update (a program that exits without confirming, like a crash)
+          #    is rolled back and the previous version starts.
           New-Item -ItemType Directory "$upd\staged\app" -Force | Out-Null
-          Set-Content "$upd\staged\app\UniversalConverterApp.exe" "not a program"
+          Copy-Item "$env:SystemRoot\System32\whoami.exe" "$upd\staged\app\UniversalConverterApp.exe"
           Set-Content "$upd\staged\READY.json" '{"version": "broken"}'
           Remove-Item "$root\data\logs\version.txt" -ErrorAction SilentlyContinue
           $p = Start-Process $launcher -ArgumentList "--version" -Wait -PassThru

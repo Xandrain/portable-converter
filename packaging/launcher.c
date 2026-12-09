@@ -171,6 +171,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdline, int show) {
     (void)inst; (void)prev; (void)cmdline; (void)show;
     static wchar_t exe[P], line[2 * P];
 
+    /* No system popups (e.g. for a damaged app\ exe): report errors ourselves. */
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
     wchar_t flag[8];
     quiet = GetEnvironmentVariableW(L"UC_LAUNCHER_QUIET", flag, 8) > 0;
     DWORD n = GetModuleFileNameW(NULL, self, P);

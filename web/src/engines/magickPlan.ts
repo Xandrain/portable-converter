@@ -16,7 +16,21 @@ export interface MagickPlan {
   defines: [string, string, string][];
   /** TIFF / PDF compression: "LZW", "Zip", "JPEG", or null. */
   compression: string | null;
+  /**
+   * JPEG, WebP and PNG are encoded by jSquash (MozJPEG, libwebp, OxiPNG: smaller files
+   * at the same quality); ImageMagick still reads, turns and resizes the image. Null
+   * for the other formats, written by ImageMagick.
+   */
+  jsquash: JsquashPlan | null;
 }
+
+export type JsquashPlan =
+  | { codec: "jpeg"; quality: number; chromaSubsample: 1 | 2 }
+  | { codec: "webp"; quality: number; method: number }
+  | { codec: "oxipng"; level: number };
+
+/** OxiPNG level for the Compression setting (6 is far slower for little gain). */
+const OXIPNG_LEVEL: Record<string, number> = { fast: 1, balanced: 2, maximum: 4 };
 
 export function magickPlan(output: string, s: ConversionSettings): MagickPlan {
   const plan: MagickPlan = {
@@ -26,6 +40,7 @@ export function magickPlan(output: string, s: ConversionSettings): MagickPlan {
     quality: ["jpg", "webp", "pdf"].includes(output) ? Number(engineValue("image_quality", s.quality)) : null,
     defines: [],
     compression: null,
+    jsquash: null,
   };
   if (output === "ico") {
     plan.maxEdge = Math.min(plan.maxEdge ?? 256, 256);
@@ -41,6 +56,9 @@ export function magickPlan(output: string, s: ConversionSettings): MagickPlan {
   } else if (output === "pdf") {
     plan.compression = "JPEG";
   }
+  if (output === "jpg") plan.jsquash = { codec: "jpeg", quality: plan.quality!, chromaSubsample: s.quality === "high" ? 1 : 2 };
+  if (output === "webp") plan.jsquash = { codec: "webp", quality: plan.quality!, method: Number(engineValue("webp_method", s.compression)) };
+  if (output === "png") plan.jsquash = { codec: "oxipng", level: OXIPNG_LEVEL[s.compression] ?? 2 };
   return plan;
 }
 

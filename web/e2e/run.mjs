@@ -126,6 +126,7 @@ for (const [name, path, files, setup, expect] of CASES) {
         const bytes = Uint8Array.from(dl.bytes);
         const r = { name: dl.name, size: dl.size, bytes, head: Buffer.from(bytes.slice(0, 8)).toString("hex"), text: Buffer.from(bytes).toString("latin1") };
         row.output = `${dl.name} (${dl.size} B)`;
+        if (process.env.SAVE) writeFileSync(`${process.env.SAVE}/${name.replace(/[^\w.-]+/g, "_")}-${dl.name.replace(/[^\w.-]+/g, "_")}`, bytes);
         if (expect) row.check = expect(r) || "ok";
       } else {
         row.output = null;

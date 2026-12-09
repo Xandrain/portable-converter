@@ -236,6 +236,7 @@ function refresh(): void {
   }
   // A conversion page shows its output format before any file is added.
   if (!formats.length && preset && FORMATS.some((f) => f.id === preset)) ui.cmbFormat.add(new Option(displayName(getFormat(preset)), preset));
+  if (!ui.cmbFormat.options.length) ui.cmbFormat.add(new Option("—", ""));
   if (formatChosen && now.includes(previous)) ui.cmbFormat.value = previous;
   else if (preset && now.includes(preset)) ui.cmbFormat.value = preset;
   else if (now.includes(previous)) ui.cmbFormat.value = previous;

@@ -65,7 +65,7 @@ const PARTIALS = {
             ${folders === "yes" ? `<input id="pick-folder" type="file" webkitdirectory multiple hidden />` : ""}
           </section>
           <p class="accepted">${esc(accepted)}</p>
-          <p id="skipped" class="note" hidden></p>
+          <p id="skipped" class="note" aria-live="polite" hidden></p>
           <section class="files" aria-label="Selected files">
             <div class="row between files-head">
               <h2 id="files-title">No files</h2>

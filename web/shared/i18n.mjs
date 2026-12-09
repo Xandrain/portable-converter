@@ -46,7 +46,7 @@ export function langSwitch(path, lang) {
     const current = l === lang ? ' aria-current="true"' : "";
     return `<li><a href="${esc(localize(path, l))}" hreflang="${l}" lang="${l}" data-lang="${l}"${current}>${FLAGS[l]}<span>${l.toUpperCase()}</span><small>${LANG_NAMES[l]}</small></a></li>`;
   }).join("");
-  return `<nav class="lang-switch" aria-label="${label}"><details><summary class="button theme-toggle" title="${fr ? "Changer de langue" : "Change language"}" aria-label="${fr ? "Langue\u00a0:" : "Language:"} ${LANG_NAMES[lang]}">${FLAGS[lang]}<span>${lang.toUpperCase()}</span>${CHEVRON}</summary><ul class="lang-menu">${items}</ul></details></nav>`;
+  return `<nav class="lang-switch" aria-label="${label}"><details><summary class="button theme-toggle" title="${fr ? "Changer de langue" : "Change language"}" aria-label="${lang.toUpperCase()}, ${fr ? "langue\u00a0:" : "language:"} ${LANG_NAMES[lang]}">${FLAGS[lang]}<span>${lang.toUpperCase()}</span>${CHEVRON}</summary><ul class="lang-menu">${items}</ul></details></nav>`;
 }
 
 /* Flags drawn in SVG: emoji flags do not show on Windows. */

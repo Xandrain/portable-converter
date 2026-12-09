@@ -32,6 +32,10 @@ header.top { padding-top: 28px; }
 h1 { margin: 0 0 4px; font-size: 1.6rem; }
 h2 { margin: 0 0 10px; font-size: 1.05rem; }
 .tagline, .muted { color: var(--muted); }
+.tagline { margin: 0 0 10px; }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.9rem; }
+.facts li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+@media (max-width: 720px) { .facts { grid-template-columns: 1fr; } }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .between { justify-content: space-between; }
 .drop {

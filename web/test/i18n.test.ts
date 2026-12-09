@@ -120,7 +120,7 @@ describe("French addresses", () => {
     const html = langSwitch("/tools/pdf/merge/", "fr");
     expect(html).toContain('href="/tools/pdf/merge/" hreflang="en" lang="en" data-lang="en"');
     expect(html).toContain('href="/tools/fr/pdf/merge/" hreflang="fr" lang="fr" data-lang="fr" aria-current="true"');
-    expect(html).toContain('aria-label="Langue\u00a0: Français"');
+    expect(html).toContain('aria-label="FR, langue\u00a0: Français"');
     expect(langSwitch("/tools/pdf/merge/", "en")).toContain('href="/tools/fr/pdf/merge/" hreflang="fr" lang="fr" data-lang="fr"');
   });
 });

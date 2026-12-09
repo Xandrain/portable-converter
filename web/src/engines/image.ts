@@ -1,0 +1,114 @@
+// "image" engine: raster images with ImageMagick compiled to WebAssembly, run in Web
+// Workers. The 16 MB engine is downloaded the first time an image is converted.
+import { magickPlan, type MagickPlan } from "./magickPlan";
+import type { MagickRequest, MagickResponse } from "./magick.worker";
+import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
+import { outputExtension } from "../formats";
+import { stem } from "../output";
+
+class MagickWorker {
+  private readonly worker = new Worker(new URL("./magick.worker.ts", import.meta.url), { type: "module" });
+  private next = 1;
+  private readonly pending = new Map<number, { resolve: (d: Uint8Array) => void; reject: (e: Error) => void }>();
+
+  constructor() {
+    this.worker.onmessage = (event: MessageEvent<MagickResponse>) => {
+      const job = this.pending.get(event.data.id);
+      if (!job) return;
+      this.pending.delete(event.data.id);
+      if ("error" in event.data) job.reject(new ConversionError(`ImageMagick: ${event.data.error}`));
+      else job.resolve(event.data.data);
+    };
+    this.worker.onerror = (event) => {
+      for (const job of this.pending.values()) job.reject(new ConversionError(event.message || "The image engine stopped."));
+      this.pending.clear();
+    };
+  }
+
+  run(data: Uint8Array, plan: MagickPlan): Promise<Uint8Array> {
+    const id = this.next++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.worker.postMessage({ id, data, plan } satisfies MagickRequest, [data.buffer]);
+    });
+  }
+
+  terminate(): void {
+    this.worker.terminate();
+  }
+}
+
+/** A few workers, each converting one image at a time. */
+class MagickPool {
+  private readonly idle: MagickWorker[] = [];
+  private created = 0;
+  private readonly waiting: ((w: MagickWorker) => void)[] = [];
+
+  constructor(private readonly size: number) {}
+
+  async run(data: Uint8Array, plan: MagickPlan, signal?: AbortSignal): Promise<Uint8Array> {
+    const worker = await this.acquire();
+    let aborted = false;
+    const onAbort = () => {
+      // A worker cannot be interrupted: replace it.
+      aborted = true;
+      worker.terminate();
+      this.created--;
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      return await worker.run(data, plan);
+    } finally {
+      signal?.removeEventListener("abort", onAbort);
+      if (!aborted) this.release(worker);
+      else this.wake();
+    }
+  }
+
+  private acquire(): Promise<MagickWorker> {
+    const worker = this.idle.pop();
+    if (worker) return Promise.resolve(worker);
+    if (this.created < this.size) {
+      this.created++;
+      return Promise.resolve(new MagickWorker());
+    }
+    return new Promise((resolve) => this.waiting.push(resolve));
+  }
+
+  private release(worker: MagickWorker): void {
+    const next = this.waiting.shift();
+    if (next) next(worker);
+    else this.idle.push(worker);
+  }
+
+  private wake(): void {
+    const next = this.waiting.shift();
+    if (next) {
+      this.created++;
+      next(new MagickWorker());
+    }
+  }
+}
+
+const CONCURRENCY = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+export const magickPool = new MagickPool(CONCURRENCY);
+
+/** Convert image bytes with the plan for `output` and the task's settings. */
+export async function runMagick(data: Uint8Array, output: string, task: Task, signal?: AbortSignal): Promise<Uint8Array> {
+  return magickPool.run(data, magickPlan(output, task.settings), signal);
+}
+
+export function single(task: Task, data: Uint8Array): OutputFile[] {
+  return [{ name: stem(task.file.name) + outputExtension(task.outputFormat), data: new Blob([data as BlobPart]) }];
+}
+
+export const imageEngine: Engine = {
+  id: "image",
+  label: "ImageMagick",
+  concurrency: CONCURRENCY,
+  async convert(task: Task, ctx: EngineContext): Promise<OutputFile[]> {
+    const data = new Uint8Array(await task.file.arrayBuffer());
+    ctx.progress(null);
+    return single(task, await runMagick(data, task.outputFormat, task, ctx.signal));
+  },
+};

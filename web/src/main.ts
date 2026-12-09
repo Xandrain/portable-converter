@@ -1,4 +1,5 @@
 import "./style.css";
+import "./engines";
 import { engineAvailable, getEngine } from "./engines/registry";
 import type { Task } from "./engines/types";
 import { canPickDirectories, filterInputs, fromDataTransfer, fromFileList, type InputFile } from "./files";
@@ -253,6 +254,7 @@ function resetResults(): void {
   if (ui.download.href) URL.revokeObjectURL(ui.download.href);
   ui.download.hidden = true;
   ui.download.removeAttribute("href");
+  ui.download.textContent = "Download";
   ui.progress.value = 0;
   ui.summary.textContent = "";
   for (const entry of entries) {
@@ -291,13 +293,15 @@ function convert(): void {
     },
     async finished() {
       const c = queue!.counts();
-      const url = await sink.close();
+      const result = await sink.close();
       const parts = [`${c.done} converted`];
       if (c.failed) parts.push(`${c.failed} failed`);
       if (c.cancelled) parts.push(`${c.cancelled} cancelled`);
       ui.summary.textContent = `${parts.join(", ")} (${sink.label}).`;
-      if (url && c.done) {
-        ui.download.href = url;
+      if (result && c.done) {
+        ui.download.href = result.url;
+        ui.download.download = result.name;
+        ui.download.textContent = result.name.endsWith(".zip") ? "Download zip" : `Download ${result.name}`;
         ui.download.hidden = false;
         ui.download.click();
       }

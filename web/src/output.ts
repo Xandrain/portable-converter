@@ -4,12 +4,17 @@ import { Zip, ZipPassThrough } from "fflate";
 import { outputExtension } from "./formats";
 import type { OutputFile, Task } from "./engines/types";
 
+export interface Download {
+  url: string;
+  name: string;
+}
+
 export interface OutputSink {
   /** Short description for the UI ("folder Photos", "zip download"). */
   readonly label: string;
   write(path: string, data: Blob): Promise<void>;
-  /** Called once when the batch is over; returns a download URL for zips. */
-  close(): Promise<string | null>;
+  /** Called once when the batch is over; returns what to download, if anything. */
+  close(): Promise<Download | null>;
 }
 
 /** Name of a task's output without extension: the source name minus its extension. */
@@ -39,9 +44,15 @@ function unique(stemPath: string, ext: string, used: Set<string>): string {
   return candidate;
 }
 
+/**
+ * Downloads the results: a single converted file as itself, several as one zip
+ * (keeping the folders of the source files).
+ */
 export class ZipSink implements OutputSink {
-  readonly label = "zip download";
+  readonly label = "download";
   private readonly parts: Uint8Array[] = [];
+  private first: { path: string; data: Blob } | null = null;
+  private count = 0;
   private readonly zip: Zip;
   private done: Promise<void>;
 
@@ -62,6 +73,8 @@ export class ZipSink implements OutputSink {
   private chain: Promise<void> = Promise.resolve();
 
   write(path: string, data: Blob): Promise<void> {
+    this.count++;
+    if (this.count === 1) this.first = { path, data };
     // One entry at a time: jobs finish in any order, a zip is written in sequence.
     this.chain = this.chain.then(() => this.add(path, data));
     return this.chain;
@@ -80,12 +93,17 @@ export class ZipSink implements OutputSink {
     entry.push(new Uint8Array(0), true);
   }
 
-  async close(): Promise<string | null> {
+  async close(): Promise<Download | null> {
     await this.chain;
     this.zip.end();
     await this.done;
+    if (this.count === 0) return null;
+    if (this.count === 1 && this.first) {
+      const name = this.first.path.split("/").pop() as string;
+      return { url: URL.createObjectURL(this.first.data), name };
+    }
     const blob = new Blob(this.parts as BlobPart[], { type: "application/zip" });
-    return URL.createObjectURL(blob);
+    return { url: URL.createObjectURL(blob), name: "converted.zip" };
   }
 }
 
@@ -111,7 +129,7 @@ export class DirectorySink implements OutputSink {
     await data.stream().pipeTo(writable);
   }
 
-  async close(): Promise<string | null> {
+  async close(): Promise<Download | null> {
     return null;
   }
 }

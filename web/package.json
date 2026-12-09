@@ -13,7 +13,9 @@
     "deploy": "wrangler deploy --config cloudflare/wrangler.jsonc"
   },
   "dependencies": {
-    "fflate": "^0.8.4"
+    "@imagemagick/magick-wasm": "^0.0.46",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261207.1",

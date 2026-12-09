@@ -9,7 +9,7 @@
   <body>
     <header class="top">
       <h1>Universal Converter</h1>
-      <p class="tagline">Convert images, video, audio and Markdown in your browser. Your files never leave your computer.</p>
+      <p class="tagline">Convert images, SVG and PDF in your browser, with video, audio and Markdown coming next. Your files never leave your computer.</p>
     </header>
 
     <main>
@@ -48,7 +48,7 @@
           <p id="format-hint" class="note" hidden></p>
           <fieldset class="dest">
             <legend>Save converted files</legend>
-            <label class="check"><input type="radio" name="dest" value="zip" checked /> Download as a zip file</label>
+            <label class="check"><input type="radio" name="dest" value="zip" checked /> Download (several files come as one zip)</label>
             <label class="check" id="dest-folder-row"><input type="radio" name="dest" value="folder" /> In a folder…
               <span id="dest-folder-name" class="muted"></span></label>
           </fieldset>
@@ -78,7 +78,7 @@
         <span id="summary" class="muted"></span>
         <button id="btn-cancel" type="button" hidden>Cancel</button>
         <button id="btn-convert" type="button" class="primary" disabled>Convert</button>
-        <a id="download" class="button primary" hidden download="converted.zip">Download zip</a>
+        <a id="download" class="button primary" hidden download>Download</a>
       </section>
     </main>
 

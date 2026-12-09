@@ -44,7 +44,11 @@ const html = readFileSync(here(APP + "index.html"), "utf8");
 const entry = [...html.matchAll(/(?:src|href)="\/tools\/convert\/([^"]+)"/g)].map((m) => m[1]);
 const shell = ["", ...new Set(entry), "icon.svg", "manifest.webmanifest", "licenses/"].map((f) => BASE + f);
 const all = [...files.filter((f) => !f.endsWith("index.html")).map((f) => BASE + f), ...largeFiles().map((f) => ENGINES_PATH + f.key)];
-const build = createHash("sha256").update(JSON.stringify([shell, all])).digest("hex").slice(0, 12);
+// The build id also covers the content of the app files: unhashed ones such as site.css
+// and theme.js are cached as they are, so a change must start a new cache.
+const hash = createHash("sha256").update(JSON.stringify([shell, all]));
+for (const f of files.sort()) hash.update(f).update(readFileSync(here(APP + f)));
+const build = hash.digest("hex").slice(0, 12);
 const sw = readFileSync(here("./sw.template.js"), "utf8")
   .replace("__BUILD__", JSON.stringify(build))
   .replace("__SHELL__", JSON.stringify(shell))

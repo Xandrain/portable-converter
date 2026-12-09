@@ -35,6 +35,8 @@ Both versions read the same [`spec/`](spec/README.md) (formats, conversion route
 settings), so a conversion is declared once. Web development: `cd web && npm ci &&
 npm run dev`; tests: `npm test`; deployment: `.github/workflows/web.yml` (Cloudflare).
 
+Project status and progress: [`STATUS.md`](STATUS.md).
+
 Versions, download URLs and SHA-256 hashes are pinned in [`engines.json`](engines.json);
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) is generated from it
 (`python tools/notices.py`).

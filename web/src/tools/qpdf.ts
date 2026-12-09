@@ -2,6 +2,7 @@
 import wasmUrl from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
 import { isCached } from "../toolkit/tool";
 import type { QpdfRequest, QpdfResult } from "./qpdf.worker";
+import { t } from "../i18n";
 
 export class QpdfError extends Error {
   constructor(
@@ -17,11 +18,11 @@ export const qpdfEngine = { size: "1.4 MB", cached: () => isCached(new URL(wasmU
 
 /** A short message for a person, from qpdf's output. */
 export function explain(details: string): string {
-  if (/invalid password/i.test(details)) return "Wrong password.";
-  if (/not a PDF file|can't find PDF header/i.test(details)) return "This file is not a PDF.";
-  if (/unable to find trailer|xref/i.test(details)) return "This PDF is too damaged to be read.";
-  if (/range|page.*(out of|does not exist)|invalid page/i.test(details)) return "Some of these pages are not in the PDF.";
-  const line = details.split("\n").find((l) => l.trim()) ?? "qpdf stopped.";
+  if (/invalid password/i.test(details)) return t("Wrong password.");
+  if (/not a PDF file|can't find PDF header/i.test(details)) return t("This file is not a PDF.");
+  if (/unable to find trailer|xref/i.test(details)) return t("This PDF is too damaged to be read.");
+  if (/range|page.*(out of|does not exist)|invalid page/i.test(details)) return t("Some of these pages are not in the PDF.");
+  const line = details.split("\n").find((l) => l.trim()) ?? t("qpdf stopped.");
   return line.replace(/^(qpdf|this\.program): /, "").replace(/\/in\/\d+\.pdf: /, "");
 }
 
@@ -33,7 +34,7 @@ export function runQpdf(req: QpdfRequest): Promise<{ name: string; data: Uint8Ar
       if (r.ok) resolve(r.outputs);
       else reject(new QpdfError(explain(r.error), r.code, r.error));
     };
-    worker.onerror = (e) => reject(new Error(e.message || "qpdf stopped (not enough memory?)."));
+    worker.onerror = (e) => reject(new Error(e.message || t("qpdf stopped (not enough memory?).")));
     worker.postMessage(req);
   }).finally(() => worker.terminate());
 }

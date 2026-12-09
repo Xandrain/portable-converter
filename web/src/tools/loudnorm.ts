@@ -1,6 +1,7 @@
 // "Normalize the volume": the two passes of FFmpeg's loudnorm filter (EBU R128), as the
 // ffmpeg-normalize tool does them. Pass 1 measures, pass 2 corrects with the measures
 // in linear mode, so the sound is turned up or down without being squashed.
+import { t } from "../i18n";
 
 export interface Target {
   /** Integrated loudness, LUFS. */
@@ -40,9 +41,9 @@ export function parseMeasured(log: string[]): Measured {
   const text = log.join("\n");
   const start = text.lastIndexOf("{");
   const end = text.lastIndexOf("}");
-  if (start < 0 || end < start) throw new Error("The loudness could not be measured.");
+  if (start < 0 || end < start) throw new Error(t("The loudness could not be measured."));
   const m = JSON.parse(text.slice(start, end + 1)) as Measured;
-  if (!Number.isFinite(Number(m.input_i))) throw new Error("This file has no sound to measure (silence?).");
+  if (!Number.isFinite(Number(m.input_i))) throw new Error(t("This file has no sound to measure (silence?)."));
   return m;
 }
 
@@ -64,7 +65,7 @@ export function encoderArgs(ext: string, sampleRate: number | null): string[] {
     webm: ["-c:v", "copy", "-c:a", "libopus", "-b:a", "160k"],
   };
   const args = audio[ext];
-  if (!args) throw new Error(`.${ext} files are not supported here.`);
+  if (!args) throw new Error(t(".{ext} files are not supported here.", { ext }));
   // Opus only takes 48 kHz.
   return ext === "webm" ? [...args, "-ar", "48000"] : [...args, ...rate];
 }

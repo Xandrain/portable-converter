@@ -10,6 +10,7 @@ import { maxEdge, type ConversionSettings } from "../settings";
 import { stem } from "../output";
 import { buildCommand, outputDuration, parseProbe, parseProgress, trimWindow } from "./ffmpegArgs";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
+import { t } from "../i18n";
 
 declare const __FFMPEG_WASM__: string;
 
@@ -101,7 +102,7 @@ export function ffmpeg(): Promise<FFmpeg> {
     return ff;
   })().catch((error) => {
     instance = null;
-    throw new ConversionError(`Could not load FFmpeg: ${error instanceof Error ? error.message : error}`);
+    throw new ConversionError(t("Could not load FFmpeg: {details}", { details: error instanceof Error ? error.message : String(error) }));
   });
   return instance;
 }
@@ -146,7 +147,7 @@ async function withFFmpeg(task: Task, ctx: EngineContext): Promise<Blob> {
     if (ctx.signal.aborted) throw new DOMException("Canceled", "AbortError");
     if (code !== 0) {
       const last = logs.filter((l) => l && !l.includes("=")).slice(-3).join(" ");
-      throw new ConversionError(`FFmpeg failed${last ? `: ${last}` : "."}`);
+      throw new ConversionError(last ? t("FFmpeg failed: {details}", { details: last }) : t("FFmpeg failed."));
     }
     const data = (await ff.readFile(outPath)) as Uint8Array;
     return new Blob([data as BlobPart]);
@@ -177,6 +178,6 @@ export const mediaEngine: Engine = {
 
 function validateTrim(s: ConversionSettings): void {
   if (s.trimEnd !== null && s.trimEnd <= (s.trimStart ?? 0)) {
-    throw new ConversionError("The trim end time must be after the start time.");
+    throw new ConversionError(t("The trim end time must be after the start time."));
   }
 }

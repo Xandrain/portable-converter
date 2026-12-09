@@ -6,6 +6,7 @@ import { stem } from "../output";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { organizeArgs, unchanged, type PageState } from "./organizePlan";
 import { pdfBlob, qpdfEngine, runQpdf } from "./qpdf";
+import { t, tn } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const grid = $<HTMLOListElement>("pages");
@@ -37,7 +38,7 @@ function render(): void {
     c.li.dataset.index = String(i);
   });
   const kept = cards.filter((c) => !c.deleted).length;
-  pagesNote.textContent = `${kept} of ${cards.length} pages kept. Drag a page to move it, or use its arrows.`;
+  pagesNote.textContent = tn(kept, "{n} of {total} pages kept. Drag a page to move it, or use its arrows.", "{n} of {total} pages kept. Drag a page to move it, or use its arrows.", { total: cards.length });
 }
 
 function changed(): void {
@@ -59,7 +60,7 @@ async function load(file: File | undefined): Promise<void> {
   grid.replaceChildren();
   pagesBox.hidden = !file;
   if (!file) return;
-  pagesNote.textContent = "Reading the pages…";
+  pagesNote.textContent = t("Reading the pages…");
   const lib = await import("pdfjs-dist");
   lib.GlobalWorkerOptions.workerSrc = workerUrl;
   let doc;
@@ -67,7 +68,7 @@ async function load(file: File | undefined): Promise<void> {
     doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   } catch (err) {
     pagesNote.textContent =
-      err instanceof lib.PasswordException ? "This PDF has a password: unlock it first." : "This PDF cannot be read.";
+      err instanceof lib.PasswordException ? t("This PDF has a password: unlock it first.") : t("This PDF cannot be read.");
     return;
   }
   if (mine !== generation) return;
@@ -79,11 +80,11 @@ async function load(file: File | undefined): Promise<void> {
     const card: Card = { source: n, rotate: 0, deleted: false, li, thumb };
     const tools = Object.assign(document.createElement("div"), { className: "page-tools" });
     tools.append(
-      button("←", `Move page ${n} earlier`, () => move(card, cards.indexOf(card) - 1)),
-      button("↺", `Turn page ${n} left`, () => ((card.rotate = (card.rotate + 270) % 360), changed())),
-      button("↻", `Turn page ${n} right`, () => ((card.rotate = (card.rotate + 90) % 360), changed())),
-      button("×", `Delete or restore page ${n}`, () => ((card.deleted = !card.deleted), changed())),
-      button("→", `Move page ${n} later`, () => move(card, cards.indexOf(card) + 1)),
+      button("←", t("Move page {n} earlier", { n }), () => move(card, cards.indexOf(card) - 1)),
+      button("↺", t("Turn page {n} left", { n }), () => ((card.rotate = (card.rotate + 270) % 360), changed())),
+      button("↻", t("Turn page {n} right", { n }), () => ((card.rotate = (card.rotate + 90) % 360), changed())),
+      button("×", t("Delete or restore page {n}", { n }), () => ((card.deleted = !card.deleted), changed())),
+      button("→", t("Move page {n} later", { n }), () => move(card, cards.indexOf(card) + 1)),
     );
     li.append(thumb, Object.assign(document.createElement("span"), { className: "page-number" }), tools);
     li.addEventListener("dragstart", (e) => {
@@ -145,8 +146,8 @@ tool = mountTool({
     void load(current);
   },
   async run(file, pages, progress): Promise<ToolOutput[]> {
-    if (!pages.length) throw new Error("Wait for the pages to show.");
-    if (unchanged(pages)) throw new Error("Nothing changed yet: turn, move or delete pages first.");
+    if (!pages.length) throw new Error(t("Wait for the pages to show."));
+    if (unchanged(pages)) throw new Error(t("Nothing changed yet: turn, move or delete pages first."));
     progress(null);
     const [out] = await runQpdf({ inputs: [{ name: "0.pdf", data: file }], args: organizeArgs(pages, "/in/0.pdf", "/out/x.pdf") });
     return [{ name: `${stem(file.name)} (organized).pdf`, blob: pdfBlob(out.data), note: `${pages.filter((p) => !p.deleted).length} pages` }];

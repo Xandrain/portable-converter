@@ -3,15 +3,19 @@
 // build script (cloudflare/post-build.mjs) and the pages (src/) use the same list.
 
 /** Formats whose id is not what people type or read. */
-const NAMES = { agif: { slug: "animated-gif", label: "animated GIF" } };
+const NAMES = { agif: { slug: "animated-gif", label: "animated GIF", fr: "GIF animé" } };
 
 /** URL part of a format: "jpg", "animated-gif". */
 export const formatSlug = (id) => NAMES[id]?.slug ?? id;
 
-/** How a format is named in titles and links: "JPG", "animated GIF". */
-export const formatLabel = (id) => NAMES[id]?.label ?? id.toUpperCase();
+/** How a format is named in titles and links: "JPG", "animated GIF" ("GIF animé" in French). */
+export const formatLabel = (id, lang = "en") => (lang === "fr" ? NAMES[id]?.fr : undefined) ?? NAMES[id]?.label ?? id.toUpperCase();
 
-/** Path of the page converting `input` to `output`. */
+/** "JPG to PNG", "JPG en PNG". */
+export const pairTitle = (input, output, lang = "en") =>
+  `${formatLabel(input, lang)} ${lang === "fr" ? "en" : "to"} ${formatLabel(output, lang)}`;
+
+/** English path of the page converting `input` to `output` (the French one adds /fr/). */
 export const pairPath = (input, output) => `/tools/converters/${formatSlug(input)}-to-${formatSlug(output)}/`;
 
 /**
@@ -37,7 +41,7 @@ export function webPairs(formats, routes) {
           inputFamily: family.get(input),
           outputFamily: family.get(output),
           path: pairPath(input, output),
-          title: `${formatLabel(input)} to ${formatLabel(output)}`,
+          title: pairTitle(input, output),
         });
       }
     }
@@ -45,9 +49,9 @@ export function webPairs(formats, routes) {
   return pairs.sort((a, b) => order.get(a.input) - order.get(b.input) || order.get(a.output) - order.get(b.output));
 }
 
-/** The pair a converter page URL names ("/tools/converters/jpg-to-png/"), or null. */
+/** The pair a converter page URL names ("/tools/converters/jpg-to-png/", "/tools/fr/converters/..."), or null. */
 export function pairFromPath(pathname, formats) {
-  const m = /^\/tools\/converters\/([a-z0-9-]+)-to-([a-z0-9-]+)\/?$/.exec(pathname);
+  const m = /^\/tools\/(?:fr\/)?converters\/([a-z0-9-]+)-to-([a-z0-9-]+)\/?$/.exec(pathname);
   if (!m) return null;
   const bySlug = new Map(formats.formats.map((f) => [formatSlug(f.id), f.id]));
   const input = bySlug.get(m[1]);

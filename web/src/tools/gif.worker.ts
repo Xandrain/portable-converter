@@ -13,7 +13,14 @@ export interface GifRequest {
 export type GifMessage =
   | { kind: "progress"; value: number }
   | { kind: "done"; data: Uint8Array; frames: number; seconds: number }
-  | { kind: "error"; error: string };
+  | { kind: "error"; error: string; vars?: Record<string, number> };
+
+/** Errors are posted in English and translated by the page (gif.ts), with their numbers. */
+class GifError extends Error {
+  constructor(message: string, readonly vars?: Record<string, number>) {
+    super(message);
+  }
+}
 
 /** About 600 frames of 640 pixels already need some 600 MB. */
 export const MAX_FRAMES = 600;
@@ -34,7 +41,7 @@ self.onmessage = async (event: MessageEvent<GifRequest>) => {
     if (end <= start) throw new Error("Nothing to keep between this start and end.");
     const count = Math.max(2, Math.round((end - start) * r.fps));
     if (count > MAX_FRAMES) {
-      throw new Error(`Too long for a GIF: keep at most ${Math.floor(MAX_FRAMES / r.fps)} seconds at ${r.fps} frames per second (set a start and an end).`);
+      throw new GifError("Too long for a GIF: keep at most {seconds} seconds at {fps} frames per second (set a start and an end).", { seconds: Math.floor(MAX_FRAMES / r.fps), fps: r.fps });
     }
     const width = Math.min(r.width, track.displayWidth);
     const sink = new mb.CanvasSink(track, { width, poolSize: 0 });
@@ -55,6 +62,6 @@ self.onmessage = async (event: MessageEvent<GifRequest>) => {
     const data = await encode({ frames, width, height, fps: r.fps, quality: r.quality, repeat: 0 });
     post({ kind: "done", data, frames: frames.length, seconds: end - start }, [data.buffer]);
   } catch (err) {
-    post({ kind: "error", error: err instanceof Error ? err.message : String(err) });
+    post({ kind: "error", error: err instanceof Error ? err.message : String(err), vars: err instanceof GifError ? err.vars : undefined });
   }
 };

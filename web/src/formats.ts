@@ -1,4 +1,5 @@
 import { FAMILIES, FORMATS, type Family, type Format } from "./spec";
+import { t } from "./i18n";
 
 const BY_ID = new Map(FORMATS.map((f) => [f.id, f]));
 // "agif" (animated GIF output) shares the .gif extension: a .gif input is the image.
@@ -37,9 +38,10 @@ export function outputExtension(id: string): string {
 }
 
 export function displayName(f: Format): string {
-  return `${f.id.toUpperCase()} - ${f.label}`;
+  return `${f.id.toUpperCase()} - ${t(f.label)}`;
 }
 
 export function familyLabel(family: Family): string {
-  return FAMILIES.find((f) => f.id === family)?.label ?? family;
+  const label = FAMILIES.find((f) => f.id === family)?.label;
+  return label ? t(label) : family;
 }

@@ -4,6 +4,7 @@
 import { getFormat } from "../formats";
 import { engineValue, maxEdge, type ConversionSettings } from "../settings";
 import { ConversionError } from "./types";
+import { t } from "../i18n";
 
 export interface MediaInfo {
   duration: number | null;
@@ -35,7 +36,7 @@ export function parseProbe(text: string): MediaInfo {
   try {
     data = JSON.parse(text || "{}");
   } catch {
-    throw new ConversionError("Cannot read the media file information.");
+    throw new ConversionError(t("Cannot read the media file information."));
   }
   const info: MediaInfo = { duration: null, video_codec: null, audio_codec: null, width: null, height: null, audio_channels: null };
   const streams = data.streams ?? [];
@@ -100,17 +101,17 @@ export function audioCodecArgs(fmt: string, s: ConversionSettings, channels: num
     case "ogg":
       return ["-c:a", "libvorbis", "-q:a", String(engineValue("vorbis_q", q))];
   }
-  throw new ConversionError(`Unsupported audio format: ${fmt}`);
+  throw new ConversionError(t("Unsupported audio format: {format}", { format: fmt }));
 }
 
 /** [start, length] in seconds; length null = to the end. */
 export function trimWindow(s: ConversionSettings, info: MediaInfo): [number, number | null] {
   const start = s.trimStart ?? 0;
   let end = s.trimEnd;
-  if (end !== null && end <= start) throw new ConversionError("The trim end time must be after the start time.");
+  if (end !== null && end <= start) throw new ConversionError(t("The trim end time must be after the start time."));
   if (info.duration !== null && start >= info.duration) {
     throw new ConversionError(
-      `The trim start (${fmtG(start)} s) is after the end of this file (${info.duration.toFixed(1)} s).`,
+      t("The trim start ({start} s) is after the end of this file ({duration} s).", { start: fmtG(start), duration: info.duration.toFixed(1) }),
     );
   }
   if (end !== null && info.duration !== null) end = Math.min(end, info.duration);
@@ -160,7 +161,7 @@ export function videoCodecArgs(input: string, output: string, s: ConversionSetti
     return [...maps, "-c:v", "mpeg4", "-vtag", "xvid", "-q:v", String(engineValue("mpeg4_qscale", q)),
       "-pix_fmt", "yuv420p", ...vf, "-c:a", "libmp3lame", "-q:a", String(engineValue("mp3_vbr", q))]; // prettier-ignore
   }
-  throw new ConversionError(`Unsupported video format: ${output}`);
+  throw new ConversionError(t("Unsupported video format: {format}", { format: output }));
 }
 
 /** Full FFmpeg command line (without "ffmpeg"), reading `inPath` and writing `outPath`. */
@@ -174,10 +175,10 @@ export function buildCommand(
 ): string[] {
   let opts: string[];
   if (getFormat(output).family === "audio") {
-    if (info.audio_codec === null) throw new ConversionError("This file has no audio track.");
+    if (info.audio_codec === null) throw new ConversionError(t("This file has no audio track."));
     opts = ["-map", "0:a:0", "-vn", "-sn", "-dn", ...audioCodecArgs(output, s, info.audio_channels)];
   } else {
-    if (info.video_codec === null) throw new ConversionError("This file has no video track.");
+    if (info.video_codec === null) throw new ConversionError(t("This file has no video track."));
     opts = videoCodecArgs(input, output, s, info);
   }
   const [start, length] = trimWindow(s, info);

@@ -4,6 +4,7 @@
 import { maxEdge } from "../settings";
 import { runMagick, single } from "./image";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
+import { t } from "../i18n";
 
 const ICO_RENDER_WIDTH = 256;
 const DEFAULT_SIZE = { width: 300, height: 150 }; // CSS default for a replaced element
@@ -13,7 +14,7 @@ const MAX_SIDE = 16384; // canvas limit of most browsers
 export function svgSize(text: string): { width: number; height: number } {
   const doc = new DOMParser().parseFromString(text, "image/svg+xml");
   const root = doc.documentElement;
-  if (root.nodeName !== "svg") throw new ConversionError("This file is not a valid SVG drawing.");
+  if (root.nodeName !== "svg") throw new ConversionError(t("This file is not a valid SVG drawing."));
   const px = (value: string | null): number | null => {
     if (!value || value.trim().endsWith("%")) return null;
     const match = /^\s*([\d.]+)\s*(px|pt|mm|cm|in)?\s*$/.exec(value);
@@ -50,11 +51,11 @@ async function renderPng(task: Task): Promise<Uint8Array> {
     try {
       await img.decode();
     } catch {
-      throw new ConversionError("The browser could not draw this SVG.");
+      throw new ConversionError(t("The browser could not draw this SVG."));
     }
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new ConversionError("Canvas is not available in this browser.");
+    if (!ctx) throw new ConversionError(t("Canvas is not available in this browser."));
     ctx.drawImage(img, 0, 0, width, height);
     const blob = await canvas.convertToBlob({ type: "image/png" });
     return new Uint8Array(await blob.arrayBuffer());

@@ -1,5 +1,6 @@
 // The pages of "Organize a PDF" as qpdf arguments: the kept pages in their new order,
 // then the rotations, numbered in the new order.
+import { t } from "../i18n";
 export interface PageState {
   /** Page number in the original PDF, from 1. */
   source: number;
@@ -10,7 +11,7 @@ export interface PageState {
 
 export function organizeArgs(pages: PageState[], input: string, output: string): string[] {
   const kept = pages.filter((p) => !p.deleted);
-  if (!kept.length) throw new Error("Every page is deleted.");
+  if (!kept.length) throw new Error(t("Every page is deleted."));
   const args = ["--empty", "--pages", input, kept.map((p) => p.source).join(","), "--"];
   for (const angle of [90, 180, 270]) {
     const at = kept.flatMap((p, i) => (p.rotate === angle ? [i + 1] : []));

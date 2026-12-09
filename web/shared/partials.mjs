@@ -1,11 +1,26 @@
 // Parts shared by every tool page, written once here and expanded in each page's HTML
 // at build time (vite.config.ts). A page writes `<!--#name key="value"-->`:
 //   #head       fonts, styles, icon, manifest, theme
-//   #sitebar    group="images" page="Compress an image"
+//   #sitebar    group="images" page="Compress an image" (no page: the hub), with the
+//               EN · FR switch and the theme button
 //   #drop       title="Drop images here" accepted="JPEG, PNG, WebP and AVIF." multiple="no"
 //   #actions    verb="Compress" (progress, summary, buttons, the "Next:" line)
 //   #about      the three paragraphs on privacy, source and offline use
-//   #footer
+//   #footer     home="yes" (link to haineaux.com instead of all tools), licenses="no"
+// The pages are written in English; cloudflare/post-build.mjs makes their French copies.
+import { fileURLToPath } from "node:url";
+import { relative, sep } from "node:path";
+import { langSwitch } from "./i18n.mjs";
+
+const WEB = fileURLToPath(new URL("..", import.meta.url));
+
+/** Address of the page built from `file` (web/pdf/merge/index.html -> /tools/pdf/merge/). */
+function pagePath(file) {
+  if (!file.endsWith("index.html")) return "/tools/";
+  const rel = relative(WEB, file).split(sep).join("/");
+  return "/tools/" + rel.replace(/(^|\/)index\.html$/, "$1");
+}
+
 const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", media: "Audio and video" };
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -19,18 +34,21 @@ const PARTIALS = {
     <link rel="preload" href="/tools/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/tools/site.css" />`,
 
-  sitebar: ({ group, page }) => `<nav class="sitebar" aria-label="Site">
+  sitebar: ({ group, page }, path) => `<nav class="sitebar" aria-label="Site">
       <div class="wrap">
         <ol class="crumbs">
           <li><a href="/">haineaux.com</a></li>
-          <li><a href="/tools/">Tools</a></li>
+          ${page ? `<li><a href="/tools/">Tools</a></li>` : `<li><span aria-current="page">Tools</span></li>`}
           ${group ? `<li><a href="/tools/#group-${esc(group)}">${esc(GROUPS[group] ?? group)}</a></li>` : ""}
-          <li><span aria-current="page">${esc(page)}</span></li>
+          ${page ? `<li><span aria-current="page">${esc(page)}</span></li>` : ""}
         </ol>
+        <div class="sitebar-tools">
+        ${langSwitch(path, "en")}
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" title="Switch between the day and night themes">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>
           <span>Night mode</span>
         </button>
+        </div>
       </div>
     </nav>`,
 
@@ -77,10 +95,10 @@ const PARTIALS = {
         <p><strong>It works offline.</strong> After your first visit, the page opens without a connection, and each tool you have used once keeps working offline too. You can also install the tools as an app from your browser's menu.</p>
       </section>`,
 
-  footer: () => `<footer class="sitefoot">
+  footer: ({ home, licenses }) => `<footer class="sitefoot">
       <div class="wrap">
         <p>These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: <a href="mailto:contact@haineaux.com">contact@haineaux.com</a></p>
-        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a> · <a href="/tools/licenses/">Licenses</a> · <a href="/tools/">All tools</a></p>
+        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a>${licenses === "no" ? "" : ` · <a href="/tools/licenses/">Licenses</a>`} · ${home === "yes" ? `<a href="/">haineaux.com</a>` : `<a href="/tools/">All tools</a>`}</p>
       </div>
     </footer>`,
 };
@@ -91,6 +109,6 @@ export function expandPartials(html, file = "page") {
     const partial = PARTIALS[name];
     if (!partial) throw new Error(`${file}: unknown partial #${name}`);
     const args = Object.fromEntries([...attrs.matchAll(/([a-z]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-    return partial(args);
+    return partial(args, pagePath(file));
   });
 }

@@ -5,6 +5,7 @@ import type { Task } from "../engines/types";
 import { stem } from "../output";
 import type { ConversionSettings } from "../settings";
 import { extensionOf, formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
+import { t } from "../i18n";
 
 const status = document.getElementById("summary")!;
 const markdown = document.querySelector("main")!.dataset.tool === "markdown";
@@ -27,7 +28,7 @@ mountTool({
   async run(file, s, progress): Promise<ToolOutput[]> {
     progress(null);
     if (markdown) {
-      show("Writing the document with Pandoc…");
+      show(t("Writing the document with Pandoc…"));
       const task: Task = { id: 0, file, folder: "", inputFormat: "md", outputFormat: "pdf", settings: {} as ConversionSettings };
       const [out] = await markdownPdfEngine.convert(task, { progress, signal: new AbortController().signal });
       return result(file, pdf(out.data));

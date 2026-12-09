@@ -5,6 +5,7 @@ import { stem } from "../output";
 import { pandocOptions } from "./pandocOptions";
 import type { PandocRequest, PandocResponse } from "./pandoc.worker";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
+import { t } from "../i18n";
 
 declare const __PANDOC_WASM__: string;
 
@@ -23,7 +24,7 @@ function getWorker(): Worker {
     else job.resolve(event.data.data);
   };
   w.onerror = (event) => {
-    for (const job of pending.values()) job.reject(new ConversionError(event.message || "The document engine stopped."));
+    for (const job of pending.values()) job.reject(new ConversionError(event.message || t("The document engine stopped.")));
     pending.clear();
     worker = null;
   };

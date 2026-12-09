@@ -2,6 +2,7 @@
 import { showCompare } from "../toolkit/compare";
 import { formatSize, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import { INPUTS, inputType, MIME, planFor, type CompressRequest, type CompressResult, type ImageOut, type Level } from "./compressPlan";
+import { t, translateMessage } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const format = $<HTMLSelectElement>("cmb-format");
@@ -16,18 +17,18 @@ function compress(file: File, req: Omit<CompressRequest, "file">): Promise<Array
   worker ??= new Worker(new URL("./compress.worker.ts", import.meta.url), { type: "module" });
   const w = worker;
   return new Promise((resolve, reject) => {
-    w.onmessage = (e: MessageEvent<CompressResult>) => (e.data.ok ? resolve(e.data.data) : reject(new Error(e.data.error)));
+    w.onmessage = (e: MessageEvent<CompressResult>) => (e.data.ok ? resolve(e.data.data) : reject(new Error(translateMessage(e.data.error))));
     w.onerror = (e) => {
       worker?.terminate();
       worker = null;
-      reject(new Error(e.message || "The encoder stopped (not enough memory?)."));
+      reject(new Error(e.message || t("The encoder stopped (not enough memory?).")));
     };
     w.postMessage({ ...req, file } satisfies CompressRequest);
   });
 }
 
 const updateHint = () => {
-  levelHint.textContent = format.value === "png" ? "PNG stays lossless: the pixels are kept exactly, only the file gets smaller." : "";
+  levelHint.textContent = format.value === "png" ? t("PNG stays lossless: the pixels are kept exactly, only the file gets smaller.") : "";
   levelHint.hidden = !levelHint.textContent;
 };
 format.addEventListener("change", updateHint);
@@ -55,7 +56,7 @@ mountTool({
       compare,
       first?.file ?? null,
       first?.outputs[0].blob ?? null,
-      first ? `${first.file.name}: ${formatSize(first.file.size)} → ${formatSize(first.outputs[0].blob.size)}` : "",
+      first ? t("{name}: {before} → {after}", { name: first.file.name, before: formatSize(first.file.size), after: formatSize(first.outputs[0].blob.size) }) : "",
     );
   },
 });

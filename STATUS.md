@@ -12,6 +12,7 @@ Ce fichier est mis à jour à chaque étape.
 | Application Windows | **En pause** depuis le 9 décembre. v0.2.0 publiée (Full et Lite), mises à jour intégrées | [Releases](https://github.com/Xandrain/portable-converter/releases/latest) |
 | Version web (produit principal) | Étapes 0 à 4 en ligne, puis étape 1 du plan d'outils : hub avec dépôt et recherche, 150 pages de conversion | <https://haineaux.com/tools/> |
 | Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étapes 1 à 5 faites |
+| Site en français | Sélecteur « EN · FR » en haut de chaque page, tout le site traduit sous `/tools/fr/` | Fait le 9 déc., en attente de ta relecture |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 
 ## Application Windows
@@ -83,6 +84,14 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
   - Pied de page : « These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: contact@haineaux.com »
 - **Lien vers l'exe** : un bouton « Get the Windows app », premier élément sous la barre du haut des pages de conversion (choix du 9 décembre), mène à la dernière release ; depuis l'étape 4 il est présenté pour les gros lots hors navigateur, puisque le site fait tout ce que fait l'exe.
 
+### Français (9 déc.)
+
+- **Adresses** : chaque page existe en anglais (`/tools/…`) et en français (`/tools/fr/…`), avec les mêmes chemins : <https://haineaux.com/tools/fr/>, <https://haineaux.com/tools/fr/converters/heic-to-jpg/>… Balises `hreflang` sur chaque page et dans le sitemap, pour que Google propose la bonne langue.
+- **Sélecteur** : « EN · FR » dans la barre du haut, à gauche de « Mode nuit ». La langue choisie est gardée sur l'appareil (comme le thème) : une page ouverte plus tard dans l'autre langue bascule toute seule. Sans clic, c'est l'adresse qui décide (pas de détection automatique de la langue du navigateur).
+- **Comment c'est fait** : les pages restent écrites en anglais. Au build, `web/cloudflare/post-build.mjs` fabrique les copies françaises avec `web/i18n/fr-pages.mjs` (textes des pages) et `web/i18n/fr.mjs` (textes affichés par le code, noms de formats et de réglages, page des licences). Le build s'arrête si une phrase anglaise n'a pas sa traduction, et un test vérifie la même chose pour le code. Typographie française (espaces insécables avant « : ; ? ! ») ajoutée automatiquement.
+- **Aussi traduit** : messages d'erreur des outils, noms des zips téléchargés, tailles (« 2,4 Mo »), capture du convertisseur sur le hub. Sur les pages françaises, l'OCR coche le français par défaut. La recherche du hub comprend aussi les mots français (« fusionner », « détourer »…), avec ou sans accents.
+- **Pour ajouter un texte** : l'écrire en anglais dans la page ou avec `t("…")` dans le code, puis ajouter sa traduction dans `web/i18n/`.
+
 ### Pistes pour la suite
 
 - Design : rien en attente.
@@ -98,6 +107,7 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 ## Historique
 
 - **9 déc. 2026**
+  - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Audit GitHub des projets open source, application Windows mise en pause, plan d'import de 16 outils sur le site, puis étape 1 (hub, 150 pages de conversion, licences).
   - Étape 2 commencée : quatre outils d'images en ligne (compresser, image vers SVG, alléger un SVG, retirer les métadonnées), puis six outils PDF (fusionner, découper, organiser, images vers PDF, protéger, déverrouiller), puis trois outils audio et vidéo (GIF, couper, normaliser) : étape 2 terminée, 13 outils en plus du convertisseur.
   - Étape 3 : compresser un PDF, OCR et PDF vers Word en ligne.

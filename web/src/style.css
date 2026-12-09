@@ -44,6 +44,10 @@ tbody:empty::after {
   content: "Nothing added yet. The files you add appear here with their format, then their progress.";
   display: block; padding: 14px 0; color: var(--muted);
 }
+/* French pages (/tools/fr/): the only text written in CSS. */
+:root:lang(fr) tbody:empty::after {
+  content: "Rien pour l’instant. Les fichiers ajoutés s’affichent ici avec leur format, puis leur avancement.";
+}
 .state-done { color: var(--accent); font-weight: 600; }
 .state-failed { color: var(--error); font-weight: 600; }
 

@@ -2,14 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script src="/tools/theme.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--#head-->
     <title>Licenses · Tools · haineaux.com</title>
     <meta name="description" content="The open source licenses of the tools of haineaux.com and of every component they run in your browser." />
     <link rel="canonical" href="https://haineaux.com/tools/licenses/" />
-    <link rel="icon" href="/tools/icon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/tools/manifest.webmanifest" />
-    <link rel="stylesheet" href="/tools/site.css" />
     <style>
       .intro { padding-top: 36px; }
       main p { max-width: 72ch; }
@@ -19,29 +15,12 @@
     </style>
   </head>
   <body>
-    <nav class="sitebar" aria-label="Site">
-      <div class="wrap">
-        <ol class="crumbs">
-          <li><a href="/">haineaux.com</a></li>
-          <li><a href="/tools/">Tools</a></li>
-          <li><span aria-current="page">Licenses</span></li>
-        </ol>
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" title="Switch between the day and night themes">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>
-          <span>Night mode</span>
-        </button>
-      </div>
-    </nav>
+    <!--#sitebar page="Licenses"-->
     <main class="wrap intro">
       <h1>Licenses</h1>
       <!--LICENSES-->
     </main>
-    <footer class="sitefoot">
-      <div class="wrap">
-        <p>These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: <a href="mailto:contact@haineaux.com">contact@haineaux.com</a></p>
-        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a> · <a href="/tools/">All tools</a></p>
-      </div>
-    </footer>
+    <!--#footer licenses="no"-->
     <script type="module" src="/src/page.ts"></script>
   </body>
 </html>

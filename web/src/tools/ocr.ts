@@ -8,6 +8,7 @@ import { createWorker, OEM, type Worker as Tesseract } from "tesseract.js";
 import { stem } from "../output";
 import { extensionOf, isCached, mountTool, type Progress, type ToolOutput } from "../toolkit/tool";
 import { pdfBlob, runQpdf } from "./qpdf";
+import { LANG, t, tn } from "../i18n";
 
 declare const __OCR_BASE__: string;
 
@@ -20,7 +21,8 @@ const DPI = 300;
 
 // The browser's language is ticked, along with English.
 const browserLang = ({ fr: "fra", de: "deu", es: "spa", it: "ita", pt: "por", nl: "nld", lb: "ltz" } as Record<string, string>)[navigator.language.slice(0, 2)];
-for (const box of langBoxes) box.checked = box.value === "eng" || box.value === browserLang;
+// On the French pages, French is ticked too.
+for (const box of langBoxes) box.checked = box.value === "eng" || box.value === browserLang || (LANG === "fr" && box.value === "fra");
 
 let tesseract: { langs: string; worker: Promise<Tesseract> } | null = null;
 let report: Progress = () => {};
@@ -52,7 +54,7 @@ async function renderPages(file: File, each: (png: Blob, index: number, count: n
   try {
     doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   } catch (err) {
-    throw new Error(err instanceof lib.PasswordException ? "This PDF has a password: unlock it first." : "This PDF cannot be read.");
+    throw new Error(err instanceof lib.PasswordException ? t("This PDF has a password: unlock it first.") : t("This PDF cannot be read."));
   }
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
@@ -81,7 +83,7 @@ mountTool({
   engine: { size: "about 7 MB, and 1 to 3 MB per language", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },
   settings: () => {
     const langs = langBoxes.filter((b) => b.checked).map((b) => b.value);
-    if (!langs.length) throw new Error("Tick at least one language.");
+    if (!langs.length) throw new Error(t("Tick at least one language."));
     return { langs, output: output.value };
   },
   async run(file, s, progress): Promise<ToolOutput[]> {
@@ -93,7 +95,7 @@ mountTool({
     if (extensionOf(file.name) !== "pdf") {
       report = progress;
       const { data } = await worker.recognize(file, { pdfTitle: base }, { text: true, pdf: s.output === "pdf" });
-      const note = `${words(data.text)} words found`;
+      const note = tn(words(data.text), "{n} word found", "{n} words found");
       if (s.output === "txt") return [{ name: `${base}.txt`, blob: new Blob([data.text], { type: "text/plain" }), note }];
       return [{ name: `${base}.pdf`, blob: pdfBlob(new Uint8Array(data.pdf!)), note }];
     }
@@ -104,7 +106,7 @@ mountTool({
       texts.push(data.text);
       if (data.pdf) layers.push(new Uint8Array(data.pdf));
     });
-    const note = `${texts.length} page${texts.length > 1 ? "s" : ""}, ${words(texts.join(" "))} words found`;
+    const note = `${tn(texts.length, "{n} page", "{n} pages")}, ${tn(words(texts.join(" ")), "{n} word found", "{n} words found")}`;
     if (s.output === "txt") {
       return [{ name: `${base}.txt`, blob: new Blob([texts.join("\n\f\n")], { type: "text/plain" }), note }];
     }

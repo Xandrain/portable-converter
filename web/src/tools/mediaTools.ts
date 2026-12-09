@@ -7,9 +7,12 @@ import { extensionOf, isCached, mountTool, type ToolOutput } from "../toolkit/to
 
 declare const __FFMPEG_WASM__: string;
 import { correctFilter, encoderArgs, measureFilter, parseMeasured, TARGETS } from "./loudnorm";
+import { formatNumber, t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = document.querySelector("main")!.dataset.tool;
+
+const END_AFTER_START = t("The end must come after the start.");
 
 function readTimes(): { start: number | null; end: number | null } {
   const error = $("time-error");
@@ -17,10 +20,10 @@ function readTimes(): { start: number | null; end: number | null } {
   try {
     const start = parseTime($<HTMLInputElement>("time-start").value);
     const end = parseTime($<HTMLInputElement>("time-end").value);
-    if (start !== null && end !== null && end <= start) throw new Error("The end must come after the start.");
+    if (start !== null && end !== null && end <= start) throw new Error(END_AFTER_START);
     return { start, end };
   } catch (err) {
-    error.textContent = err instanceof Error && err.message.startsWith("The end") ? err.message : "Type times like 90, 1:30 or 1:02:03.5.";
+    error.textContent = err instanceof Error && err.message === END_AFTER_START ? err.message : t("Type times like 90, 1:30 or 1:02:03.5.");
     error.hidden = false;
     throw new Error(error.textContent);
   }
@@ -44,7 +47,7 @@ function trim(): void {
     zipName: "trimmed.zip",
     settings: () => ({ ...readTimes(), exact: exact.checked }),
     async run(file, s, progress): Promise<ToolOutput[]> {
-      if (s.start === null && s.end === null) throw new Error("Type a start or an end time.");
+      if (s.start === null && s.end === null) throw new Error(t("Type a start or an end time."));
       const mb = await import("mediabunny");
       const ext = extensionOf(file.name);
       const format = (
@@ -69,7 +72,7 @@ function trim(): void {
         const duration = await input.computeDuration();
         const start = s.start ?? 0;
         const end = Math.min(s.end ?? duration, duration);
-        if (start >= duration) throw new Error(`The file is only ${formatTime(duration)} long.`);
+        if (start >= duration) throw new Error(t("The file is only {duration} long.", { duration: formatTime(duration) }));
         const target = new mb.BufferTarget();
         const conversion = await mb.Conversion.init({
           input,
@@ -79,12 +82,12 @@ function trim(): void {
           copy: s.exact ? false : { mode: "preferred", boundaryPolicy: "expand", shiftTolerance: Infinity },
         });
         if (!conversion.isValid) {
-          throw new Error("This file cannot be cut in this browser.");
+          throw new Error(t("This file cannot be cut in this browser."));
         }
         conversion.onProgress = (p) => progress(p);
         await conversion.execute();
         const blob = new Blob([target.buffer!], { type: format.mimeType });
-        return [{ name: `${stem(file.name)} (${formatTime(start)}-${formatTime(end)}).${ext}`, blob, note: `${formatTime(end - start)} kept` }];
+        return [{ name: `${stem(file.name)} (${formatTime(start)}-${formatTime(end)}).${ext}`, blob, note: t("{duration} kept", { duration: formatTime(end - start) }) }];
       } finally {
         input.dispose?.();
       }
@@ -105,7 +108,7 @@ function normalize(): void {
     totals: false,
     engine: { size: "32 MB", cached: () => isCached(new URL(__FFMPEG_WASM__, location.origin).href) },
     settings: () => TARGETS[target.value],
-    async run(file, t, progress): Promise<ToolOutput[]> {
+    async run(file, goal, progress): Promise<ToolOutput[]> {
       progress(null);
       const ff = await ffmpeg();
       const n = ++job;
@@ -124,17 +127,18 @@ function normalize(): void {
         const probe = `/norm-probe${n}.json`;
         await ff.ffprobe(["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "json", inPath, "-o", probe]);
         const rate = Number(JSON.parse(new TextDecoder().decode((await ff.readFile(probe)) as Uint8Array)).streams?.[0]?.sample_rate) || null;
-        if (rate === null) throw new Error("This file has no sound.");
+        if (rate === null) throw new Error(t("This file has no sound."));
         log.length = 0;
-        if ((await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-i", inPath, "-vn", "-af", measureFilter(t), "-f", "null", "/dev/null"])) !== 0) throw new Error("The loudness could not be measured.");
+        if ((await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-i", inPath, "-vn", "-af", measureFilter(goal), "-f", "null", "/dev/null"])) !== 0) throw new Error(t("The loudness could not be measured."));
         const measured = parseMeasured(log);
         progress(0.5);
-        const code = await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-y", "-i", inPath, "-map", "0:a:0", ...(["mp4", "m4v", "mov", "mkv", "webm"].includes(ext) ? ["-map", "0:v:0?"] : []), "-af", correctFilter(t, measured), ...encoderArgs(ext, rate), "-map_metadata", "0", outPath]);
-        if (code !== 0) throw new Error(`FFmpeg failed: ${log.slice(-2).join(" ")}`);
+        const code = await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-y", "-i", inPath, "-map", "0:a:0", ...(["mp4", "m4v", "mov", "mkv", "webm"].includes(ext) ? ["-map", "0:v:0?"] : []), "-af", correctFilter(goal, measured), ...encoderArgs(ext, rate), "-map_metadata", "0", outPath]);
+        if (code !== 0) throw new Error(t("FFmpeg failed: {details}", { details: log.slice(-2).join(" ") }));
         const data = (await ff.readFile(outPath)) as Uint8Array;
         await ff.deleteFile(outPath).catch(() => {});
-        const change = t.i - Number(measured.input_i);
-        const note = `Was ${Number(measured.input_i).toFixed(1)} LUFS, now ${t.i} LUFS (${change >= 0 ? "+" : ""}${change.toFixed(1)} dB)`;
+        const change = goal.i - Number(measured.input_i);
+        const one = (v: number) => formatNumber(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const note = t("Was {before} LUFS, now {after} LUFS ({change} dB)", { before: one(Number(measured.input_i)), after: formatNumber(goal.i), change: `${change >= 0 ? "+" : ""}${one(change)}` });
         return [{ name: file.name, blob: new Blob([data as BlobPart], { type: file.type }), note }];
       } finally {
         ff.off("log", onLog);

@@ -2,6 +2,7 @@
 // the date, the GPS position, the software and the comments are cut out of the file,
 // and the image data is copied as it is (no new compression, no quality lost).
 // JPEG: APPn and COM segments; PNG: text, time and EXIF chunks; WebP: EXIF and XMP chunks.
+import { t } from "../i18n";
 
 export interface StripOptions {
   /** Keep the colour profile (ICC): without it, colours can shift on some screens. */
@@ -28,7 +29,7 @@ export function strip(bytes: Uint8Array, options: StripOptions): Uint8Array {
     case "webp":
       return stripWebp(bytes, options);
     default:
-      throw new Error("This file is not a JPEG, PNG or WebP image.");
+      throw new Error(t("This file is not a JPEG, PNG or WebP image."));
   }
 }
 
@@ -66,7 +67,7 @@ function stripJpeg(b: Uint8Array, o: StripOptions): Uint8Array {
   let at = 2;
   let wroteOrientation = false;
   while (at + 4 <= b.length) {
-    if (b[at] !== 0xff) throw new Error("This JPEG is damaged.");
+    if (b[at] !== 0xff) throw new Error(t("This JPEG is damaged."));
     const marker = b[at + 1];
     if (marker === 0xff) {
       at++; // fill byte

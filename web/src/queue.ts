@@ -1,15 +1,16 @@
 // Batch job queue: runs tasks with their engine, a few at a time per engine, and
 // reports each job's state and progress. Mirrors jobs.py of the desktop app.
 import { ConversionError, type Engine, type OutputFile, type Task } from "./engines/types";
+import { t } from "./i18n";
 
 export type JobState = "pending" | "running" | "done" | "failed" | "cancelled";
 
 export const STATE_LABELS: Record<JobState, string> = {
-  pending: "Waiting",
-  running: "Converting",
-  done: "Done",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  pending: t("Waiting"),
+  running: t("Converting"),
+  done: t("Done"),
+  failed: t("Failed"),
+  cancelled: t("Cancelled"),
 };
 
 export interface Job {
@@ -104,7 +105,7 @@ export class JobQueue {
         },
       });
       if (controller.signal.aborted) throw new DOMException("cancelled", "AbortError");
-      if (!outputs.length) throw new ConversionError("The engine produced no file.");
+      if (!outputs.length) throw new ConversionError(t("The engine produced no file."));
       await this.events.output(job, outputs);
       this.set(job, "done");
     } catch (err) {

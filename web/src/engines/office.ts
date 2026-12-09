@@ -9,6 +9,7 @@
 import { outputExtension } from "../formats";
 import { stem } from "../output";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
+import { t } from "../i18n";
 
 declare const __OFFICE_BASE__: string;
 declare const __OFFICE_WASM__: string;
@@ -33,7 +34,7 @@ let blobs: { wasm: string; data: string } | null = null;
 
 async function unpacked(url: string, type: string): Promise<string> {
   const response = await fetch(url);
-  if (!response.ok) throw new ConversionError(`LibreOffice could not be downloaded (HTTP ${response.status}).`);
+  if (!response.ok) throw new ConversionError(t("LibreOffice could not be downloaded (HTTP {status}).", { status: response.status }));
   let blob = await response.blob();
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   if (head[0] === 0x1f && head[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
@@ -60,12 +61,12 @@ function fail(error: Error): void {
 function office(status?: (text: string) => void): Promise<Worker> {
   if (worker) return Promise.resolve(worker);
   starting ??= (async () => {
-    status?.("Downloading LibreOffice…");
+    status?.(t("Downloading LibreOffice…"));
     const files: { wasm: string; data: string } = blobs ?? (await Promise.all([unpacked(__OFFICE_WASM__, "application/wasm"), unpacked(__OFFICE_DATA__, "application/octet-stream")]).then(
       ([wasm, data]) => ({ wasm, data }),
     ));
     blobs = files;
-    status?.("Starting LibreOffice…");
+    status?.(t("Starting LibreOffice…"));
     const w = new Worker(`${__OFFICE_BASE__}browser.worker.global.js`);
     w.onmessage = (e: MessageEvent<Reply>) => {
       const m = e.data;
@@ -77,7 +78,7 @@ function office(status?: (text: string) => void): Promise<Worker> {
       if (m.type === "error") job.reject(new ConversionError(explain(m.error)));
       else job.resolve(m);
     };
-    w.onerror = (e) => fail(new ConversionError(e.message || "LibreOffice stopped (not enough memory?)."));
+    w.onerror = (e) => fail(new ConversionError(e.message || t("LibreOffice stopped (not enough memory?).")));
     worker = w;
     const base = new URL(__OFFICE_BASE__, location.href).href;
     await call(w, { type: "init", sofficeJs: `${base}soffice.js`, sofficeWasm: files.wasm, sofficeData: files.data, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false });
@@ -88,7 +89,7 @@ function office(status?: (text: string) => void): Promise<Worker> {
 }
 
 function explain(error: string): string {
-  if (/load/i.test(error)) return "LibreOffice could not open this file: it may be damaged, protected by a password, or not what its extension says.";
+  if (/load/i.test(error)) return t("LibreOffice could not open this file: it may be damaged, protected by a password, or not what its extension says.");
   return `LibreOffice: ${error}`;
 }
 

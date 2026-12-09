@@ -5,6 +5,7 @@ import { stem } from "../output";
 import { parseTime } from "../settings";
 import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { GifMessage, GifRequest } from "./gif.worker";
+import { formatNumber, t, translateMessage } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const width = $<HTMLSelectElement>("cmb-width");
@@ -17,7 +18,7 @@ function times() {
   try {
     return { start: parseTime($<HTMLInputElement>("time-start").value), end: parseTime($<HTMLInputElement>("time-end").value) };
   } catch {
-    error.textContent = "Type times like 5, 0:05 or 1:02.5.";
+    error.textContent = t("Type times like 5, 0:05 or 1:02.5.");
     error.hidden = false;
     throw new Error(error.textContent);
   }
@@ -36,13 +37,13 @@ mountTool({
       worker.onmessage = (e: MessageEvent<GifMessage>) => {
         const m = e.data;
         if (m.kind === "progress") progress(m.value);
-        else if (m.kind === "error") reject(new Error(m.error));
+        else if (m.kind === "error") reject(new Error(m.vars ? t(m.error, m.vars) : translateMessage(m.error)));
         else {
           const blob = new Blob([m.data as BlobPart], { type: "image/gif" });
-          resolve([{ name: `${stem(file.name)}.gif`, blob, note: `${m.frames} frames, ${m.seconds.toFixed(1)} s, ${formatSize(blob.size)}` }]);
+          resolve([{ name: `${stem(file.name)}.gif`, blob, note: t("{frames} frames, {seconds} s, {size}", { frames: m.frames, seconds: formatNumber(m.seconds, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), size: formatSize(blob.size) }) }]);
         }
       };
-      worker.onerror = (e) => reject(new Error(e.message || "The GIF maker stopped (not enough memory? Try a smaller width)."));
+      worker.onerror = (e) => reject(new Error(e.message || t("The GIF maker stopped (not enough memory? Try a smaller width).")));
       worker.postMessage({ file, ...s } satisfies GifRequest);
     }).finally(() => worker.terminate());
   },

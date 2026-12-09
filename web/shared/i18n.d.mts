@@ -1,0 +1,11 @@
+export type Lang = "en" | "fr";
+export declare const LANGS: Lang[];
+export declare const DEFAULT_LANG: Lang;
+export declare const LANG_NAMES: Record<Lang, string>;
+export declare function langOfPath(pathname: string): Lang;
+export declare function basePath(path: string): string;
+export declare function localize(path: string, lang: Lang): string;
+export declare function isPage(path: string): boolean;
+export declare function langSwitch(path: string, lang: Lang): string;
+export declare function alternates(path: string, origin: string): string;
+export declare function frenchTypography(text: string): string;

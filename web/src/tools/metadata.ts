@@ -3,6 +3,7 @@
 import ExifReader from "exifreader";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { strip } from "./strip";
+import { list, t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const keepProfile = $<HTMLInputElement>("chk-profile");
@@ -15,27 +16,22 @@ export function found(tags: Tags): string[] {
   const exif = tags.exif ?? {};
   const out: string[] = [];
   const has = (group: Record<string, unknown> | undefined) => !!group && Object.keys(group).length > 0;
-  if (tags.gps?.Latitude !== undefined || exif.GPSLatitude) out.push("GPS position");
+  if (tags.gps?.Latitude !== undefined || exif.GPSLatitude) out.push(t("GPS position"));
   const make = exif.Make?.description ?? "";
   const model = exif.Model?.description ?? "";
   const camera = model.toLowerCase().startsWith(make.toLowerCase()) ? model : `${make} ${model}`.trim();
-  if (camera) out.push(`camera (${camera})`);
-  if (exif.LensModel?.description) out.push(`lens (${exif.LensModel.description})`);
-  if (exif.BodySerialNumber || exif.LensSerialNumber || exif.SerialNumber) out.push("serial numbers");
-  if (exif.DateTimeOriginal || exif.DateTime || exif.DateTimeDigitized) out.push("date taken");
-  if (exif.Artist || exif.Copyright || tags.iptc?.["By-line"] || tags.iptc?.["Copyright Notice"]) out.push("author and copyright");
-  if (exif.Software?.description) out.push(`software (${exif.Software.description})`);
-  if (has(tags.xmp)) out.push("XMP data (edits, keywords, ratings)");
-  if (has(tags.iptc)) out.push("IPTC data (captions, keywords)");
-  if (exif.ImageDescription || exif.UserComment || tags.Comment || tags.exif?.XPComment) out.push("comments");
-  if (exif.MakerNote) out.push("camera maker notes");
-  if (exif.Thumbnail || tags.Thumbnail) out.push("a hidden preview image");
+  if (camera) out.push(t("camera ({name})", { name: camera }));
+  if (exif.LensModel?.description) out.push(t("lens ({name})", { name: exif.LensModel.description }));
+  if (exif.BodySerialNumber || exif.LensSerialNumber || exif.SerialNumber) out.push(t("serial numbers"));
+  if (exif.DateTimeOriginal || exif.DateTime || exif.DateTimeDigitized) out.push(t("date taken"));
+  if (exif.Artist || exif.Copyright || tags.iptc?.["By-line"] || tags.iptc?.["Copyright Notice"]) out.push(t("author and copyright"));
+  if (exif.Software?.description) out.push(t("software ({name})", { name: exif.Software.description }));
+  if (has(tags.xmp)) out.push(t("XMP data (edits, keywords, ratings)"));
+  if (has(tags.iptc)) out.push(t("IPTC data (captions, keywords)"));
+  if (exif.ImageDescription || exif.UserComment || tags.Comment || tags.exif?.XPComment) out.push(t("comments"));
+  if (exif.MakerNote) out.push(t("camera maker notes"));
+  if (exif.Thumbnail || tags.Thumbnail) out.push(t("a hidden preview image"));
   return out;
-}
-
-function list(items: string[]): string {
-  if (items.length < 2) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
 mountTool({
@@ -55,7 +51,7 @@ mountTool({
     const orientation = s.keepRotation ? Number(tags.exif?.Orientation?.value ?? 1) : undefined;
     const stripped = strip(bytes, { keepProfile: s.keepProfile, orientation });
     const what = found(tags);
-    const note = what.length ? `Removed: ${list(what)}` : stripped.length < bytes.length ? "Removed: other metadata" : "Nothing to remove";
+    const note = what.length ? t("Removed: {list}", { list: list(what) }) : stripped.length < bytes.length ? t("Removed: other metadata") : t("Nothing to remove");
     return [{ name: file.name, blob: new Blob([stripped as BlobPart], { type: file.type }), note }];
   },
 });

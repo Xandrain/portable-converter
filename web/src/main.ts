@@ -14,7 +14,8 @@ import { pairFromPath, pairPath } from "../shared/pairs.mjs";
 import { takeFiles } from "./handoff";
 import { rememberTool } from "./recent";
 import { registerServiceWorker } from "./sw";
-import { pairLabel, PAIRS } from "./tools";
+import { PAIRS } from "./tools";
+import { href, list, t, tn, translateMessage, tx } from "./i18n";
 
 registerServiceWorker();
 
@@ -28,8 +29,8 @@ let formatChosen = false;
 
 /** Conversions of a PDF done by a tool page rather than by this converter. */
 const PDF_TOOLS: Record<string, { name: string; what: string; path: string }> = {
-  docx: { name: "PDF to Word", what: "To get an editable Word document", path: "/tools/pdf/to-word/" },
-  pdf: { name: "Compress a PDF", what: "To make a PDF smaller", path: "/tools/pdf/compress/" },
+  docx: { name: t("PDF to Word"), what: t("To get an editable Word document"), path: href("/tools/pdf/to-word/") },
+  pdf: { name: t("Compress a PDF"), what: t("To make a PDF smaller"), path: href("/tools/pdf/compress/") },
 };
 const RELEASES = "https://github.com/Xandrain/portable-converter/releases/latest";
 
@@ -89,7 +90,7 @@ let folder: FileSystemDirectoryHandle | null = null;
 // ------------------------------------------------------------------ settings
 
 function fillSelect<T extends string | number>(select: HTMLSelectElement, setting: Setting<T>): void {
-  for (const option of setting.options) select.add(new Option(option.label, String(option.id)));
+  for (const option of setting.options) select.add(new Option(tx(option.label, "settings"), String(option.id)));
   select.value = String(setting.default);
 }
 
@@ -140,10 +141,10 @@ async function addInputs(found: InputFile[]): Promise<void> {
     ui.tbody.append(renderRow(entry));
   }
   const notes: string[] = [];
-  if (unknown) notes.push(`${plural(unknown, "file")} skipped (unknown format).`);
+  if (unknown) notes.push(escapeHtml(tn(unknown, "{n} file skipped (unknown format).", "{n} files skipped (unknown format).")));
   if (windowsOnly.size) {
     notes.push(
-      `${[...windowsOnly].join(", ")} files are converted by the <a href="${RELEASES}" target="_blank" rel="noopener">Windows app</a> only.`,
+      t("{formats} files are converted by the {link}Windows app{end} only.", { formats: [...windowsOnly].join(", "), link: `<a href="${RELEASES}" target="_blank" rel="noopener">`, end: "</a>" }),
     );
   }
   ui.skipped.innerHTML = notes.join(" ");
@@ -152,7 +153,7 @@ async function addInputs(found: InputFile[]): Promise<void> {
 }
 
 const key = (f: InputFile) => `${f.folder}/${f.file.name}/${f.file.size}/${f.file.lastModified}`;
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function renderRow(entry: Entry): HTMLTableRowElement {
   const row = entry.row;
@@ -173,7 +174,7 @@ function renderRow(entry: Entry): HTMLTableRowElement {
   const btn = document.createElement("button");
   btn.className = "link";
   btn.type = "button";
-  btn.title = "Remove from the list";
+  btn.title = t("Remove from the list");
   btn.textContent = "✕";
   btn.addEventListener("click", () => {
     if (queue?.isRunning) return;
@@ -191,7 +192,7 @@ function renderRow(entry: Entry): HTMLTableRowElement {
 
 function refresh(): void {
   const formats = [...new Set(entries.map((e) => e.format))];
-  ui.filesTitle.textContent = entries.length ? plural(entries.length, "file") : "No files";
+  ui.filesTitle.textContent = entries.length ? tn(entries.length, "{n} file", "{n} files") : t("No files");
   ui.btnClear.disabled = !entries.length || !!queue?.isRunning;
 
   const previous = ui.cmbFormat.value;
@@ -205,17 +206,17 @@ function refresh(): void {
   ui.cmbFormat.replaceChildren();
   for (const id of now) ui.cmbFormat.add(new Option(displayName(getFormat(id)), id));
   for (const id of planned) {
-    const option = new Option(`${displayName(getFormat(id))} (coming soon)`, id);
+    const option = new Option(t("{format} (coming soon)", { format: displayName(getFormat(id)) }), id);
     option.disabled = true;
     ui.cmbFormat.add(option);
   }
   for (const id of tools) {
-    const option = new Option(`${displayName(getFormat(id))} (${PDF_TOOLS[id].name} tool)`, id);
+    const option = new Option(t("{format} ({tool} tool)", { format: displayName(getFormat(id)), tool: PDF_TOOLS[id].name }), id);
     option.disabled = true;
     ui.cmbFormat.add(option);
   }
   for (const id of windowsOnly) {
-    const option = new Option(`${displayName(getFormat(id))} (Windows app)`, id);
+    const option = new Option(t("{format} (Windows app)", { format: displayName(getFormat(id)) }), id);
     option.disabled = true;
     ui.cmbFormat.add(option);
   }
@@ -226,15 +227,15 @@ function refresh(): void {
 
   let hint = "";
   if (formats.length && !now.length && !planned.length && !windowsOnly.length) {
-    hint = "These files have no output format in common. Convert them in separate batches.";
+    hint = t("These files have no output format in common. Convert them in separate batches.");
   } else if (formats.length && !now.length && planned.length) {
-    hint = "Converting these files in the browser is coming soon.";
+    hint = t("Converting these files in the browser is coming soon.");
   }
   for (const id of tools) {
-    hint += `${hint ? " " : ""}${PDF_TOOLS[id].what}: <a href="${PDF_TOOLS[id].path}">${PDF_TOOLS[id].name}</a>.`;
+    hint += `${hint ? " " : ""}${t("{what}: {link}.", { what: PDF_TOOLS[id].what, link: `<a href="${PDF_TOOLS[id].path}">${PDF_TOOLS[id].name}</a>` })}`;
   }
   if (windowsOnly.length) {
-    hint += `${hint ? " " : ""}${windowsOnly.map((f) => f.toUpperCase()).join(", ")}: in the <a href="${RELEASES}" target="_blank" rel="noopener">Windows app</a>.`;
+    hint += `${hint ? " " : ""}${t("{formats}: in the {link}Windows app{end}.", { formats: windowsOnly.map((f) => f.toUpperCase()).join(", "), link: `<a href="${RELEASES}" target="_blank" rel="noopener">`, end: "</a>" })}`;
   }
   ui.formatHint.innerHTML = hint;
   ui.formatHint.hidden = !hint;
@@ -253,7 +254,7 @@ function updateButtons(): void {
   const running = !!queue?.isRunning;
   const settingsOk = readSettings() !== null;
   ui.trimError.hidden = settingsOk;
-  ui.trimError.textContent = settingsOk ? "" : "Trim times: use 90, 1:30 or 1:02:30, with End after Start.";
+  ui.trimError.textContent = settingsOk ? "" : t("Trim times: use 90, 1:30 or 1:02:30, with End after Start.");
   ui.btnConvert.disabled = running || !entries.length || !ui.cmbFormat.value || ui.cmbFormat.disabled || !settingsOk;
   ui.btnConvert.hidden = running;
   ui.btnCancel.hidden = !running;
@@ -291,7 +292,7 @@ function resetResults(): void {
   if (ui.download.href) URL.revokeObjectURL(ui.download.href);
   ui.download.hidden = true;
   ui.download.removeAttribute("href");
-  ui.download.textContent = "Download";
+  ui.download.textContent = t("Download");
   ui.progress.value = 0;
   ui.summary.textContent = "";
   for (const entry of entries) {
@@ -320,7 +321,7 @@ function convert(): void {
     changed(job) {
       const entry = byTask.get(job.task.id)!;
       const pct = job.state === "running" && job.progress !== null ? ` ${Math.round(job.progress * 100)}%` : "";
-      setStatus(entry, STATE_LABELS[job.state] + pct, job.state, job.error ?? "");
+      setStatus(entry, STATE_LABELS[job.state] + pct, job.state, job.error ? translateMessage(job.error) : "");
       const jobs = queue!.jobs;
       ui.progress.value = jobs.reduce((sum, j) => sum + (j.state === "running" ? (j.progress ?? 0) : j.state === "pending" ? 0 : 1), 0) / jobs.length;
     },
@@ -331,15 +332,15 @@ function convert(): void {
     async finished() {
       const c = queue!.counts();
       const result = await sink.close();
-      const parts = [`${c.done} converted`];
-      if (c.failed) parts.push(`${c.failed} failed`);
-      if (c.cancelled) parts.push(`${c.cancelled} cancelled`);
+      const parts = [tn(c.done, "{n} converted", "{n} converted")];
+      if (c.failed) parts.push(tn(c.failed, "{n} failed", "{n} failed"));
+      if (c.cancelled) parts.push(tn(c.cancelled, "{n} cancelled", "{n} cancelled"));
       ui.summary.textContent = `${parts.join(", ")} (${sink.label}).`;
       if (c.done) remember(output);
       if (result && c.done) {
         ui.download.href = result.url;
         ui.download.download = result.name;
-        ui.download.textContent = result.name.endsWith(".zip") ? "Download zip" : `Download ${result.name}`;
+        ui.download.textContent = result.name.endsWith(".zip") ? t("Download zip") : t("Download {name}", { name: result.name });
         ui.download.hidden = false;
         ui.download.click();
       }
@@ -363,7 +364,7 @@ function convert(): void {
 function remember(output: string): void {
   const inputs = [...new Set(entries.map((e) => e.format))];
   const pair = inputs.length === 1 ? PAIRS.find((p) => p.input === inputs[0] && p.output === output) : undefined;
-  rememberTool(pair ? { path: pairPath(pair.input, pair.output), title: `Convert ${pairLabel(pair.input, pair.output)}` } : { path: "/tools/converters/", title: "Convert files" });
+  rememberTool(pair ? pairPath(pair.input, pair.output) : "/tools/converters/");
 }
 
 // ------------------------------------------------------------------ events
@@ -425,9 +426,9 @@ function describeAccepted(): void {
   const inputs = new Set(web.supportedInputs());
   const groups = FAMILIES.map((family) => {
     const ids = FORMATS.filter((f) => f.family === family.id && inputs.has(f.id)).map((f) => f.id.toUpperCase());
-    return ids.length ? `${family.label.toLowerCase()} (${ids.join(", ")})` : "";
+    return ids.length ? t("{family} ({formats})", { family: t(family.label.toLowerCase()), formats: ids.join(", ") }) : "";
   }).filter(Boolean);
-  if (groups.length) ui.accepted.textContent = `Converts ${groups.slice(0, -1).join(", ")}${groups.length > 1 ? " and " : ""}${groups.at(-1)}.`;
+  if (groups.length) ui.accepted.textContent = t("Converts {list}.", { list: list(groups) });
 }
 describeAccepted();
 ui.btnCancel.addEventListener("click", () => queue?.cancel());

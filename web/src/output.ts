@@ -3,6 +3,7 @@
 import { Zip, ZipPassThrough } from "fflate";
 import { outputExtension } from "./formats";
 import type { OutputFile, Task } from "./engines/types";
+import { t } from "./i18n";
 
 export interface Download {
   url: string;
@@ -49,7 +50,7 @@ function unique(stemPath: string, ext: string, used: Set<string>): string {
  * (keeping the folders of the source files).
  */
 export class ZipSink implements OutputSink {
-  readonly label = "download";
+  readonly label = t("download");
   private readonly parts: Uint8Array[] = [];
   private first: { path: string; data: Blob } | null = null;
   private count = 0;
@@ -103,7 +104,7 @@ export class ZipSink implements OutputSink {
       return { url: URL.createObjectURL(this.first.data), name };
     }
     const blob = new Blob(this.parts as BlobPart[], { type: "application/zip" });
-    return { url: URL.createObjectURL(blob), name: "converted.zip" };
+    return { url: URL.createObjectURL(blob), name: t("converted.zip") };
   }
 }
 
@@ -111,7 +112,7 @@ export class DirectorySink implements OutputSink {
   readonly label: string;
 
   constructor(private readonly root: FileSystemDirectoryHandle) {
-    this.label = `folder ${root.name}`;
+    this.label = t("folder {name}", { name: root.name });
   }
 
   async write(path: string, data: Blob): Promise<void> {

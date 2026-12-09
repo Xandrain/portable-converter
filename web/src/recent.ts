@@ -1,5 +1,12 @@
 // "Recently used" on the hub: the last tools that converted something in this browser.
-// Kept in localStorage only: nothing is counted or sent anywhere.
+// Kept in localStorage only: nothing is counted or sent anywhere. Only the English
+// address is kept (/tools/pdf/merge/), so that the list shows in either language.
+import formatsJson from "@spec/formats.json";
+import { basePath } from "../shared/i18n.mjs";
+import { pairFromPath } from "../shared/pairs.mjs";
+import { href, t } from "./i18n";
+import { pairLabel, TOOLS } from "./tools";
+
 const KEY = "haineaux-tools-recent";
 const MAX = 5;
 
@@ -8,20 +15,37 @@ export interface RecentTool {
   title: string;
 }
 
-export function recentTools(): RecentTool[] {
+function stored(): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(value)
-      ? value.filter((v): v is RecentTool => typeof v?.path === "string" && typeof v?.title === "string").slice(0, MAX)
-      : [];
+    if (!Array.isArray(value)) return [];
+    const paths = value.map((v) => (typeof v === "string" ? v : typeof v?.path === "string" ? v.path : null));
+    return [...new Set(paths.filter((p): p is string => !!p).map(basePath))];
   } catch {
     return [];
   }
 }
 
-export function rememberTool(tool: RecentTool): void {
+/** Name of the tool or conversion page at `path` (English address), or null. */
+function titleOf(path: string): string | null {
+  const tool = TOOLS.find((t) => basePath(t.path) === path);
+  if (tool) return tool.name;
+  const pair = pairFromPath(path, formatsJson);
+  return pair ? t("Convert {pair}", { pair: pairLabel(pair.input, pair.output) }) : null;
+}
+
+export function recentTools(): RecentTool[] {
+  return stored()
+    .map((path) => ({ path: href(path), title: titleOf(path) }))
+    .filter((r): r is RecentTool => r.title !== null)
+    .slice(0, MAX);
+}
+
+/** Remember the page at `path` (either language). */
+export function rememberTool(path: string): void {
   try {
-    const list = [tool, ...recentTools().filter((t) => t.path !== tool.path)].slice(0, MAX);
+    const base = basePath(path);
+    const list = [base, ...stored().filter((p) => p !== base)].slice(0, MAX);
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
     // Storage disabled: nothing to remember.

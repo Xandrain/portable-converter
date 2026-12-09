@@ -5,6 +5,7 @@ import type { MagickRequest, MagickResponse } from "./magick.worker";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { outputExtension } from "../formats";
 import { stem } from "../output";
+import { t } from "../i18n";
 
 class MagickWorker {
   private readonly worker = new Worker(new URL("./magick.worker.ts", import.meta.url), { type: "module" });
@@ -20,7 +21,7 @@ class MagickWorker {
       else job.resolve(event.data.data);
     };
     this.worker.onerror = (event) => {
-      for (const job of this.pending.values()) job.reject(new ConversionError(event.message || "The image engine stopped."));
+      for (const job of this.pending.values()) job.reject(new ConversionError(event.message || t("The image engine stopped.")));
       this.pending.clear();
     };
   }

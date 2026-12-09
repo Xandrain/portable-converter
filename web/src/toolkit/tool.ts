@@ -13,6 +13,7 @@ import { stem, ZipSink } from "../output";
 import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
 import { TOOLS, toolsAccepting } from "../tools";
+import { formatNumber, href, sizeText, t, tn, translateMessage } from "../i18n";
 
 export interface ToolOutput {
   name: string;
@@ -67,17 +68,19 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   return node;
 };
 
+/** "2.45 MB" ("2,45 Mo" in French). */
 export function formatSize(bytes: number): string {
-  if (bytes < 1000) return `${bytes} B`;
-  if (bytes < 1e6) return `${(bytes / 1e3).toFixed(bytes < 1e4 ? 1 : 0)} KB`;
-  if (bytes < 1e9) return `${(bytes / 1e6).toFixed(bytes < 1e7 ? 2 : 1)} MB`;
-  return `${(bytes / 1e9).toFixed(2)} GB`;
+  const n = (value: number, digits: number) => formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  if (bytes < 1000) return t("{n} B", { n: bytes });
+  if (bytes < 1e6) return t("{n} KB", { n: n(bytes / 1e3, bytes < 1e4 ? 1 : 0) });
+  if (bytes < 1e9) return t("{n} MB", { n: n(bytes / 1e6, bytes < 1e7 ? 2 : 1) });
+  return t("{n} GB", { n: n(bytes / 1e9, 2) });
 }
 
 export function sizeChange(before: number, after: number): string {
   const pct = Math.round((1 - after / before) * 100);
-  if (pct > 0) return `${formatSize(after)}, ${pct}% smaller`;
-  if (pct < 0) return `${formatSize(after)}, ${-pct}% bigger`;
+  if (pct > 0) return t("{size}, {pct}% smaller", { size: formatSize(after), pct });
+  if (pct < 0) return t("{size}, {pct}% bigger", { size: formatSize(after), pct: -pct });
   return formatSize(after);
 }
 
@@ -111,7 +114,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     download: $<HTMLAnchorElement>("download"),
     next: $("next"),
   };
-  const verb = ui.btnRun.textContent ?? "Run";
+  const verb = ui.btnRun.textContent ?? t("Run");
   ui.pickFiles.accept = spec.accepts.map((e) => "." + e).join(",");
   if (spec.single) ui.pickFiles.multiple = false;
 
@@ -135,15 +138,15 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     const ok = inputs.filter((i) => spec.accepts.includes(extensionOf(i.file.name)));
     const skipped = inputs.length - ok.length;
     ui.skipped.hidden = skipped === 0;
-    ui.skipped.textContent = skipped ? `${skipped} file${skipped > 1 ? "s" : ""} skipped: this tool does not open ${skipped > 1 ? "them" : "it"}.` : "";
+    ui.skipped.textContent = skipped ? tn(skipped, "{n} file skipped: this tool does not open it.", "{n} files skipped: this tool does not open them.") : "";
     if (spec.single && ok.length) {
       for (const e of entries) e.row.remove();
       entries = [];
       ok.splice(1);
     }
     for (const input of ok) {
-      const remove = el("button", { type: "button", className: "link", textContent: "×", title: "Remove from the list" });
-      remove.setAttribute("aria-label", `Remove ${input.file.name}`);
+      const remove = el("button", { type: "button", className: "link", textContent: "×", title: t("Remove from the list") });
+      remove.setAttribute("aria-label", t("Remove {name}", { name: input.file.name }));
       const name = el("td", { className: "name" }, input.file.name);
       if (input.folder) name.append(el("div", { className: "folder" }, input.folder));
       const buttons = el("td", { className: "row-buttons" });
@@ -151,8 +154,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       const entry: Entry = { id: nextId++, file: input.file, folder: input.folder, row };
       if (spec.reorderable) {
         for (const [label, step] of [["↑", -1], ["↓", 1]] as const) {
-          const move = el("button", { type: "button", className: "link", textContent: label, title: step < 0 ? "Move up" : "Move down" });
-          move.setAttribute("aria-label", `Move ${input.file.name} ${step < 0 ? "up" : "down"}`);
+          const move = el("button", { type: "button", className: "link", textContent: label, title: step < 0 ? t("Move up") : t("Move down") });
+          move.setAttribute("aria-label", step < 0 ? t("Move {name} up", { name: input.file.name }) : t("Move {name} down", { name: input.file.name }));
           move.addEventListener("click", () => {
             if (running) return;
             const i = entries.indexOf(entry);
@@ -197,7 +200,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   function changed(): void {
     resetResults();
     const n = entries.length;
-    ui.filesTitle.textContent = n ? `${n} file${n > 1 ? "s" : ""}` : "No files";
+    ui.filesTitle.textContent = n ? tn(n, "{n} file", "{n} files") : t("No files");
     ui.btnClear.disabled = !n || running;
     ui.btnRun.disabled = !n || running;
     spec.listChanged?.(files());
@@ -208,7 +211,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     if (!spec.engine) return;
     const cached = await spec.engine.cached().catch(() => false);
     ui.engineNote.hidden = cached;
-    ui.engineNote.textContent = `The first time, this downloads ${spec.engine.size}. It then works offline.`;
+    ui.engineNote.textContent = t("The first time, this downloads {size}. It then works offline.", { size: sizeText(spec.engine.size) });
   }
 
   async function run(): Promise<void> {
@@ -239,12 +242,12 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     };
     try {
       if (spec.runAll) {
-        entries.forEach((e) => setResult(e, "Working…"));
+        entries.forEach((e) => setResult(e, t("Working…")));
         try {
           before = entries.reduce((s, e) => s + e.file.size, 0);
           const outputs = await spec.runAll(files(), settings, progressOf(0, 1));
           await store(outputs, "");
-          entries.forEach((e) => setResult(e, "Done", "state-done"));
+          entries.forEach((e) => setResult(e, t("Done"), "state-done"));
         } catch (err) {
           failed = total;
           entries.forEach((e) => setResult(e, message(err), "state-failed"));
@@ -252,10 +255,10 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       } else {
         for (const [i, entry] of entries.entries()) {
           if (cancelled) {
-            setResult(entry, "Cancelled");
+            setResult(entry, t("Cancelled"));
             continue;
           }
-          setResult(entry, "Working…");
+          setResult(entry, t("Working…"));
           try {
             const outputs = await spec.run!(entry.file, settings, progressOf(i, total));
             entry.outputs = outputs;
@@ -263,7 +266,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             await store(outputs, entry.folder);
             const size = outputs.reduce((s, o) => s + o.blob.size, 0);
             const note = outputs.find((o) => o.note)?.note;
-            setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? "Already as small as it gets" : sizeChange(entry.file.size, size)), "state-done");
+            setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? t("Already as small as it gets") : sizeChange(entry.file.size, size)), "state-done");
           } catch (err) {
             failed++;
             setResult(entry, message(err), "state-failed");
@@ -275,17 +278,17 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       if (download) {
         downloadUrl = download.url;
         ui.download.href = download.url;
-        ui.download.download = results.length > 1 ? spec.zipName : download.name;
-        ui.download.textContent = results.length > 1 ? `Download ${results.length} files (zip)` : "Download";
+        ui.download.download = results.length > 1 ? t(spec.zipName) : download.name;
+        ui.download.textContent = results.length > 1 ? t("Download {n} files (zip)", { n: results.length }) : t("Download");
         ui.download.hidden = false;
-        rememberTool({ path: tool!.path, title: tool!.name });
+        rememberTool(tool!.path);
         showNext();
       }
       spec.finished?.(entries.filter((e) => e.outputs).map((e) => ({ file: e.file, outputs: e.outputs! })));
       const ok = total - failed;
       const parts = [];
-      if (ok) parts.push(spec.runAll ? "Done." : `${ok} of ${total} done.`);
-      if (failed) parts.push(`${failed} failed.`);
+      if (ok) parts.push(spec.runAll ? t("Done.") : tn(ok, "{n} of {total} done.", "{n} of {total} done.", { total }));
+      if (failed) parts.push(tn(failed, "{n} failed.", "{n} failed."));
       if (before && after && !spec.runAll && spec.totals !== false) parts.push(`${formatSize(before)} → ${formatSize(after)}.`);
       ui.summary.textContent = parts.join(" ");
       ui.progress.value = 1;
@@ -304,7 +307,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     const [format] = formats;
     const others = toolsAccepting(format).filter((t) => t.id !== tool!.id && t.id !== "converter").slice(0, 3);
     const links: HTMLAnchorElement[] = others.map((t) => el("a", { href: t.path }, t.name));
-    links.push(el("a", { href: `/tools/converters/` }, "Convert to another format"));
+    links.push(el("a", { href: href("/tools/converters/") }, t("Convert to another format")));
     for (const link of links) {
       link.addEventListener("click", async (event) => {
         event.preventDefault();
@@ -313,7 +316,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
         location.assign(link.href);
       });
     }
-    ui.next.replaceChildren("Next: ");
+    ui.next.replaceChildren(`${t("Next:")} `);
     links.forEach((l, i) => ui.next.append(l, i < links.length - 1 ? " · " : ""));
     ui.next.hidden = false;
   }
@@ -370,7 +373,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
 
 function message(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
-  return text.length > 140 ? text.slice(0, 137) + "…" : text || "Failed";
+  const translated = translateMessage(text);
+  return translated.length > 140 ? translated.slice(0, 137) + "…" : translated || t("Failed");
 }
 
 function uniquePath(path: string, used: Set<string>): string {

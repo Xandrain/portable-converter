@@ -2,6 +2,7 @@
 import { stem } from "../output";
 import { isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { DocxMessage, DocxRequest } from "./pdf2docx.worker";
+import { t, tn, translateMessage } from "../i18n";
 
 declare const __PYODIDE_BASE__: string;
 declare const __PYODIDE_WHEELS__: string[];
@@ -25,18 +26,18 @@ mountTool({
     return new Promise((resolve, reject) => {
       w.onmessage = (e: MessageEvent<DocxMessage>) => {
         const m = e.data;
-        if (m.kind === "status") status.textContent = m.text;
+        if (m.kind === "status") status.textContent = translateMessage(m.text);
         else if (m.kind === "progress") progress(m.value);
-        else if (m.kind === "error") reject(new Error(m.error));
+        else if (m.kind === "error") reject(new Error(translateMessage(m.error)));
         else {
           const blob = new Blob([m.data as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-          resolve([{ name: `${stem(file.name)}.docx`, blob, note: `${m.pages} page${m.pages > 1 ? "s" : ""}` }]);
+          resolve([{ name: `${stem(file.name)}.docx`, blob, note: tn(m.pages, "{n} page", "{n} pages") }]);
         }
       };
       w.onerror = (e) => {
         w.terminate();
         worker = null;
-        reject(new Error(e.message || "Python stopped (not enough memory?)."));
+        reject(new Error(e.message || t("Python stopped (not enough memory?).")));
       };
       w.postMessage({ file, password: s.password, wheels: __PYODIDE_WHEELS__ } satisfies DocxRequest);
     });

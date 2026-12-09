@@ -8,6 +8,7 @@ import { engineValue } from "../settings";
 import { stem } from "../output";
 import { runMagick } from "./image";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
+import { t } from "../i18n";
 
 /** pdf.js is loaded the first time a PDF is converted. */
 async function pdfjs() {
@@ -32,8 +33,8 @@ async function open(task: Task): Promise<Opened> {
     return { doc: await loading.promise, loading };
   } catch (err) {
     void loading.destroy();
-    if (err instanceof lib.PasswordException) throw new ConversionError("This PDF is protected by a password.");
-    throw new ConversionError(`Cannot read this PDF: ${err instanceof Error ? err.message : String(err)}`);
+    if (err instanceof lib.PasswordException) throw new ConversionError(t("This PDF is protected by a password."));
+    throw new ConversionError(t("Cannot read this PDF: {details}", { details: err instanceof Error ? err.message : String(err) }));
   }
 }
 
@@ -53,7 +54,7 @@ async function renderPage(doc: PDFDocumentProxy, number: number, task: Task): Pr
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new ConversionError("Canvas is not available in this browser.");
+    if (!ctx) throw new ConversionError(t("Canvas is not available in this browser."));
     ctx.fillStyle = "#ffffff"; // paper is white, also for JPG
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvas, canvasContext: ctx, viewport }).promise;
@@ -62,7 +63,7 @@ async function renderPage(doc: PDFDocumentProxy, number: number, task: Task): Pr
       canvas.toBlob(resolve, jpg ? "image/jpeg" : "image/png", jpg ? Number(engineValue("image_quality", task.settings.quality)) / 100 : undefined),
     );
     canvas.width = canvas.height = 0; // free the pixels now
-    if (!blob) throw new ConversionError(`Page ${number} could not be rendered.`);
+    if (!blob) throw new ConversionError(t("Page {n} could not be rendered.", { n: number }));
     return new Uint8Array(await blob.arrayBuffer());
   } finally {
     page.cleanup();
@@ -73,9 +74,9 @@ async function toImages(task: Task, ctx: EngineContext): Promise<OutputFile[]> {
   const { doc, loading } = await open(task);
   try {
     const pages = doc.numPages;
-    if (pages < 1) throw new ConversionError("This PDF has no pages.");
+    if (pages < 1) throw new ConversionError(t("This PDF has no pages."));
     const ext = { png: ".png", jpg: ".jpg", tiff: ".tiff" }[task.outputFormat];
-    if (!ext) throw new ConversionError(`Unsupported output format for PDF: ${task.outputFormat}`);
+    if (!ext) throw new ConversionError(t("Unsupported output format for PDF: {format}", { format: task.outputFormat }));
     const base = stem(task.file.name);
     const out: OutputFile[] = [];
     for (let n = 1; n <= pages; n++) {
@@ -109,7 +110,7 @@ async function toText(task: Task, ctx: EngineContext): Promise<OutputFile[]> {
     }
     const text = parts.join("");
     if (!text.replace(/\f/g, "").trim()) {
-      throw new ConversionError("This PDF contains no text (it may be scanned pages; OCR is not supported).");
+      throw new ConversionError(t("This PDF contains no text (it may be scanned pages; OCR is not supported)."));
     }
     return [{ name: `${stem(task.file.name)}.txt`, data: new Blob([text], { type: "text/plain;charset=utf-8" }) }];
   } finally {

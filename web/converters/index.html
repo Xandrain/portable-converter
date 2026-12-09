@@ -2,31 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script src="/tools/theme.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--#head-->
     <title>Convert files without uploading them · haineaux.com</title>
-    <link rel="icon" href="/tools/icon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/tools/manifest.webmanifest" />
-    <link rel="preload" href="/tools/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/tools/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/tools/site.css" />
     <meta name="description" content="Convert images, PDF and text documents, video and audio in your browser, one file or whole folders. Nothing is uploaded." />
     <link rel="canonical" href="https://haineaux.com/tools/converters/" />
   </head>
   <body>
-    <nav class="sitebar" aria-label="Site">
-      <div class="wrap">
-        <ol class="crumbs">
-          <li><a href="/">haineaux.com</a></li>
-          <li><a href="/tools/">Tools</a></li>
-          <li><span aria-current="page">Converters</span></li>
-        </ol>
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" title="Switch between the day and night themes">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>
-          <span>Night mode</span>
-        </button>
-      </div>
-    </nav>
+    <!--#sitebar page="Converters"-->
     <section class="wrap get-app" aria-label="Windows app">
       <a class="button app-button" href="https://github.com/Xandrain/portable-converter/releases/latest" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zm7.3-1L16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zm7.3 0H16V16l-8.7-1.2z"/></svg>
@@ -121,20 +103,11 @@
 
       <!--CONVERSIONS-->
 
-      <section class="about" aria-label="About">
-        <p><strong>Your files stay with you.</strong> Everything happens right here in your browser tab. Your files are never sent anywhere, because there's simply no server on the other end to receive them.</p>
-        <p><strong>It's open source.</strong> All the code is on <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">GitHub</a>, so you don't have to take my word for it: anyone can read it and see exactly what it does.</p>
-        <p><strong>It works offline.</strong> After your first visit, the page opens without a connection, and each kind of conversion you have used once keeps working offline too. You can also install it as an app from your browser's menu.</p>
-      </section>
+      <!--#about-->
 
     </main>
 
-    <footer class="sitefoot">
-      <div class="wrap">
-        <p>These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: <a href="mailto:contact@haineaux.com">contact@haineaux.com</a></p>
-        <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a> · <a href="/tools/licenses/">Licenses</a> · <a href="/tools/">All tools</a></p>
-      </div>
-    </footer>
+    <!--#footer-->
 
     <script type="module" src="/src/main.ts"></script>
   </body>

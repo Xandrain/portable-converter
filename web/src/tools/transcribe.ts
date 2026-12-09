@@ -5,6 +5,7 @@ import { stem } from "../output";
 import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { AsrChunk, AsrMessage, AsrRequest } from "./asr.worker";
 import { cutPoints, toSrt, toText, toVtt, type Segment } from "./subtitles";
+import { t, tn } from "../i18n";
 
 declare const __MODELS__: string;
 
@@ -31,7 +32,7 @@ async function decode(file: File): Promise<Float32Array> {
     }
     return mono;
   } catch {
-    show("Reading the audio with FFmpeg…");
+    show(t("Reading the audio with FFmpeg…"));
     const ff = await ffmpeg();
     const dir = `/asr${Date.now()}`;
     await ff.createDir(dir);
@@ -39,7 +40,7 @@ async function decode(file: File): Promise<Float32Array> {
     const out = `${dir}.raw`;
     try {
       const code = await ff.exec(["-hide_banner", "-loglevel", "error", "-i", `${dir}/${file.name}`, "-vn", "-ac", "1", "-ar", String(RATE), "-f", "f32le", out]);
-      if (code !== 0) throw new Error("This file has no audio track that can be read.");
+      if (code !== 0) throw new Error(t("This file has no audio track that can be read."));
       const data = (await ff.readFile(out)) as Uint8Array;
       return new Float32Array(data.buffer, data.byteOffset, data.byteLength / 4);
     } finally {
@@ -66,7 +67,7 @@ function transcribePart(audio: Float32Array, s: { model: keyof typeof WHISPER; l
     w.onerror = (e) => {
       w.terminate();
       worker = null;
-      reject(new Error(e.message || "Whisper stopped (not enough memory?)."));
+      reject(new Error(e.message || t("Whisper stopped (not enough memory?).")));
     };
     const { repo, revision } = WHISPER[s.model];
     w.postMessage({ audio, repo, revision, language: s.language } satisfies AsrRequest, [audio.buffer]);
@@ -90,10 +91,10 @@ const tool = mountTool({
   settings: () => ({ model: model.value as keyof typeof WHISPER, language: language.value, format: format.value }),
   async run(file, s, progress): Promise<ToolOutput[]> {
     progress(null);
-    show("Reading the audio…");
+    show(t("Reading the audio…"));
     const audio = await decode(file);
     const duration = audio.length / RATE;
-    if (duration < 0.5) throw new Error("No sound in this file.");
+    if (duration < 0.5) throw new Error(t("No sound in this file."));
     // Long recordings go in parts of about 10 minutes, cut in a silence, for the progress bar.
     const cuts = cutPoints(audio, RATE);
     const segments: Segment[] = [];
@@ -102,18 +103,18 @@ const tool = mountTool({
       const offset = cuts[i] / RATE;
       const partEnd = cuts[i + 1] / RATE;
       progress(cuts.length > 2 ? cuts[i] / audio.length : null);
-      if (i === 0) show("Loading Whisper…");
-      else show(`Listening… ${Math.round(offset / 60)} of ${Math.round(duration / 60)} minutes`);
+      if (i === 0) show(t("Loading Whisper…"));
+      else show(t("Listening… {n} of {total} minutes", { n: Math.round(offset / 60), total: Math.round(duration / 60) }));
       const chunks = await transcribePart(part, s, (loaded, total) => {
         progress(loaded / total);
-        show(`Downloading Whisper: ${formatSize(loaded)} of ${formatSize(total)}…`);
+        show(t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(loaded), total: formatSize(total) }));
       });
       for (const c of chunks) segments.push({ start: offset + c.start, end: Math.min(partEnd, offset + (c.end ?? partEnd - offset)), text: c.text });
     }
     const text = s.format === "srt" ? toSrt(segments) : s.format === "vtt" ? toVtt(segments) : toText(segments);
     const type = s.format === "vtt" ? "text/vtt" : s.format === "srt" ? "application/x-subrip" : "text/plain";
     const words = text.split(/\s+/).filter(Boolean).length;
-    return [{ name: `${stem(file.name)}.${s.format}`, blob: new Blob([text], { type: `${type};charset=utf-8` }), note: `${Math.round(duration / 60) || "<1"} min, ${words} words` }];
+    return [{ name: `${stem(file.name)}.${s.format}`, blob: new Blob([text], { type: `${type};charset=utf-8` }), note: `${Math.round(duration / 60) || "<1"} min, ${tn(words, "{n} word", "{n} words")}` }];
   },
 });
 model.addEventListener("change", () => tool.refresh());

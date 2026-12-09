@@ -2,6 +2,7 @@
 import wasmUrl from "../../node_modules/@bentopdf/gs-wasm/assets/gs.wasm?url";
 import { isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { GsMessage, GsRequest } from "./gs.worker";
+import { t } from "../i18n";
 
 const level = document.getElementById("cmb-level") as HTMLSelectElement;
 
@@ -28,7 +29,7 @@ mountTool({
           resolve(blob.size >= file.size ? [{ name: file.name, blob: file, unchanged: true }] : [{ name: file.name, blob }]);
         }
       };
-      worker.onerror = (e) => reject(new Error(e.message || "Ghostscript stopped (not enough memory?)."));
+      worker.onerror = (e) => reject(new Error(e.message || t("Ghostscript stopped (not enough memory?).")));
       worker.postMessage({ file, preset: s.preset } satisfies GsRequest);
     }).finally(() => worker.terminate());
   },

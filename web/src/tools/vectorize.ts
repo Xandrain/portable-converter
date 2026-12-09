@@ -3,6 +3,7 @@ import wasmUrl from "@visioncortex/vtracer/pkg/vtracer_wasm_bg.wasm?url";
 import { showCompare } from "../toolkit/compare";
 import { formatSize, isCached, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import type { VectorizeRequest, VectorizeResult } from "./vectorize.worker";
+import { t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const style = $<HTMLSelectElement>("cmb-style");
@@ -29,7 +30,7 @@ function vectorize(req: VectorizeRequest): Promise<string> {
     w.onerror = (e) => {
       w.terminate();
       worker = null;
-      reject(new Error(e.message || "The tracer stopped (image too big?)."));
+      reject(new Error(e.message || t("The tracer stopped (image too big?).")));
     };
     w.postMessage(req);
   });
@@ -50,6 +51,6 @@ mountTool({
   },
   finished(results) {
     const first = results[0];
-    showCompare(compare, first?.file ?? null, first?.outputs[0].blob ?? null, first ? `${first.file.name} and its SVG` : "");
+    showCompare(compare, first?.file ?? null, first?.outputs[0].blob ?? null, first ? t("{name} and its SVG", { name: first.file.name }) : "");
   },
 });

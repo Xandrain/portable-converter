@@ -5,6 +5,7 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import ExifReader from "exifreader";
 import { stem } from "../output";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
+import { t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pageSize = $<HTMLSelectElement>("cmb-page");
@@ -68,6 +69,6 @@ mountTool({
       pdf.addPage(page).drawImage(image, box);
     }
     const data = await pdf.save();
-    return [{ name: `${stem(files[0].name)}${files.length > 1 ? " and more" : ""}.pdf`, blob: new Blob([data as BlobPart], { type: "application/pdf" }) }];
+    return [{ name: `${stem(files[0].name)}${files.length > 1 ? t(" and more") : ""}.pdf`, blob: new Blob([data as BlobPart], { type: "application/pdf" }) }];
   },
 });

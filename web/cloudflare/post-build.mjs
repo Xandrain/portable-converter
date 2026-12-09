@@ -1,5 +1,7 @@
 // After `vite build` (dist/tools/ holds the hub, the converters page and the licenses page):
 // - the Cloudflare headers file at the root of the assets folder;
+// - the French copy of every page, under /tools/fr/ (shared/translate.mjs), the EN · FR
+//   switch and the hreflang links of every page;
 // - one page per conversion, /tools/converters/<input>-to-<output>/, made from the
 //   converters page, and the list of every conversion on the converters page;
 // - the licenses page and the license texts (licenses/components.json);
@@ -9,7 +11,11 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { ENGINES_PATH, largeFiles } from "./large-files.mjs";
-import { formatLabel, webPairs } from "../shared/pairs.mjs";
+import { formatLabel, pairTitle, webPairs } from "../shared/pairs.mjs";
+import { alternates, frenchTypography, LANGS, langSwitch, localize } from "../shared/i18n.mjs";
+import { hasEnglish, translatePage } from "../shared/translate.mjs";
+import { FR } from "../i18n/fr.mjs";
+import { FR_PAGES } from "../i18n/fr-pages.mjs";
 
 const here = (p) => new URL(p, import.meta.url);
 const read = (p) => readFileSync(here(p), "utf8");
@@ -34,16 +40,81 @@ const TOOL_PAGES = ["images", "pdf", "media"].flatMap((group) => {
   }
 });
 
+// ------------------------------------------------------------------ languages
+
+// Every page exists in English (/tools/...) and in French (/tools/fr/...): the French
+// copies are made here from the built English pages (shared/translate.mjs).
+const DICT = { ...FR, ...FR_PAGES };
+const dirOf = (lang) => (lang === "en" ? DIST : `${DIST}${lang}/`);
+/**
+ * Text of the dictionaries for strings made here (formats, licenses...). Names of
+ * licenses and packages ("MIT (zod)") stay as they are.
+ */
+const tr = (en, lang) => {
+  if (lang === "en") return en;
+  const value = DICT[en] ?? (hasEnglish(en) ? undefined : en);
+  if (value === undefined) throw new Error(`post-build: no ${lang} text in i18n/ for ${JSON.stringify(en)}`);
+  return frenchTypography(value);
+};
+
+/**
+ * Last touches of every page in every language: its own EN · FR switch, its canonical
+ * address and the hreflang links to the other language.
+ */
+function finish(html, path, lang) {
+  const canonical = `<link rel="canonical" href="${ORIGIN}${localize(path, lang)}" />`;
+  return html
+    .replace(/<nav class="lang-switch"[\s\S]*?<\/nav>/, () => langSwitch(path, lang))
+    .replace(/<link rel="canonical" href="[^"]*" \/>/, () => `${canonical}\n    ${alternates(path, ORIGIN)}`);
+}
+
+/** The page at `path` in `lang`, from its built English version. */
+const inLang = (html, path, lang) => (lang === "en" ? html : translatePage(html, path, lang, DICT));
+
 // ------------------------------------------------------------------ conversion pages
 
 const formats = json("../../spec/formats.json");
 const routes = json("../../spec/routes.json");
 const pairs = webPairs(formats, routes);
 const familyOf = new Map(formats.formats.map((f) => [f.id, f.family]));
-const NOUNS = { document: "documents", image: "images", video: "videos", audio: "audio files" };
+const NOUNS = {
+  en: { document: "documents", image: "images", video: "videos", audio: "audio files" },
+  fr: { document: "documents", image: "images", video: "vidéos", audio: "fichiers audio" },
+};
+const TEXT = {
+  en: {
+    every: "Every conversion",
+    count: (n) => `${n} conversions, each with its own page where the output format is already chosen.`,
+    more: "More conversions",
+    from: (input) => `${input} to`,
+    to: (output) => `To ${output} from`,
+    crumb: "Converters",
+    title: (input, output) => `Convert ${input} to ${output} without uploading · haineaux.com`,
+    description: (input, output, noun) => `Convert ${input} ${noun} to ${output} in your browser, one file or whole folders. Free, nothing is uploaded.`,
+    h1: (input, output) => `Convert ${input} to ${output}`,
+    lead: (input, output, noun) => `Turn ${input} ${noun} into ${output} right in this browser tab, one file or whole folders at a time. Nothing is uploaded.`,
+  },
+  fr: {
+    every: "Toutes les conversions",
+    count: (n) => `${n} conversions, chacune avec sa propre page où le format de sortie est déjà choisi.`,
+    more: "Autres conversions",
+    from: (input) => `${input} en`,
+    to: (output) => `Vers ${output} depuis`,
+    crumb: "Convertisseurs",
+    title: (input, output) => `Convertir ${input} en ${output} sans rien envoyer · haineaux.com`,
+    description: (input, output, noun) =>
+      `Convertissez vos ${noun} ${input} en ${output} dans votre navigateur, un fichier ou des dossiers entiers. Gratuit, rien n’est envoyé.`,
+    h1: (input, output) => `Convertir ${input} en ${output}`,
+    lead: (input, output, noun) =>
+      `Transformez vos ${noun} ${input} en ${output} directement dans cet onglet, un fichier ou des dossiers entiers à la fois. Rien n’est envoyé.`,
+  },
+};
+const pairLink = (p, side, lang) =>
+  `<a href="${localize(p.path, lang)}" aria-label="${esc(pairTitle(p.input, p.output, lang))}">${esc(formatLabel(p[side], lang))}</a>`;
 
 /** The list of every conversion, by family of the input format. */
-function everyConversion() {
+function everyConversion(lang) {
+  const T = TEXT[lang];
   const families = formats.families
     .map((family) => {
       const inputs = [...new Set(pairs.filter((p) => p.inputFamily === family.id).map((p) => p.input))];
@@ -52,55 +123,63 @@ function everyConversion() {
         .map((input) => {
           const links = pairs
             .filter((p) => p.input === input)
-            .map((p) => `<a href="${p.path}" aria-label="${esc(p.title)}">${esc(formatLabel(p.output))}</a>`)
+            .map((p) => pairLink(p, "output", lang))
             .join(" ");
-          return `<dt>${esc(formatLabel(input))} to</dt><dd>${links}</dd>`;
+          return `<dt>${esc(T.from(formatLabel(input, lang)))}</dt><dd>${links}</dd>`;
         })
         .join("");
-      return `<section><h3>${esc(family.label)}</h3><dl>${rows}</dl></section>`;
+      return `<section><h3>${esc(tr(family.label, lang))}</h3><dl>${rows}</dl></section>`;
     })
     .join("");
   return `<section class="conversions" id="every-conversion" aria-labelledby="h-conversions">
-        <h2 id="h-conversions">Every conversion</h2>
-        <p class="muted">${pairs.length} conversions, each with its own page where the output format is already chosen.</p>
+        <h2 id="h-conversions">${T.every}</h2>
+        <p class="muted">${esc(T.count(pairs.length))}</p>
         <div class="conversion-families">${families}</div>
       </section>`;
 }
 
 /** Links to the neighbours of a conversion page. */
-function moreConversions(pair) {
+function moreConversions(pair, lang) {
+  const T = TEXT[lang];
   const from = pairs.filter((p) => p.input === pair.input && p !== pair);
   const to = pairs.filter((p) => p.output === pair.output && p !== pair);
-  const links = (list, side) => list.map((p) => `<a href="${p.path}" aria-label="${esc(p.title)}">${esc(formatLabel(p[side]))}</a>`).join(" ");
+  const links = (list, side) => list.map((p) => pairLink(p, side, lang)).join(" ");
   return `<section class="conversions" aria-labelledby="h-conversions">
-        <h2 id="h-conversions">More conversions</h2>
-        <dl>${from.length ? `<dt>${esc(formatLabel(pair.input))} to</dt><dd>${links(from, "output")}</dd>` : ""}${
-          to.length ? `<dt>To ${esc(formatLabel(pair.output))} from</dt><dd>${links(to, "input")}</dd>` : ""
+        <h2 id="h-conversions">${T.more}</h2>
+        <dl>${from.length ? `<dt>${esc(T.from(formatLabel(pair.input, lang)))}</dt><dd>${links(from, "output")}</dd>` : ""}${
+          to.length ? `<dt>${esc(T.to(formatLabel(pair.output, lang)))}</dt><dd>${links(to, "input")}</dd>` : ""
         }</dl>
-        <p><a href="/tools/converters/#every-conversion">Every conversion</a></p>
+        <p><a href="${localize("/tools/converters/", lang)}#every-conversion">${T.every}</a></p>
       </section>`;
 }
 
-const converters = read(DIST + "converters/index.html");
-const replaceOnce = (html, from, to) => {
-  if (!html.includes(from)) throw new Error(`post-build: "${from}" not found in converters/index.html`);
+const replaceOnce = (html, from, to, what = "converters/index.html") => {
+  if (typeof from === "string" ? !html.includes(from) : !from.test(html)) throw new Error(`post-build: "${from}" not found in ${what}`);
   return html.replace(from, () => to);
 };
-write(DIST + "converters/index.html", replaceOnce(converters, "<!--CONVERSIONS-->", everyConversion()));
 
-for (const pair of pairs) {
-  const input = formatLabel(pair.input);
-  const output = formatLabel(pair.output);
-  const noun = NOUNS[familyOf.get(pair.input)];
-  let html = converters;
-  html = replaceOnce(html, "<title>Convert files without uploading them · haineaux.com</title>", `<title>Convert ${esc(pair.title)} without uploading · haineaux.com</title>`);
-  html = html.replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="Convert ${esc(input)} ${noun} to ${esc(output)} in your browser, one file or whole folders. Free, nothing is uploaded." />`);
-  html = replaceOnce(html, `<link rel="canonical" href="${ORIGIN}/tools/converters/" />`, `<link rel="canonical" href="${ORIGIN}${pair.path}" />`);
-  html = replaceOnce(html, '<li><span aria-current="page">Converters</span></li>', `<li><a href="/tools/converters/">Converters</a></li>\n          <li><span aria-current="page">${esc(pair.title)}</span></li>`);
-  html = html.replace(/<h1>[^<]*<\/h1>/, `<h1>Convert ${esc(input)} to ${esc(output)}</h1>`);
-  html = html.replace(/<p class="lead">[^<]*<\/p>/, `<p class="lead">Turn ${esc(input)} ${noun} into ${esc(output)} right in this browser tab, one file or whole folders at a time. Nothing is uploaded.</p>`);
-  html = replaceOnce(html, "<!--CONVERSIONS-->", moreConversions(pair));
-  write(`${DIST}${pair.path.slice("/tools/".length)}index.html`, html);
+const convertersEn = read(DIST + "converters/index.html");
+for (const lang of LANGS) {
+  const T = TEXT[lang];
+  const converters = inLang(convertersEn, "/tools/converters/", lang);
+  write(dirOf(lang) + "converters/index.html", finish(replaceOnce(converters, "<!--CONVERSIONS-->", everyConversion(lang)), "/tools/converters/", lang));
+  for (const pair of pairs) {
+    const input = formatLabel(pair.input, lang);
+    const output = formatLabel(pair.output, lang);
+    const noun = NOUNS[lang][familyOf.get(pair.input)];
+    let html = converters;
+    html = replaceOnce(html, /<title>[^<]*<\/title>/, `<title>${esc(T.title(input, output))}</title>`);
+    html = html.replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(T.description(input, output, noun))}" />`);
+    html = replaceOnce(
+      html,
+      /<li><span aria-current="page">[^<]*<\/span><\/li>/,
+      `<li><a href="${localize("/tools/converters/", lang)}">${T.crumb}</a></li>\n          <li><span aria-current="page">${esc(pairTitle(pair.input, pair.output, lang))}</span></li>`,
+    );
+    html = html.replace(/<h1>[^<]*<\/h1>/, `<h1>${esc(T.h1(input, output))}</h1>`);
+    html = html.replace(/<p class="lead">[^<]*<\/p>/, `<p class="lead">${esc(T.lead(input, output, noun))}</p>`);
+    html = replaceOnce(html, "<!--CONVERSIONS-->", moreConversions(pair, lang));
+    write(`${dirOf(lang)}${pair.path.slice("/tools/".length)}index.html`, finish(html, pair.path, lang));
+  }
 }
 
 // ------------------------------------------------------------------ licenses
@@ -110,35 +189,78 @@ const manifest = json("../licenses/components.json");
 mkdirSync(here(DIST + "licenses"), { recursive: true });
 const copyText = (t) => copyFileSync(here(`../${t.from}`), here(`${DIST}licenses/${t.file}`));
 copyText(manifest.site.text);
-const rows = manifest.components
-  .map((c) => {
-    for (const t of c.licenses) copyText(t);
-    const version = c.packages.length ? c.packages.map((p) => pkg(p).version).filter((v, i, a) => a.indexOf(v) === i).join(", ") : "";
-    const name = `<a href="${esc(c.href)}" target="_blank" rel="noopener">${esc(c.name)}</a>${c.detail ? ` (${esc(c.detail)})` : ""}`;
-    const licenses = c.licenses.map((t) => `<a href="${esc(t.file)}">${esc(t.label)}</a>`).join(c.licenseJoin === "or" ? " or " : ", ");
-    const source = `<a href="${esc(c.source)}" target="_blank" rel="noopener">Source</a>`;
-    return `<tr><td>${name}</td><td class="version">${esc(version)}</td><td>${licenses}</td><td>${c.usedBy.map(esc).join("<br />")}</td><td>${source}</td></tr>`;
-  })
-  .join("\n          ");
-const licensesHtml = `<p>The tools of haineaux.com are free software under the <a href="${manifest.site.text.file}">GNU GPL version 3</a>.
-        Their <a href="${manifest.site.source}" target="_blank" rel="noopener">source code is on GitHub</a>.
-        They run in your browser with these open source components. Each license text is linked, and so is the source code of each component.</p>
+for (const c of manifest.components) for (const t of c.licenses) copyText(t);
+
+const LICENSES_TEXT = {
+  en: {
+    intro: (gpl, source) => `<p>The tools of haineaux.com are free software under the <a href="${gpl}">GNU GPL version 3</a>.
+        Their <a href="${source}" target="_blank" rel="noopener">source code is on GitHub</a>.
+        They run in your browser with these open source components. Each license text is linked, and so is the source code of each component.</p>`,
+    head: ["Component", "Version", "License", "Used by", "Code"],
+    source: "Source",
+    or: " or ",
+    lock: (href) => `The exact versions are pinned in the project's <a href="${href}" target="_blank" rel="noopener">package-lock.json</a>.`,
+  },
+  fr: {
+    intro: (gpl, source) => `<p>Les outils de haineaux.com sont des logiciels libres, sous licence <a href="${gpl}">GNU GPL version 3</a>.
+        Leur <a href="${source}" target="_blank" rel="noopener">code source est sur GitHub</a>.
+        Ils tournent dans votre navigateur grâce aux composants open source ci-dessous. Chaque texte de licence est en lien, tout comme le code source de chaque composant.</p>`,
+    head: ["Composant", "Version", "Licence", "Utilisé par", "Code"],
+    source: "Source",
+    or: " ou ",
+    lock: (href) => `Les versions exactes sont fixées dans le fichier <a href="${href}" target="_blank" rel="noopener">package-lock.json</a> du projet.`,
+  },
+};
+
+function licensesHtml(lang) {
+  const T = LICENSES_TEXT[lang];
+  // License texts are shared by both languages: /tools/licenses/<file>.
+  const file = (name) => `/tools/licenses/${name}`;
+  const rows = manifest.components
+    .map((c) => {
+      const version = c.packages.length ? c.packages.map((p) => pkg(p).version).filter((v, i, a) => a.indexOf(v) === i).join(", ") : "";
+      const name = `<a href="${esc(c.href)}" target="_blank" rel="noopener">${esc(c.name)}</a>${c.detail ? ` (${esc(tr(c.detail, lang))})` : ""}`;
+      const licenses = c.licenses.map((t) => `<a href="${esc(file(t.file))}">${esc(tr(t.label, lang))}</a>`).join(c.licenseJoin === "or" ? T.or : ", ");
+      const source = `<a href="${esc(c.source)}" target="_blank" rel="noopener">${T.source}</a>`;
+      return `<tr><td>${name}</td><td class="version">${esc(version)}</td><td>${licenses}</td><td>${c.usedBy.map((u) => esc(tr(u, lang))).join("<br />")}</td><td>${source}</td></tr>`;
+    })
+    .join("\n          ");
+  return `${T.intro(file(manifest.site.text.file), manifest.site.source)}
       <table>
-        <thead><tr><th>Component</th><th>Version</th><th>License</th><th>Used by</th><th>Code</th></tr></thead>
+        <thead><tr>${T.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
         <tbody>
           ${rows}
         </tbody>
       </table>
-      <p class="muted">The exact versions are pinned in the project's <a href="${manifest.site.source}/blob/main/web/package-lock.json" target="_blank" rel="noopener">package-lock.json</a>.</p>`;
-const licensesPage = read(DIST + "licenses/index.html");
-write(DIST + "licenses/index.html", replaceOnce(licensesPage, "<!--LICENSES-->", licensesHtml));
+      <p class="muted">${T.lock(`${manifest.site.source}/blob/main/web/package-lock.json`)}</p>`;
+}
+const licensesEn = read(DIST + "licenses/index.html");
+for (const lang of LANGS) {
+  const page = inLang(licensesEn, "/tools/licenses/", lang);
+  write(dirOf(lang) + "licenses/index.html", finish(replaceOnce(page, "<!--LICENSES-->", licensesHtml(lang), "licenses/index.html"), "/tools/licenses/", lang));
+}
+
+// ------------------------------------------------------------------ hub and tool pages
+
+for (const page of ["", ...TOOL_PAGES]) {
+  const path = BASE_URL + page;
+  const en = read(`${DIST}${page}index.html`);
+  for (const lang of LANGS) write(`${dirOf(lang)}${page}index.html`, finish(inLang(en, path, lang), path, lang));
+}
 
 // ------------------------------------------------------------------ sitemap
 
 const pages = ["/tools/", "/tools/converters/", ...pairs.map((p) => p.path), ...TOOL_PAGES.map((p) => BASE_URL + p), "/tools/licenses/"];
 write(
   DIST + "sitemap.xml",
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${ORIGIN}${p}</loc></url>`).join("\n")}\n</urlset>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages
+    .flatMap((p) =>
+      LANGS.map(
+        (lang) =>
+          `  <url><loc>${ORIGIN}${localize(p, lang)}</loc>${LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${ORIGIN}${localize(p, l)}"/>`).join("")}</url>`,
+      ),
+    )
+    .join("\n")}\n</urlset>\n`,
 );
 
 // ------------------------------------------------------------------ service workers
@@ -153,13 +275,13 @@ const walk = (dir, prefix) => {
   for (const name of readdirSync(here(dir))) {
     const path = `${dir}${name}`;
     if (statSync(here(path)).isDirectory()) {
-      if (prefix === "converters/" || (prefix === "" && name === "convert")) continue;
+      if (prefix === "converters/" || prefix === "fr/converters/" || (prefix === "" && name === "convert")) continue;
       walk(`${path}/`, `${prefix}${name}/`);
     } else if (name !== "sw.js" && !name.endsWith(".html")) files.push(prefix + name);
   }
 };
 walk(DIST, "");
-const PAGES = ["", "converters/", "licenses/", ...TOOL_PAGES];
+const PAGES = ["", "converters/", "licenses/", ...TOOL_PAGES].flatMap((p) => LANGS.map((lang) => localize(BASE + p, lang).slice(BASE.length)));
 const entry = PAGES.flatMap((page) => [...read(`${DIST}${page}index.html`).matchAll(/(?:src|href)="\/tools\/([^"]+\.[a-z0-9]+)"/g)].map((m) => m[1]));
 const shell = [...PAGES, ...new Set(entry)].map((f) => BASE + f);
 const all = [...files.map((f) => BASE + f), ...largeFiles().map((f) => ENGINES_PATH + f.key)];
@@ -178,5 +300,5 @@ write(DIST + "sw.js", sw);
 write(DIST + "convert/sw.js", read("./sw-retire.js"));
 
 console.log(
-  `post-build: _headers, ${pairs.length} conversion pages, licenses (${manifest.components.length} components), sitemap, sw.js (${all.length} files, build ${build})`,
+  `post-build: _headers, ${LANGS.length} languages, ${pairs.length} conversion pages, licenses (${manifest.components.length} components), sitemap, sw.js (${all.length} files, build ${build})`,
 );

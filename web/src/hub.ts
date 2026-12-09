@@ -8,8 +8,9 @@ import { handFiles } from "./handoff";
 import { ConversionMatrix, loadRules } from "./matrix";
 import { recentTools } from "./recent";
 import { registerServiceWorker } from "./sw";
-import { GROUPS, PAIRS, search, TOOLS, toolsAccepting, type Tool } from "./tools";
+import { GROUPS, pairLabel, PAIRS, search, TOOLS, toolsAccepting, type Tool } from "./tools";
 import { formatLabel } from "../shared/pairs.mjs";
+import { href, LANG, t, tn } from "./i18n";
 
 registerServiceWorker();
 
@@ -39,14 +40,14 @@ function toolItem(tool: Tool): HTMLLIElement {
     const examples = ["heic>jpg", "mp4>mp3", "png>ico"]
       .map((k) => PAIRS.find((p) => `${p.input}>${p.output}` === k))
       .filter((p) => p !== undefined);
-    const line = el("p", { className: "formats" }, `Every conversion also has its own page: ${PAIRS.length} of them, such as `);
+    const line = el("p", { className: "formats" }, t("Every conversion also has its own page: {n} of them, such as", { n: PAIRS.length }), " ");
     examples.forEach((p, i) => {
-      line.append(el("a", { href: p.path }, p.title), i < examples.length - 2 ? ", " : i === examples.length - 2 ? " and " : ". ");
+      line.append(el("a", { href: href(p.path) }, pairLabel(p.input, p.output)), i < examples.length - 2 ? ", " : i === examples.length - 2 ? ` ${t("and")} ` : ". ");
     });
-    line.append(el("a", { href: "/tools/converters/#every-conversion" }, "See them all"), ".");
+    line.append(el("a", { href: `${href("/tools/converters/")}#every-conversion` }, t("See them all")), ".");
     text.append(line);
   }
-  text.append(el("p", { className: "open" }, Object.assign(el("a", { className: "button primary", href: tool.path }, "Open"), { ariaLabel: `Open: ${tool.name}` })));
+  text.append(el("p", { className: "open" }, Object.assign(el("a", { className: "button primary", href: tool.path }, t("Open")), { ariaLabel: t("Open: {tool}", { tool: tool.name }) })));
   item.append(text);
   return item;
 }
@@ -87,7 +88,7 @@ function renderSearch(): void {
     ...found.map((r) => el("li", {}, el("a", { href: r.path }, r.title), r.detail ? el("span", { className: "muted" }, ` ${r.detail}`) : "")),
   );
   if (searchInput.value.trim() && !found.length) {
-    results.append(el("li", { className: "muted" }, "No tool matches. Try a format name, such as PDF or MP3."));
+    results.append(el("li", { className: "muted" }, t("No tool matches. Try a format name, such as PDF or MP3.")));
   }
 }
 
@@ -123,15 +124,15 @@ function handLink(label: string, target: string, files: InputFile[], title?: str
 function showActions(found: InputFile[]): void {
   const files = found.filter((f) => detect(f.file.name));
   const formats = [...new Set(files.map((f) => detect(f.file.name)!.id))];
-  const what = found.length === 1 ? found[0].file.name : `${found.length} files`;
-  actions.replaceChildren(el("h2", {}, `What you can do with ${what}`));
+  const what = found.length === 1 ? found[0].file.name : tn(found.length, "{n} file", "{n} files");
+  actions.replaceChildren(el("h2", {}, t("What you can do with {what}", { what })));
   actions.hidden = false;
   if (!formats.length) {
-    actions.append(el("p", {}, "No tool here opens this kind of file yet."));
+    actions.append(el("p", {}, t("No tool here opens this kind of file yet.")));
     return;
   }
   if (files.length < found.length) {
-    actions.append(el("p", { className: "note" }, `${found.length - files.length} of them have a format no tool here opens: they are left out.`));
+    actions.append(el("p", { className: "note" }, tn(found.length - files.length, "{n} of them has a format no tool here opens: it is left out.", "{n} of them have a format no tool here opens: they are left out.")));
   }
   const list = el("ul", { className: "action-list" });
   const outputs = matrix.commonOutputs(formats);
@@ -139,12 +140,12 @@ function showActions(found: InputFile[]): void {
     const links = el("p", { className: "inline-links" });
     for (const output of outputs) {
       const single = formats.length === 1 ? PAIRS.find((p) => p.input === formats[0] && p.output === output) : undefined;
-      const target = single ? single.path : `/tools/converters/?to=${encodeURIComponent(output)}`;
-      links.append(handLink(formatLabel(output), target, files, `Convert to ${formatLabel(output)}`), " ");
+      const target = href(single ? single.path : `/tools/converters/?to=${encodeURIComponent(output)}`);
+      links.append(handLink(formatLabel(output, LANG), target, files, t("Convert to {format}", { format: formatLabel(output, LANG) })), " ");
     }
-    list.append(el("li", {}, el("strong", {}, "Convert to"), links));
+    list.append(el("li", {}, el("strong", {}, t("Convert to")), links));
   } else if (formats.length > 1) {
-    list.append(el("li", {}, "These files have no output format in common: drop them in separate batches."));
+    list.append(el("li", {}, t("These files have no output format in common: drop them in separate batches.")));
   }
   for (const tool of formats.map(toolsAccepting).reduce((a, b) => a.filter((t) => b.includes(t)))) {
     if (tool.id === "converter") continue;

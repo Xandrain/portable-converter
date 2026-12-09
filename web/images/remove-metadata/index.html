@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Remove photo metadata (EXIF, GPS) without uploading · haineaux.com</title>
+    <meta name="description" content="Remove the GPS position, camera, date and other EXIF, XMP and IPTC data from JPEG, PNG and WebP images, without re-compressing them. In your browser, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/images/remove-metadata/" />
+  </head>
+  <body>
+    <!--#sitebar group="images" page="Remove metadata"-->
+    <header class="wrap intro">
+      <h1>Remove metadata from photos</h1>
+      <p class="lead">Photos carry where and when they were taken, the camera and its serial number. Take all that out before you share them. The picture itself is copied as it is: no new compression, no quality lost.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop photos or folders here" accepted="Opens JPEG, PNG and WebP."-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="check"><input id="chk-rotation" type="checkbox" checked /> Keep the rotation</label>
+            <p class="hint">Photos taken sideways stay the right way up. Only this one setting is kept.</p>
+            <label class="check"><input id="chk-profile" type="checkbox" checked /> Keep the colour profile</label>
+            <p class="hint">Without it, colours can look different on some screens. It says nothing about you.</p>
+          </section>
+          <!--#actions verb="Remove metadata"-->
+          <p class="credit">Reads the metadata with ExifReader (MPL-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/metadata.ts"></script>
+  </body>
+</html>

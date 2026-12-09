@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
-import { createReadStream } from "node:fs";
+import { createReadStream, readdirSync, existsSync, readFileSync } from "node:fs";
+import { expandPartials } from "./shared/partials.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { ENGINES_PATH, largeFiles } from "./cloudflare/large-files.mjs";
@@ -22,6 +23,49 @@ function localEngines(): Plugin {
   return { name: "local-engines", configureServer: serve, configurePreviewServer: serve };
 }
 
+/** Expands the shared parts (`<!--#sitebar ...-->`) of every page: shared/partials.mjs. */
+function partials(): Plugin {
+  return {
+    name: "html-partials",
+    transformIndexHtml: { order: "pre", handler: (html, ctx) => expandPartials(html, ctx.filename) },
+  };
+}
+
+/**
+ * vtracer's official package (@visioncortex/vtracer) is built for Node: its wasm-bindgen
+ * glue reads the .wasm with fs. "vtracer-glue" is the same glue as an ES module whose
+ * instantiate(bytes) takes the .wasm fetched by the page.
+ */
+function vtracerGlue(): Plugin {
+  const ID = "\0vtracer-glue";
+  return {
+    name: "vtracer-glue",
+    resolveId: (id) => (id === "vtracer-glue" ? ID : null),
+    load(id) {
+      if (id !== ID) return null;
+      const file = fileURLToPath(new URL("node_modules/@visioncortex/vtracer/pkg/vtracer_wasm.js", import.meta.url));
+      const glue = readFileSync(file, "utf8");
+      const read = /const wasmPath = [^\n]*\nconst wasmBytes = require\('fs'\)\.readFileSync\(wasmPath\);/;
+      if (!read.test(glue)) throw new Error("vtracer glue changed: update vtracerGlue() in vite.config.ts");
+      return `export function instantiate(__bytes) {\nconst module = { exports: {} };\nconst exports = module.exports;\n${glue.replace(read, "const wasmBytes = __bytes;")}\nreturn module.exports;\n}\n`;
+    },
+  };
+}
+
+/** Pages of the single-purpose tools: <group>/<tool>/index.html. */
+function toolPages(): Record<string, string> {
+  const pages: Record<string, string> = {};
+  for (const group of ["images", "pdf", "media"]) {
+    const dir = fileURLToPath(new URL(group, import.meta.url));
+    if (!existsSync(dir)) continue;
+    for (const tool of readdirSync(dir, { withFileTypes: true })) {
+      const file = `${dir}/${tool.name}/index.html`;
+      if (tool.isDirectory() && existsSync(file)) pages[`${group}-${tool.name}`] = file;
+    }
+  }
+  return pages;
+}
+
 // The pages are served under haineaux.com/tools/ (see cloudflare/wrangler.jsonc), so they
 // are built with that base path into dist/tools/: the hub (index.html), the converters
 // (converters/index.html, copied by post-build.mjs into one page per conversion) and the
@@ -29,7 +73,7 @@ function localEngines(): Plugin {
 // in production and from node_modules here.
 export default defineConfig({
   base: "/tools/",
-  plugins: [localEngines()],
+  plugins: [localEngines(), partials(), vtracerGlue()],
   define: { __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
@@ -57,10 +101,11 @@ export default defineConfig({
         hub: fileURLToPath(new URL("index.html", import.meta.url)),
         converters: fileURLToPath(new URL("converters/index.html", import.meta.url)),
         licenses: fileURLToPath(new URL("licenses/index.html", import.meta.url)),
+        ...toolPages(),
       },
     },
   },
-  worker: { format: "es" },
+  worker: { format: "es", plugins: () => [vtracerGlue()] },
   test: {
     environment: "node",
   },

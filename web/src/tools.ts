@@ -50,6 +50,42 @@ export const TOOLS: Tool[] = [
     keywords: ["convert", "converter", "conversion", "format", "change", "transform", "export", "save as", "turn into"],
     preview: { light: "/tools/preview-light.webp", dark: "/tools/preview-dark.webp" },
   },
+  {
+    id: "compress-image",
+    group: "images",
+    name: "Compress an image",
+    description: "Make photos and graphics lighter with MozJPEG, WebP, AVIF or OxiPNG, and resize them on the way. A before and after view shows what changed.",
+    path: "/tools/images/compress/",
+    accepts: ["jpg", "png", "webp"],
+    keywords: ["compress", "compression", "shrink", "reduce", "smaller", "smaller size", "lighter", "optimize", "optimise", "resize", "photo", "picture", "image", "mozjpeg", "avif", "squoosh", "tinypng"],
+  },
+  {
+    id: "image-to-svg",
+    group: "images",
+    name: "Turn an image into an SVG",
+    description: "Trace a logo, a drawing or an icon into a colour vector file that stays sharp at any size.",
+    path: "/tools/images/to-svg/",
+    accepts: ["jpg", "png", "webp", "gif", "bmp"],
+    keywords: ["svg", "vector", "vectorize", "vectorise", "trace", "tracing", "logo", "icon", "potrace", "vtracer", "png to svg", "jpg to svg"],
+  },
+  {
+    id: "optimize-svg",
+    group: "images",
+    name: "Optimize an SVG",
+    description: "Make SVG files smaller: editor data, comments and long decimals are taken out, the drawing stays the same.",
+    path: "/tools/images/optimize-svg/",
+    accepts: ["svg"],
+    keywords: ["svg", "optimize", "optimise", "minify", "compress", "shrink", "smaller", "clean", "svgo", "svgomg"],
+  },
+  {
+    id: "remove-metadata",
+    group: "images",
+    name: "Remove metadata from photos",
+    description: "Take out the GPS position, the camera and its serial number, the date and the comments before you share photos. The picture is not re-compressed.",
+    path: "/tools/images/remove-metadata/",
+    accepts: ["jpg", "png", "webp"],
+    keywords: ["metadata", "exif", "gps", "location", "privacy", "remove", "strip", "clean", "delete", "camera", "iptc", "xmp", "anonymize", "anonymise"],
+  },
 ];
 
 export const PAIRS: Pair[] = webPairs(formatsJson, routesJson);
@@ -116,6 +152,8 @@ export function search(text: string, limit = 8): SearchResult[] {
       score = matches(formatsNamed[0], input) ? 1 : 2;
     } else if (formatsNamed.length === 2) {
       ok = matches(formatsNamed[0], input) && matches(formatsNamed[1], output);
+      score = -1; // "png to jpg" names a conversion exactly: before the tools
+
     } else if (formatsNamed.length > 2) {
       ok = false;
     }

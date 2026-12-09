@@ -21,8 +21,18 @@ const write = (p, text) => {
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ORIGIN = "https://haineaux.com";
 const DIST = "../dist/tools/";
+const BASE_URL = "/tools/";
 
 copyFileSync(here("./_headers"), here("../dist/_headers"));
+
+// Pages of the single-purpose tools: <group>/<tool>/index.html.
+const TOOL_PAGES = ["images", "pdf", "media"].flatMap((group) => {
+  try {
+    return readdirSync(here(DIST + group)).map((tool) => `${group}/${tool}/`);
+  } catch {
+    return [];
+  }
+});
 
 // ------------------------------------------------------------------ conversion pages
 
@@ -125,7 +135,7 @@ write(DIST + "licenses/index.html", replaceOnce(licensesPage, "<!--LICENSES-->",
 
 // ------------------------------------------------------------------ sitemap
 
-const pages = ["/tools/", "/tools/converters/", ...pairs.map((p) => p.path), "/tools/licenses/"];
+const pages = ["/tools/", "/tools/converters/", ...pairs.map((p) => p.path), ...TOOL_PAGES.map((p) => BASE_URL + p), "/tools/licenses/"];
 write(
   DIST + "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${ORIGIN}${p}</loc></url>`).join("\n")}\n</urlset>\n`,
@@ -149,7 +159,7 @@ const walk = (dir, prefix) => {
   }
 };
 walk(DIST, "");
-const PAGES = ["", "converters/", "licenses/"];
+const PAGES = ["", "converters/", "licenses/", ...TOOL_PAGES];
 const entry = PAGES.flatMap((page) => [...read(`${DIST}${page}index.html`).matchAll(/(?:src|href)="\/tools\/([^"]+\.[a-z0-9]+)"/g)].map((m) => m[1]));
 const shell = [...PAGES, ...new Set(entry)].map((f) => BASE + f);
 const all = [...files.map((f) => BASE + f), ...largeFiles().map((f) => ENGINES_PATH + f.key)];

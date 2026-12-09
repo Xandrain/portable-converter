@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Convert an image to SVG (vectorize) without uploading · haineaux.com</title>
+    <meta name="description" content="Trace a JPEG, PNG or WebP image into a colour SVG: logos, drawings, icons and photos. Vectorized in your browser with vtracer, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/images/to-svg/" />
+  </head>
+  <body>
+    <!--#sitebar group="images" page="Image to SVG"-->
+    <header class="wrap intro">
+      <h1>Turn an image into an SVG</h1>
+      <p class="lead">Trace a logo, a drawing or an icon into a vector file that stays sharp at any size. Works in colour, and on photos for a poster look.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop images here" accepted="Opens JPEG, PNG, WebP, GIF, BMP and AVIF."-->
+          <figure id="compare" class="compare" hidden></figure>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Picture
+              <select id="cmb-style">
+                <option value="poster" selected>Logo or drawing</option>
+                <option value="photo">Photo</option>
+                <option value="bw">Black and white</option>
+              </select>
+            </label>
+            <label class="field">Detail
+              <select id="cmb-detail">
+                <option value="low">Low (smaller file)</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label class="field">Curves
+              <select id="cmb-curves">
+                <option value="spline" selected>Smooth</option>
+                <option value="polygon">Straight lines</option>
+                <option value="pixel">Pixels</option>
+              </select>
+            </label>
+            <label class="field">Size
+              <select id="cmb-size">
+                <option value="1000">1000 px max</option>
+                <option value="2000" selected>2000 px max</option>
+                <option value="0">Keep the size (slow on photos)</option>
+              </select>
+            </label>
+          </section>
+          <!--#actions verb="Make the SVG"-->
+          <p class="credit">Runs on vtracer by Vision Cortex (MIT). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/vectorize.ts"></script>
+  </body>
+</html>

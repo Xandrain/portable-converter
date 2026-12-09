@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Compress images without uploading them · haineaux.com</title>
+    <meta name="description" content="Make JPEG, PNG, WebP and AVIF images smaller with MozJPEG, WebP, AVIF and OxiPNG, in your browser. Resize them on the way. Nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/images/compress/" />
+  </head>
+  <body>
+    <!--#sitebar group="images" page="Compress an image"-->
+    <header class="wrap intro">
+      <h1>Compress an image</h1>
+      <p class="lead">Make photos and graphics lighter for the web or for email, one image or a whole folder. Pick a smaller size on the way if you like.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop images or folders here" accepted="Opens JPEG, PNG, WebP and AVIF."-->
+          <figure id="compare" class="compare" hidden></figure>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Format
+              <select id="cmb-format">
+                <option value="same" selected>Same as the original</option>
+                <option value="jpg">JPEG</option>
+                <option value="webp">WebP</option>
+                <option value="avif">AVIF (smallest)</option>
+                <option value="png">PNG (lossless)</option>
+              </select>
+            </label>
+            <label class="field">Quality
+              <select id="cmb-level">
+                <option value="high">High</option>
+                <option value="balanced" selected>Balanced</option>
+                <option value="small">Smallest file</option>
+              </select>
+            </label>
+            <p id="level-hint" class="hint" hidden></p>
+            <label class="field">Size
+              <select id="cmb-size">
+                <option value="0" selected>Keep the size</option>
+                <option value="3840">3840 px max</option>
+                <option value="2560">2560 px max</option>
+                <option value="1920">1920 px max</option>
+                <option value="1280">1280 px max</option>
+                <option value="800">800 px max</option>
+              </select>
+            </label>
+            <p class="hint">The camera details and GPS position are left out. When the original is already smaller in the same format and size, you get it back unchanged.</p>
+          </section>
+          <!--#actions verb="Compress"-->
+          <p class="credit">Runs on MozJPEG, libwebp, libavif and OxiPNG through jSquash (Apache-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/compress.ts"></script>
+  </body>
+</html>

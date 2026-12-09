@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Optimize SVG files without uploading them · haineaux.com</title>
+    <meta name="description" content="Make SVG files smaller with svgo: editor leftovers, comments and extra decimals are removed, the drawing stays the same. In your browser, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/images/optimize-svg/" />
+  </head>
+  <body>
+    <!--#sitebar group="images" page="Optimize an SVG"-->
+    <header class="wrap intro">
+      <h1>Optimize an SVG</h1>
+      <p class="lead">SVG files saved by Illustrator, Inkscape or Figma carry editor data, comments and long decimals. Take them out: the drawing looks the same, the file is often half the size.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop SVG files or folders here" accepted="Opens SVG."-->
+          <figure id="compare" class="compare" hidden></figure>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Precision
+              <select id="cmb-precision">
+                <option value="4">Exact (4 decimals)</option>
+                <option value="3" selected>Normal (3 decimals)</option>
+                <option value="2">Compact (2 decimals)</option>
+                <option value="1">Smallest (1 decimal)</option>
+              </select>
+            </label>
+            <p class="hint">Fewer decimals give a smaller file. Check small icons after Compact or Smallest.</p>
+            <label class="check"><input id="chk-ids" type="checkbox" /> Keep IDs and styles</label>
+            <p class="hint">Tick it if a web page styles or animates the SVG through its IDs or classes.</p>
+          </section>
+          <!--#actions verb="Optimize"-->
+          <p class="credit">Runs on svgo (MIT). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/svgo.ts"></script>
+  </body>
+</html>

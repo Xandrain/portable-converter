@@ -77,3 +77,13 @@ describe("old converter address", () => {
     expect(go("/tools/")).toBeNull();
   });
 });
+
+describe("search finds the new tools", () => {
+  const first = (q: string) => search(q)[0]?.path;
+  it("by task words", () => {
+    expect(first("shrink photo")).toBe("/tools/images/compress/");
+    expect(first("exif gps")).toBe("/tools/images/remove-metadata/");
+    expect(first("vectorize")).toBe("/tools/images/to-svg/");
+    expect(first("minify svg")).toBe("/tools/images/optimize-svg/");
+  });
+});

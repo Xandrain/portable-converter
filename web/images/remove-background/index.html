@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Remove the background of a photo without uploading it · haineaux.com</title>
+    <meta name="description" content="Cut out the subject of a photo and get a transparent PNG, with the ISNet model running in your browser. Free, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/images/remove-background/" />
+  </head>
+  <body>
+    <!--#sitebar group="images" page="Remove the background"-->
+    <header class="wrap intro">
+      <h1>Remove the background</h1>
+      <p class="lead">Cut out the person or object in a photo and get a PNG with a transparent background. A small AI model finds the subject, here on this device.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop photos or folders here" accepted="Opens JPEG, PNG, WebP, AVIF, BMP and GIF. Makes PNG."-->
+          <figure id="compare" class="compare checker" hidden></figure>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Model
+              <select id="cmb-model">
+                <option value="medium" selected>Precise edges (88 MB)</option>
+                <option value="small">Lighter download, rougher (44 MB)</option>
+              </select>
+            </label>
+            <p class="hint">Works best on a clear subject: a person, a product, an animal. Hair and fine details may need touching up.</p>
+          </section>
+          <!--#actions verb="Remove the background"-->
+          <p class="credit">Runs on background-removal by IMG.LY (AGPL-3.0, <a href="https://github.com/imgly/background-removal-js" target="_blank" rel="noopener">source</a>) and the ISNet model (Apache-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/removeBackground.ts"></script>
+  </body>
+</html>

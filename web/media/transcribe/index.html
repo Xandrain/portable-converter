@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Transcribe audio and video to text or subtitles without uploading · haineaux.com</title>
+    <meta name="description" content="Turn speech into text or SRT and VTT subtitles with Whisper, in about 100 languages, right in your browser. Free, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/media/transcribe/" />
+  </head>
+  <body>
+    <!--#sitebar group="media" page="Transcribe"-->
+    <header class="wrap intro">
+      <h1>Transcribe audio and video</h1>
+      <p class="lead">Turn interviews, meetings, voice notes and videos into text or subtitles. Whisper listens on this device, so the recording never leaves it.</p>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <!--#drop title="Drop recordings or videos here" accepted="Opens MP3, WAV, M4A, AAC, FLAC, OGG, Opus, MP4, MOV, MKV, WebM and AVI. Makes SRT, VTT or TXT."-->
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-settings">
+            <h2 id="h-settings">Settings</h2>
+            <label class="field">Language
+              <select id="cmb-language">
+                <option value="" selected>Detect it</option>
+                <option value="en">English</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="lb">Luxembourgish</option>
+                <option value="nl">Dutch</option>
+                <option value="es">Spanish</option>
+                <option value="it">Italian</option>
+                <option value="pt">Portuguese</option>
+              </select>
+            </label>
+            <label class="field">Make
+              <select id="cmb-format">
+                <option value="srt" selected>Subtitles (SRT)</option>
+                <option value="vtt">Subtitles for the web (VTT)</option>
+                <option value="txt">Text (TXT)</option>
+              </select>
+            </label>
+            <label class="field">Model
+              <select id="cmb-model">
+                <option value="base" selected>Fast (Whisper base)</option>
+                <option value="small">More accurate (Whisper small)</option>
+              </select>
+            </label>
+            <p class="hint">Transcribing takes a while, and about three times longer with the accurate model. Read the text over before you share it, names especially.</p>
+          </section>
+          <!--#actions verb="Transcribe"-->
+          <p class="credit">Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). <a href="/tools/licenses/">Licenses</a> · <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a></p>
+        </aside>
+      </div>
+      <!--#about-->
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/transcribe.ts"></script>
+  </body>
+</html>

@@ -2,17 +2,35 @@
 // the R2 bucket (cloudflare/upload-engines.mjs) and the Worker serves them under
 // /tools/engines/<key>; in development Vite serves them from node_modules.
 import { readFileSync } from "node:fs";
+import { WHISPER } from "../shared/whisper.mjs";
+
+export { WHISPER };
 
 const version = (pkg) =>
   JSON.parse(readFileSync(new URL(`../node_modules/${pkg}/package.json`, import.meta.url), "utf8")).version;
 
 export const ENGINES_PATH = "/tools/engines/";
 
-/** key (versioned, so cached forever) -> local file, served type */
+/** Files of each Whisper model (8-bit), fetched from Hugging Face by CI: not on npm. */
+const WHISPER_FILES = [
+  "config.json",
+  "generation_config.json",
+  "preprocessor_config.json",
+  "tokenizer.json",
+  "tokenizer_config.json",
+  "onnx/encoder_model_quantized.onnx",
+  "onnx/decoder_model_merged_quantized.onnx",
+];
+
+/**
+ * key (versioned, so cached forever) -> local file (or `url` to download it from, for
+ * files that are not in an npm package), served type
+ */
 export function largeFiles() {
   const ffmpeg = version("@ffmpeg/core");
   const pandoc = version("pandoc-wasm");
   const office = version("@bentopdf/libreoffice-wasm");
+  const ort = "@huggingface/transformers/node_modules/onnxruntime-web";
   return [
     {
       id: "ffmpegWasm",
@@ -33,5 +51,20 @@ export function largeFiles() {
       file: new URL(`../node_modules/@bentopdf/libreoffice-wasm/assets/soffice.${kind}.gz`, import.meta.url),
       type: "application/octet-stream",
     })),
+    // onnxruntime-web of transformers.js (27 MB).
+    {
+      id: "asrWasm",
+      key: `onnxruntime-web/${version(ort)}/ort-wasm-simd-threaded.asyncify.wasm`,
+      file: new URL(`../node_modules/${ort}/dist/ort-wasm-simd-threaded.asyncify.wasm`, import.meta.url),
+      type: "application/wasm",
+    },
+    ...Object.values(WHISPER).flatMap(({ repo, revision }) =>
+      WHISPER_FILES.map((path) => ({
+        id: `${repo}/${path}`,
+        key: `models/${repo}/${revision}/${path}`,
+        url: `https://huggingface.co/${repo}/resolve/${revision}/${path}`,
+        type: path.endsWith(".json") ? "application/json" : "application/octet-stream",
+      })),
+    ),
   ];
 }

@@ -550,6 +550,101 @@
         }
       ],
       "source": "https://github.com/googlefonts/atkinson-hyperlegible-next"
+    },
+    {
+      "name": "Transformers.js and Whisper",
+      "detail": "Transformers.js (Hugging Face) with its tokenizers and Jinja templates, onnxruntime-web (Microsoft), and the Whisper base and small models (OpenAI) as exported to ONNX by onnx-community",
+      "href": "https://github.com/huggingface/transformers.js",
+      "packages": [
+        "@huggingface/transformers"
+      ],
+      "usedBy": [
+        "Transcribe audio and video"
+      ],
+      "licenses": [
+        {
+          "label": "Apache-2.0 (Transformers.js)",
+          "file": "transformers-js.txt",
+          "from": "node_modules/@huggingface/transformers/LICENSE"
+        },
+        {
+          "label": "Apache-2.0 (tokenizers)",
+          "file": "huggingface-tokenizers.txt",
+          "from": "node_modules/@huggingface/tokenizers/LICENSE"
+        },
+        {
+          "label": "MIT (Jinja)",
+          "file": "huggingface-jinja.txt",
+          "from": "node_modules/@huggingface/jinja/LICENSE"
+        },
+        {
+          "label": "MIT (onnxruntime-web)",
+          "file": "onnxruntime.txt",
+          "from": "licenses/texts/onnxruntime.txt"
+        },
+        {
+          "label": "third-party notices (onnxruntime)",
+          "file": "onnxruntime-third-party.txt",
+          "from": "licenses/texts/onnxruntime-third-party.txt"
+        },
+        {
+          "label": "MIT (Whisper models)",
+          "file": "whisper-mit.txt",
+          "from": "licenses/texts/whisper-mit.txt"
+        }
+      ],
+      "source": "https://github.com/huggingface/transformers.js"
+    },
+    {
+      "name": "background-removal",
+      "detail": "IMG.LY background-removal with the ISNet model (DIS, Xuebin Qin) as packaged by IMG.LY, on onnxruntime-web (Microsoft), with lodash, ndarray and zod",
+      "href": "https://github.com/imgly/background-removal-js",
+      "packages": [
+        "@imgly/background-removal",
+        "@imgly/background-removal-data",
+        "onnxruntime-web"
+      ],
+      "usedBy": [
+        "Remove the background"
+      ],
+      "licenses": [
+        {
+          "label": "AGPL-3.0 (background-removal)",
+          "file": "agpl-3.0.txt",
+          "from": "node_modules/gifski-wasm/LICENSE"
+        },
+        {
+          "label": "Apache-2.0 (ISNet model)",
+          "file": "isnet-apache-2.0.txt",
+          "from": "licenses/texts/isnet-apache-2.0.txt"
+        },
+        {
+          "label": "MIT (onnxruntime-web)",
+          "file": "onnxruntime.txt",
+          "from": "licenses/texts/onnxruntime.txt"
+        },
+        {
+          "label": "third-party notices (onnxruntime)",
+          "file": "onnxruntime-third-party.txt",
+          "from": "licenses/texts/onnxruntime-third-party.txt"
+        },
+        {
+          "label": "MIT (lodash)",
+          "file": "lodash.txt",
+          "from": "node_modules/lodash-es/LICENSE"
+        },
+        {
+          "label": "MIT (ndarray)",
+          "file": "ndarray.txt",
+          "from": "node_modules/ndarray/LICENSE"
+        },
+        {
+          "label": "MIT (zod)",
+          "file": "zod.txt",
+          "from": "node_modules/@imgly/background-removal/node_modules/zod/LICENSE"
+        }
+      ],
+      "source": "https://github.com/imgly/background-removal-js"
     }
   ]
 }

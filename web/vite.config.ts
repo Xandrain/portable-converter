@@ -14,7 +14,7 @@ function localEngines(): Plugin {
   const serve = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }): void => {
     server.middlewares.use((req, res, next) => {
       const file = LARGE.find((f) => req.url === ENGINES_PATH + f.key);
-      if (!file) return next();
+      if (!file?.file) return next();
       res.setHeader("Content-Type", file.type);
       res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
       createReadStream(file.file).pipe(res);
@@ -65,8 +65,35 @@ const version = (pkg: string) => JSON.parse(readFileSync(nm(`${pkg}/package.json
 export const OCR_BASE = `ocr/${version("tesseract.js-core")}/`;
 export const PYODIDE_BASE = `pyodide/${version("@bentopdf/pymupdf-wasm")}/`;
 export const OFFICE_BASE = `libreoffice/${version("@bentopdf/libreoffice-wasm")}/`;
+export const BGREMOVAL_BASE = `bgremoval/${version("@imgly/background-removal")}/`;
+export const TRANSFORMERS_ORT = "@huggingface/transformers/node_modules/onnxruntime-web";
+export const ASR_BASE = `asr/${version(TRANSFORMERS_ORT)}/`;
+/**
+ * resources.json read by @imgly/background-removal: the ISNet models of
+ * @imgly/background-removal-data (in 4 MB chunks, as published) and onnxruntime-web.
+ */
+function bgRemoval(): Served[] {
+  const data = JSON.parse(readFileSync(nm("@imgly/background-removal-data/dist/resources.json"), "utf8"));
+  const resources: Record<string, unknown> = {};
+  const served: Served[] = [];
+  const bin = "application/octet-stream";
+  for (const [key, from] of [["/models/isnet_quint8", "/models/small"], ["/models/isnet_fp16", "/models/medium"]]) {
+    const entry = data[from];
+    resources[key] = { ...entry, chunks: entry.chunks.map((c: { hash: string; offsets: number[] }) => ({ name: c.hash, offsets: c.offsets })) };
+    for (const c of entry.chunks) served.push({ url: BGREMOVAL_BASE + c.hash, file: nm(`@imgly/background-removal-data/dist/${c.hash}`), type: bin });
+  }
+  for (const f of ["ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.jsep.wasm", "ort-wasm-simd-threaded.jsep.mjs"]) {
+    const file = nm(`onnxruntime-web/dist/${f}`);
+    const size = readFileSync(file).length;
+    const mime = f.endsWith(".wasm") ? "application/wasm" : "text/javascript";
+    resources[`/onnxruntime-web/${f}`] = { chunks: [{ name: `ort/${f}`, offsets: [0, size] }], size, mime };
+    served.push({ url: `${BGREMOVAL_BASE}ort/${f}`, file, type: mime });
+  }
+  served.push({ url: BGREMOVAL_BASE + "resources.json", source: JSON.stringify(resources), type: "application/json" });
+  return served;
+}
 export const PYODIDE_WHEELS = readdirSync(nm("@bentopdf/pymupdf-wasm/assets")).filter((f) => f.endsWith(".whl") && !f.startsWith("pymupdf4llm"));
-interface Served { url: string; file: string; type: string }
+interface Served { url: string; file?: string; source?: string; type: string }
 function servedFiles(): Served[] {
   const js = "text/javascript";
   const bin = "application/octet-stream";
@@ -76,6 +103,8 @@ function servedFiles(): Served[] {
     ...["lstm", "simd-lstm", "relaxedsimd-lstm"].map((v) => ({ url: `${OCR_BASE}core/tesseract-core-${v}.wasm.js`, file: nm(`tesseract.js-core/tesseract-core-${v}.wasm.js`), type: js })),
     ...OCR_LANGUAGES.map((l) => ({ url: `${OCR_BASE}lang/${l}.traineddata.gz`, file: nm(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`), type: bin })),
     ...["soffice.js", "soffice.worker.js", "browser.worker.global.js"].map((f) => ({ url: OFFICE_BASE + f, file: nm(`@bentopdf/libreoffice-wasm/assets/${f}`), type: js })),
+    ...bgRemoval(),
+    { url: ASR_BASE + "ort-wasm-simd-threaded.asyncify.mjs", file: nm(`${TRANSFORMERS_ORT}/dist/ort-wasm-simd-threaded.asyncify.mjs`), type: js },
     ...readdirSync(pyodideAssets)
       .filter((f) => !f.startsWith("pymupdf4llm"))
       .map((f) => ({
@@ -95,7 +124,8 @@ function servedAssets(): Plugin {
       // As in production (cloudflare/_headers): a classic worker script needs them.
       res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
       res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-      createReadStream(f.file).pipe(res);
+      if (f.source !== undefined) res.end(f.source);
+      else createReadStream(f.file!).pipe(res);
     });
   };
   return {
@@ -103,7 +133,7 @@ function servedAssets(): Plugin {
     configureServer: serve,
     configurePreviewServer: serve,
     generateBundle() {
-      for (const f of files) this.emitFile({ type: "asset", fileName: f.url, source: readFileSync(f.file) });
+      for (const f of files) this.emitFile({ type: "asset", fileName: f.url, source: f.source ?? readFileSync(f.file!) });
     },
   };
 }
@@ -130,7 +160,7 @@ function toolPages(): Record<string, string> {
 export default defineConfig({
   base: "/tools/",
   plugins: [localEngines(), partials(), vtracerGlue(), servedAssets()],
-  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")) },
+  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/") },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: {

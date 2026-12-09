@@ -60,6 +60,15 @@ export const TOOLS: Tool[] = [
     keywords: ["compress", "compression", "shrink", "reduce", "smaller", "smaller size", "lighter", "optimize", "optimise", "resize", "photo", "picture", "image", "mozjpeg", "avif", "squoosh", "tinypng"],
   },
   {
+    id: "remove-background",
+    group: "images",
+    name: "Remove the background",
+    description: "Cut out the subject of a photo and get a PNG with a transparent background.",
+    path: "/tools/images/remove-background/",
+    accepts: ["jpg", "jpeg", "png", "webp", "avif", "bmp", "gif"],
+    keywords: ["background", "remove background", "remove bg", "cut out", "cutout", "transparent", "isolate", "subject", "erase background", "png", "detourer", "ai"],
+  },
+  {
     id: "image-to-svg",
     group: "images",
     name: "Turn an image into an SVG",
@@ -211,7 +220,16 @@ export const TOOLS: Tool[] = [
     path: "/tools/media/normalize/",
     accepts: ["mp3", "wav", "flac", "ogg", "aac", "mp4", "mov", "mkv", "webm"],
     keywords: ["normalize", "normalise", "volume", "loudness", "louder", "quieter", "lufs", "ebu", "r128", "level", "gain", "podcast", "audio"],
+  },  {
+    id: "transcribe",
+    group: "media",
+    name: "Transcribe audio and video",
+    description: "Turn speech into text or subtitles (SRT, VTT) with Whisper, in about 100 languages.",
+    path: "/tools/media/transcribe/",
+    accepts: ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "mp4", "mov", "mkv", "webm", "avi"],
+    keywords: ["transcribe", "transcription", "speech to text", "subtitles", "captions", "srt", "vtt", "whisper", "dictation", "interview", "podcast", "text", "ai"],
   },
+
 ];
 
 export const PAIRS: Pair[] = webPairs(formatsJson, routesJson);

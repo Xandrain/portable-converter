@@ -3,7 +3,7 @@
 // Loaded in <head> without defer, so the page never flashes in the wrong theme.
 //
 // Language: English pages at /tools/..., French ones at /tools/fr/... (shared/i18n.mjs).
-// A click on EN or FR in the site bar is remembered on this device; a page opened later
+// A choice in the language menu of the site bar is remembered on this device; a page opened later
 // in the other language (an old link, a search result) then moves to the chosen one.
 // Nothing is chosen for people who never click: the address decides.
 (() => {
@@ -19,6 +19,15 @@
   document.addEventListener("click", (event) => {
     const link = event.target instanceof Element ? event.target.closest("a[data-lang]") : null;
     if (link) try { localStorage.setItem(LANG_KEY, link.dataset.lang); } catch {}
+    // Close the language menu on a click outside it.
+    for (const menu of document.querySelectorAll(".lang-switch details[open]")) {
+      if (!(event.target instanceof Node && menu.contains(event.target))) menu.open = false;
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const menu = document.querySelector(".lang-switch details[open]");
+    if (menu) { menu.open = false; menu.querySelector("summary")?.focus(); }
   });
 })();
 (() => {

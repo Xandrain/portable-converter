@@ -40,12 +40,21 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  * them; public/theme.js remembers the choice when one is clicked.
  */
 export function langSwitch(path, lang) {
-  const label = lang === "fr" ? "Langue" : "Language";
-  const other = LANGS.find((l) => l !== lang) ?? DEFAULT_LANG;
-  const title = lang === "fr" ? "Read this page in English" : "Lire cette page en français";
-  const globe = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.6a6.4 6.4 0 1 0 0 12.8A6.4 6.4 0 0 0 8 1.6zM1.6 8h12.8M8 1.6c-1.8 1.8-2.6 4-2.6 6.4s.8 4.6 2.6 6.4c1.8-1.8 2.6-4 2.6-6.4S9.8 3.4 8 1.6z"/></svg>';
-  return `<nav class="lang-switch" aria-label="${label}"><a class="button theme-toggle" href="${esc(localize(path, other))}" hreflang="${other}" lang="${other}" data-lang="${other}" title="${title}">${globe}<span>${LANG_NAMES[other]}</span></a></nav>`;
+  const fr = lang === "fr";
+  const label = fr ? "Langue" : "Language";
+  const items = LANGS.map((l) => {
+    const current = l === lang ? ' aria-current="true"' : "";
+    return `<li><a href="${esc(localize(path, l))}" hreflang="${l}" lang="${l}" data-lang="${l}"${current}>${FLAGS[l]}<span>${l.toUpperCase()}</span><small>${LANG_NAMES[l]}</small></a></li>`;
+  }).join("");
+  return `<nav class="lang-switch" aria-label="${label}"><details><summary class="button theme-toggle" title="${fr ? "Changer de langue" : "Change language"}" aria-label="${fr ? "Langue\u00a0:" : "Language:"} ${LANG_NAMES[lang]}">${FLAGS[lang]}<span>${lang.toUpperCase()}</span>${CHEVRON}</summary><ul class="lang-menu">${items}</ul></details></nav>`;
 }
+
+/* Flags drawn in SVG: emoji flags do not show on Windows. */
+const FLAGS = {
+  en: '<svg class="flag" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="flag-uk"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#flag-uk)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></svg>',
+  fr: '<svg class="flag" viewBox="0 0 3 2" preserveAspectRatio="none" aria-hidden="true"><path fill="#002654" d="M0 0h1v2H0z"/><path fill="#fff" d="M1 0h1v2H1z"/><path fill="#CE1126" d="M2 0h1v2H2z"/></svg>',
+};
+const CHEVRON = '<svg class="chevron" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /** The <link rel="alternate" hreflang> tags of the page at `path`. */
 export function alternates(path, origin) {

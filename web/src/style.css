@@ -77,4 +77,9 @@ tbody:empty::after { content: "Files you add appear here."; display: block; padd
 .actions { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin: 12px 0 24px; flex-wrap: wrap; }
 .actions progress { flex: 1; min-width: 160px; height: 10px; }
 footer { padding-bottom: 32px; font-size: 0.9rem; }
+.get-app { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 18px; }
+.app-button { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; font-size: 1rem; font-weight: 600;
+  background: var(--accent); color: var(--accent-text); border-color: var(--accent); border-radius: 10px; }
+.app-button:hover { filter: brightness(1.08); }
+.app-button svg { width: 18px; height: 18px; }
 [hidden] { display: none !important; }

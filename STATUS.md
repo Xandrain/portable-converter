@@ -52,6 +52,7 @@ Ce fichier est mis à jour à chaque étape.
 - **Le site indique** qu'il est open source et que les fichiers ne quittent jamais l'ordinateur.
 - **Hors ligne** : après une première visite, la page s'ouvre sans connexion. Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
 - **Licences** : <https://haineaux.com/tools/convert/licenses/>, avec les textes complets.
+- **Lien vers l'exe** : un bouton « Get the Windows app » en bas de page mène à la dernière release (Office vers PDF, PDF vers Word, Compress PDF).
 
 ### Pistes pour la suite
 

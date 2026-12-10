@@ -4,7 +4,7 @@ import { expandPartials } from "./shared/partials.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { ENGINES_PATH, largeFiles } from "./cloudflare/large-files.mjs";
-import { CSP_EVAL, EVAL_PATHS, SECURITY_HEADERS } from "./cloudflare/security-headers.mjs";
+import { CSP_EVAL, EVAL_PATHS, MIC_PATHS, PERMISSIONS_MIC, SECURITY_HEADERS } from "./cloudflare/security-headers.mjs";
 import { buildIndex } from "./shared/sheetmusic.mjs";
 import { createHash } from "node:crypto";
 
@@ -32,7 +32,9 @@ function localEngines(): Plugin {
  * whose hot reload needs inline scripts.
  */
 function securityHeaders(): Plugin {
-  const loose = EVAL_PATHS.map((p) => new RegExp("^" + p.replace(/[.]/g, "\\.").replace(/\*/g, ".*") + "$"));
+  const pattern = (p: string) => new RegExp("^" + p.replace(/[.]/g, "\\.").replace(/\*/g, ".*") + "$");
+  const loose = EVAL_PATHS.map(pattern);
+  const mic = MIC_PATHS.map(pattern);
   return {
     name: "security-headers",
     configurePreviewServer(server) {
@@ -40,6 +42,7 @@ function securityHeaders(): Plugin {
         const path = (req.url ?? "").split("?")[0];
         for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
         if (loose.some((r) => r.test(path))) res.setHeader("Content-Security-Policy", CSP_EVAL);
+        if (mic.some((r) => r.test(path))) res.setHeader("Permissions-Policy", PERMISSIONS_MIC);
         next();
       });
     },
@@ -76,6 +79,27 @@ function vtracerGlue(): Plugin {
 }
 
 /**
+ * Piper's phonemizer (espeak-ng compiled to WebAssembly, @diffusionstudio/piper-wasm) is
+ * an Emscripten script that defines createPiperPhonemize. "piper-phonemize" is the same
+ * script as an ES module; its .wasm and .data are served from PIPER_BASE.
+ */
+function piperGlue(): Plugin {
+  const ID = "\0piper-phonemize";
+  return {
+    name: "piper-glue",
+    resolveId: (id) => (id === "piper-phonemize" ? ID : null),
+    load(id) {
+      if (id !== ID) return null;
+      const file = fileURLToPath(new URL("node_modules/@diffusionstudio/piper-wasm/build/piper_phonemize.js", import.meta.url));
+      const code = readFileSync(file, "utf8");
+      if (!code.startsWith("var createPiperPhonemize")) throw new Error("piper_phonemize.js changed: update piperGlue() in vite.config.ts");
+      // Its Node.js branch reads files with require("fs"): never taken in a browser.
+      return `${code.replace(/require\("fs"\)/g, "null").replace(/require\("path"\)/g, "null")}\nexport default createPiperPhonemize;\n`;
+    },
+  };
+}
+
+/**
  * Engines loaded by URL at run time rather than imported: tesseract.js (its worker
  * script, its WebAssembly cores, the language data) and Pyodide with the PDF-to-Word
  * wheels. They are copied from node_modules into /tools/<name>/<version>/ at build time
@@ -92,6 +116,7 @@ export const BGREMOVAL_BASE = `bgremoval/${version("@imgly/background-removal")}
 export const TRANSFORMERS_ORT = "@huggingface/transformers/node_modules/onnxruntime-web";
 export const ASR_BASE = `asr/${version(TRANSFORMERS_ORT)}/`;
 export const BASIC_PITCH_BASE = `basic-pitch/${version("@spotify/basic-pitch")}/`;
+export const PIPER_BASE = `piper/${version("@diffusionstudio/piper-wasm")}/`;
 /**
  * resources.json read by @imgly/background-removal: the ISNet models of
  * @imgly/background-removal-data (in 4 MB chunks, as published) and onnxruntime-web.
@@ -129,6 +154,7 @@ function servedFiles(): Served[] {
     ...["soffice.js", "soffice.worker.js", "browser.worker.global.js"].map((f) => ({ url: OFFICE_BASE + f, file: nm(`@bentopdf/libreoffice-wasm/assets/${f}`), type: js })),
     ...bgRemoval(),
     ...["model.json", "group1-shard1of1.bin"].map((f) => ({ url: BASIC_PITCH_BASE + f, file: nm(`@spotify/basic-pitch/model/${f}`), type: f.endsWith(".json") ? "application/json" : bin })),
+    ...["piper_phonemize.wasm", "piper_phonemize.data"].map((f) => ({ url: PIPER_BASE + f, file: nm(`@diffusionstudio/piper-wasm/build/${f}`), type: f.endsWith(".wasm") ? "application/wasm" : bin })),
     { url: ASR_BASE + "ort-wasm-simd-threaded.asyncify.mjs", file: nm(`${TRANSFORMERS_ORT}/dist/ort-wasm-simd-threaded.asyncify.mjs`), type: js },
     ...readdirSync(pyodideAssets)
       .filter((f) => !f.startsWith("pymupdf4llm"))
@@ -218,7 +244,7 @@ function sheetMusicIndex(): Plugin {
 /** Pages of the single-purpose tools: <group>/<tool>/index.html. */
 function toolPages(): Record<string, string> {
   const pages: Record<string, string> = {};
-  for (const group of ["images", "pdf", "media", "music"]) {
+  for (const group of ["images", "pdf", "media", "music", "access"]) {
     const dir = fileURLToPath(new URL(group, import.meta.url));
     if (!existsSync(dir)) continue;
     if (existsSync(`${dir}/index.html`)) pages[group] = `${dir}/index.html`;
@@ -237,8 +263,8 @@ function toolPages(): Record<string, string> {
 // in production and from node_modules here.
 export default defineConfig({
   base: "/tools/",
-  plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), servedAssets(), dropOrtWasm(), sheetMusicIndex()],
-  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/"), __BASIC_PITCH_MODEL__: JSON.stringify(`/tools/${BASIC_PITCH_BASE}model.json`) },
+  plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), piperGlue(), servedAssets(), dropOrtWasm(), sheetMusicIndex()],
+  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/"), __BASIC_PITCH_MODEL__: JSON.stringify(`/tools/${BASIC_PITCH_BASE}model.json`), __PIPER_BASE__: JSON.stringify(`/tools/${PIPER_BASE}`), __ENGINES__: JSON.stringify(ENGINES_PATH) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: {

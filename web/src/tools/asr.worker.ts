@@ -13,6 +13,8 @@ export interface AsrRequest {
   revision: string;
   /** Whisper language code ("fr"), or "" to detect it. */
   language: string;
+  /** false: a short clip (live captions), its text only, no timestamps. Default true. */
+  timestamps?: boolean;
 }
 export interface AsrChunk {
   start: number;
@@ -61,10 +63,15 @@ function load(repo: string, revision: string): Promise<AutomaticSpeechRecognitio
 }
 
 self.onmessage = async (event: MessageEvent<AsrRequest>) => {
-  const { audio, repo, revision, language } = event.data;
+  const { audio, repo, revision, language, timestamps = true } = event.data;
   try {
     const asr = await load(repo, revision);
     post({ kind: "ready" });
+    if (!timestamps) {
+      const out = (await asr(audio, { task: "transcribe", ...(language ? { language } : {}) })) as { text: string };
+      post({ kind: "done", chunks: [{ start: 0, end: audio.length / 16000, text: out.text }] });
+      return;
+    }
     const out = (await asr(audio, {
       chunk_length_s: 30,
       stride_length_s: 5,

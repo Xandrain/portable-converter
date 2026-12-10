@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Live captions for deaf and hard of hearing people, without uploading · haineaux.com</title>
+    <meta name="description" content="Speech around you written on the screen as it is spoken, in French, German, English, Luxembourgish and more. For deaf and hard of hearing people. Free, in your browser: nothing you say leaves this device." />
+    <link rel="canonical" href="https://haineaux.com/tools/access/live-captions/" />
+  </head>
+  <body>
+    <!--#sitebar group="access" page="Live captions"-->
+    <header class="wrap intro">
+      <h1>Live captions</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="stage" class="caption-stage size-large" aria-label="Captions">
+            <div id="captions" class="captions" aria-live="polite" aria-atomic="false">
+              <p id="empty" class="caption-empty">Press Start and speak. The words appear here.</p>
+            </div>
+            <p id="draft" class="caption-draft" aria-hidden="true"></p>
+          </section>
+          <p class="drop-note live-privacy">Nothing you say leaves this device. Nothing is recorded.</p>
+          <p id="status" class="note" aria-live="polite"></p>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-speech">
+            <h2 id="h-speech">Speech</h2>
+            <label class="field">Language
+              <select id="cmb-language">
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="en" selected>English</option>
+                <option value="lb">Luxembourgish</option>
+                <option value="nl">Dutch</option>
+                <option value="es">Spanish</option>
+                <option value="it">Italian</option>
+                <option value="pt">Portuguese</option>
+              </select>
+            </label>
+            <label class="field">Engine
+              <select id="cmb-engine">
+                <option value="base" selected>Whisper, fast</option>
+                <option value="small">Whisper, more accurate</option>
+                <option value="browser" disabled hidden>Built into Chrome</option>
+              </select>
+            </label>
+            <p id="engine-hint" class="hint">Whisper is downloaded once (105 MB), then works offline.</p>
+          </section>
+          <section class="group" aria-labelledby="h-display">
+            <h2 id="h-display">Display</h2>
+            <label class="field">Text size
+              <select id="cmb-size">
+                <option value="medium">Medium</option>
+                <option value="large" selected>Large</option>
+                <option value="huge">Very large</option>
+              </select>
+            </label>
+            <label class="check"><input id="chk-flip" type="checkbox" /> Upside down, for the person facing you</label>
+          </section>
+          <section class="actions" aria-label="Captions">
+            <div class="action-buttons">
+              <button id="btn-start" type="button" class="primary">Start</button>
+            </div>
+            <div class="action-buttons">
+              <button id="btn-full" type="button">Full screen</button>
+              <button id="btn-save" type="button" disabled>Save the text</button>
+            </div>
+            <p class="save-links"><button id="btn-clear" type="button" class="link" disabled>Clear</button></p>
+          </section>
+          <p class="credit">Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). Captions can be wrong: names and numbers above all. <a href="/tools/licenses/">Licenses</a></p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/access/live.ts"></script>
+  </body>
+</html>

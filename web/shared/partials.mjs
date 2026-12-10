@@ -20,7 +20,10 @@ function pagePath(file) {
   return "/tools/" + rel.replace(/(^|\/)index\.html$/, "$1");
 }
 
-const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", media: "Audio and video", music: "Music" };
+const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", media: "Audio and video", music: "Music", access: "Accessibility" };
+
+/** Groups with a page of their own (/tools/music/), rather than a part of the hub. */
+const OWN_PAGE = ["music", "access"];
 
 /** The one privacy statement of the site, under every drop zone. */
 export const PRIVACY = "Your files never leave this device.";
@@ -41,7 +44,7 @@ const PARTIALS = {
         <ol class="crumbs">
           <li><a href="/">haineaux.com</a></li>
           ${page ? `<li><a href="/tools/">Tools</a></li>` : `<li><span aria-current="page">Tools</span></li>`}
-          ${group ? `<li><a href="${group === "music" ? "/tools/music/" : `/tools/#group-${esc(group)}`}">${esc(GROUPS[group] ?? group)}</a></li>` : ""}
+          ${group ? `<li><a href="${OWN_PAGE.includes(group) ? `/tools/${group}/` : `/tools/#group-${esc(group)}`}">${esc(GROUPS[group] ?? group)}</a></li>` : ""}
           ${page ? `<li><span aria-current="page">${esc(page)}</span></li>` : ""}
         </ol>
         <div class="sitebar-tools">

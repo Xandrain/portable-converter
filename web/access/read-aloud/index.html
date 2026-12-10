@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Read a text aloud in French, German, English or Luxembourgish, without uploading · haineaux.com</title>
+    <meta name="description" content="Paste a text or open a TXT, Markdown or PDF file and listen to it read by a natural voice, sentence by sentence, or save it as a WAV file. Free, in your browser: the text never leaves this device." />
+    <link rel="canonical" href="https://haineaux.com/tools/access/read-aloud/" />
+  </head>
+  <body>
+    <!--#sitebar group="access" page="Read aloud"-->
+    <header class="wrap intro">
+      <h1>Read a text aloud</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="text-box" aria-label="Text">
+            <div class="row between text-head">
+              <label for="txt" class="text-label">Text to read</label>
+              <span class="row">
+                <button id="btn-file" type="button" title="Or drop it on the page">Open a file…</button>
+                <button id="btn-edit" type="button" class="link" hidden>Edit the text</button>
+              </span>
+            </div>
+            <textarea id="txt" class="text-input" rows="14" spellcheck="false" placeholder="Paste or type a text here, or open a TXT, Markdown or PDF file."></textarea>
+            <div id="reader" class="reader" hidden></div>
+            <input id="pick-file" type="file" accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf" hidden />
+          </section>
+          <p class="drop-note">The text never leaves this device.</p>
+          <p id="status" class="note" aria-live="polite"></p>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-voice">
+            <h2 id="h-voice">Voice</h2>
+            <label class="field">Voice
+              <select id="cmb-voice"></select>
+            </label>
+            <label class="field">Speed
+              <select id="cmb-speed">
+                <option value="0.75">Slow</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.25">Fast</option>
+                <option value="1.5">Very fast</option>
+              </select>
+            </label>
+            <p id="voice-hint" class="hint"></p>
+          </section>
+          <section class="actions" aria-label="Read">
+            <progress id="progress" max="1" value="0" hidden></progress>
+            <div class="action-buttons">
+              <button id="btn-stop" type="button" hidden>Stop</button>
+              <button id="btn-play" type="button" class="primary" disabled>Read aloud</button>
+            </div>
+            <p class="save-links"><button id="btn-save" type="button" class="link" disabled>Save as a WAV file</button></p>
+          </section>
+          <p class="credit">Natural voices by Piper (GPL-3.0) with espeak-ng (GPL-3.0). <span id="voice-license"></span> <a href="/tools/licenses/">Licenses</a></p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/access/readAloud.ts"></script>
+  </body>
+</html>

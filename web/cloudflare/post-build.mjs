@@ -11,7 +11,7 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { ENGINES_PATH, largeFiles } from "./large-files.mjs";
-import { CSP_EVAL, EVAL_PATHS, SECURITY_HEADERS } from "./security-headers.mjs";
+import { CSP_EVAL, EVAL_PATHS, MIC_PATHS, PERMISSIONS_MIC, SECURITY_HEADERS } from "./security-headers.mjs";
 import { formatLabel, pairTitle, webPairs } from "../shared/pairs.mjs";
 import { alternates, frenchTypography, LANGS, langSwitch, localize } from "../shared/i18n.mjs";
 import { hasEnglish, translatePage } from "../shared/translate.mjs";
@@ -35,11 +35,12 @@ write(
   read("./_headers")
     .replace("__SECURITY__", Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`).join("\n"))
     // "! Header" drops the header set by /tools/* before setting the looser one.
-    .replace("__EVAL__", EVAL_PATHS.map((path) => `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${CSP_EVAL}`).join("\n\n")),
+    .replace("__EVAL__", EVAL_PATHS.map((path) => `${path}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${CSP_EVAL}`).join("\n\n"))
+    .replace("__MIC__", MIC_PATHS.map((path) => `${path}\n  ! Permissions-Policy\n  Permissions-Policy: ${PERMISSIONS_MIC}`).join("\n\n")),
 );
 
 // Pages of the single-purpose tools: <group>/<tool>/index.html.
-const TOOL_PAGES = ["images", "pdf", "media", "music"].flatMap((group) => {
+const TOOL_PAGES = ["images", "pdf", "media", "music", "access"].flatMap((group) => {
   try {
     // A group may have its own page (music/index.html) besides its tools' folders.
     const entries = readdirSync(here(DIST + group), { withFileTypes: true });

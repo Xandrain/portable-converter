@@ -39,7 +39,7 @@ write(
 );
 
 // Pages of the single-purpose tools: <group>/<tool>/index.html.
-const TOOL_PAGES = ["images", "pdf", "media"].flatMap((group) => {
+const TOOL_PAGES = ["images", "pdf", "media", "music"].flatMap((group) => {
   try {
     return readdirSync(here(DIST + group)).map((tool) => `${group}/${tool}/`);
   } catch {

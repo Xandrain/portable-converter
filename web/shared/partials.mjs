@@ -20,7 +20,7 @@ function pagePath(file) {
   return "/tools/" + rel.replace(/(^|\/)index\.html$/, "$1");
 }
 
-const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", media: "Audio and video" };
+const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", media: "Audio and video", music: "Music" };
 
 /** The one privacy statement of the site, under every drop zone. */
 export const PRIVACY = "Your files never leave this device.";

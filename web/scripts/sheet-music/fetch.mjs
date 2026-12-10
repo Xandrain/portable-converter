@@ -168,14 +168,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = process.argv.slice(2);
   const names = wanted.length ? wanted : Object.keys(SOURCES);
   let failed = false;
+  let done = 0;
   for (const name of names) {
     try {
       await SOURCES[name]();
+      done++;
     } catch (err) {
       // A source that fails keeps its previous file: the index stays usable.
       console.error(`${name} failed, its previous file is kept: ${err.message}`);
       failed = true;
     }
   }
+  // Date of the download, shown by the page ("Updated 8 December 2026").
+  if (done > 0) writeFileSync(OUT + "updated.txt", new Date().toISOString().slice(0, 10) + "\n");
   if (failed) process.exitCode = 1;
 }

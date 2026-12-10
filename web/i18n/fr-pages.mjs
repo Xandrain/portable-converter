@@ -312,6 +312,28 @@ export const FR_PAGES = {
   "Unlock a PDF": "Déverrouiller un PDF",
   "Unlock": "Déverrouiller",
 
+  // ---------------------------------------------------------------- music/sheet-music
+  "Find free sheet music in IMSLP, Mutopia and OpenScore · haineaux.com": "Trouver des partitions gratuites sur IMSLP, Mutopia et OpenScore · haineaux.com",
+  "One search across the free scores of IMSLP, Mutopia and OpenScore, each work listed once with a link per library. The search runs in your browser.":
+    "Une seule recherche dans les partitions libres d’IMSLP, Mutopia et OpenScore, chaque œuvre une seule fois avec un lien par bibliothèque. La recherche se fait dans votre navigateur.",
+  "Music": "Musique",
+  "Sheet music": "Partitions",
+  "Find sheet music": "Trouver des partitions",
+  "Title, composer or catalogue number": "Titre, compositeur ou numéro de catalogue",
+  "chopin nocturne op 9, bwv 1007…": "chopin nocturne op 9, bwv 1007…",
+  "Loading the catalogue…": "Chargement du catalogue…",
+  "Show more": "Afficher plus",
+  "Musopen": "Musopen",
+  "Mutopia": "Mutopia",
+  "OpenScore Lieder": "OpenScore Lieder",
+  "Not here? Search": "Pas trouvé ? Cherchez sur",
+  "or": "ou",
+  ", which cannot be listed here.": ", qui ne peuvent pas être listés ici.",
+  "Each library shows whether a score is free to use in your country: check it before you print or perform. Catalogues of":
+    "Chaque bibliothèque indique si une partition est libre dans votre pays : vérifiez-le avant de l’imprimer ou de la jouer en public. Catalogues :",
+  "and": "et",
+  "(CC0), updated every week. This site is not run by these libraries.": "(CC0), mis à jour chaque semaine. Ce site n’est pas géré par ces bibliothèques.",
+
   // ---------------------------------------------------------------- media/normalize
   "Normalize the volume of audio and video files without uploading · haineaux.com": "Normaliser le volume de fichiers audio et vidéo sans les envoyer en ligne · haineaux.com",
   "Make the loudness of MP3, WAV, FLAC, M4A and video files even: -14 LUFS for streaming, -16 for podcasts or EBU R128 for broadcast. Two-pass FFmpeg loudnorm, in your browser, nothing is uploaded.":

@@ -54,6 +54,20 @@ export const FR = {
   "Trim a video or audio file": "Couper une vidéo ou un fichier audio",
   "Normalize the volume": "Normaliser le volume",
   "Transcribe audio and video": "Transcrire de l’audio et de la vidéo",
+  "Music": "Musique",
+  "Find sheet music": "Trouver des partitions",
+  "Free scores of IMSLP, Mutopia and OpenScore in one search.": "Les partitions libres d’IMSLP, Mutopia et OpenScore en une seule recherche.",
+
+  // ---------------------------------------------------------------- music/sheet-music
+  "Mutopia PDF": "PDF Mutopia",
+  "in {set}": "dans {set}",
+  "No. ": "n° ",
+  "No work found for “{query}”.": "Aucune œuvre trouvée pour « {query} ».",
+  "{n} work found.": "{n} œuvre trouvée.|{n} œuvres trouvées.",
+  "{n} works found.": "{n} œuvre trouvée.|{n} œuvres trouvées.",
+  "{n} works from IMSLP, Mutopia and OpenScore, updated {date}.": "{n} œuvres d’IMSLP, Mutopia et OpenScore, mises à jour le {date}.",
+  "{n} works from IMSLP, Mutopia and OpenScore.": "{n} œuvres d’IMSLP, Mutopia et OpenScore.",
+  "The catalogue could not be loaded. Check your connection and reload the page.": "Le catalogue n’a pas pu être chargé. Vérifiez votre connexion et rechargez la page.",
 
   // ---------------------------------------------------------------- hub
   "Open": "Ouvrir",

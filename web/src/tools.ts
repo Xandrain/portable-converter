@@ -7,7 +7,7 @@ import { pairTitle, webPairs, type Pair } from "../shared/pairs.mjs";
 import { FORMATS } from "./spec";
 import { href, LANG, t } from "./i18n";
 
-export type GroupId = "converters" | "images" | "pdf" | "media";
+export type GroupId = "converters" | "images" | "pdf" | "media" | "music";
 
 export interface Group {
   id: GroupId;
@@ -21,6 +21,7 @@ export const GROUPS: Group[] = [
   { id: "images", name: t("Images"), path: href("/tools/images/") },
   { id: "pdf", name: "PDF", path: href("/tools/pdf/") },
   { id: "media", name: t("Audio and video"), path: href("/tools/media/") },
+  { id: "music", name: t("Music"), path: href("/tools/music/") },
 ];
 
 export interface Tool {
@@ -229,6 +230,15 @@ export const TOOLS: Tool[] = [
     accepts: ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "mp4", "mov", "mkv", "webm", "avi"],
     keywords: ["transcribe", "transcription", "speech to text", "subtitles", "captions", "srt", "vtt", "whisper", "dictation", "interview", "podcast", "text", "ai"],
   },
+  {
+    id: "sheet-music",
+    group: "music",
+    name: t("Find sheet music"),
+    description: t("Free scores of IMSLP, Mutopia and OpenScore in one search."),
+    path: href("/tools/music/sheet-music/"),
+    accepts: [],
+    keywords: ["sheet music", "score", "scores", "music", "imslp", "mutopia", "openscore", "musopen", "petrucci", "public domain", "piano", "classical", "composer", "partitura", "noten"],
+  },
 
 ];
 
@@ -257,6 +267,7 @@ const KEYWORDS_FR: Record<string, string[]> = {
   "video-to-gif": ["gif", "anime", "animation", "video en gif", "mp4 en gif", "extrait"],
   "trim-media": ["couper", "rogner", "raccourcir", "decouper", "extrait", "debut", "fin", "sans perte", "sans reencodage"],
   "normalize-volume": ["normaliser", "volume", "niveau sonore", "sonie", "plus fort", "moins fort", "lufs", "podcast", "audio", "son"],
+  "sheet-music": ["partition", "partitions", "musique", "solfege", "piano", "classique", "compositeur", "domaine public", "telecharger"],
   transcribe: ["transcrire", "transcription", "parole en texte", "sous-titres", "sous titres", "srt", "vtt", "dictee", "interview", "entretien", "texte", "ia"],
 };
 for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []));

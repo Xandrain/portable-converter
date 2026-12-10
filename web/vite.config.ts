@@ -5,6 +5,8 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { ENGINES_PATH, largeFiles } from "./cloudflare/large-files.mjs";
 import { CSP_EVAL, EVAL_PATHS, SECURITY_HEADERS } from "./cloudflare/security-headers.mjs";
+import { buildIndex } from "./shared/sheetmusic.mjs";
+import { createHash } from "node:crypto";
 
 const LARGE = largeFiles();
 const url = (id: string) => ENGINES_PATH + LARGE.find((f) => f.id === id)!.key;
@@ -173,10 +175,48 @@ function dropOrtWasm(): Plugin {
   };
 }
 
+/**
+ * The sheet music index (shared/sheetmusic.mjs), built from the catalogues of
+ * data/sheet-music/ into one versioned file: assets/sheet-music-<hash>.json. The page
+ * imports its address from "virtual:sheet-music-index". Built only when imported.
+ */
+function sheetMusicIndex(): Plugin {
+  const ID = "virtual:sheet-music-index";
+  let file: { url: string; json: string } | undefined;
+  const index = () => {
+    if (file) return file;
+    const dir = fileURLToPath(new URL("data/sheet-music/", import.meta.url));
+    const read = (name: string) => (existsSync(dir + name) ? readFileSync(dir + name, "utf8") : "");
+    const json = JSON.stringify(buildIndex({ imslp: read("imslp.tsv"), mutopia: read("mutopia.tsv"), openscore: read("openscore.tsv") }, read("updated.txt").trim()));
+    const hash = createHash("sha256").update(json).digest("hex").slice(0, 10);
+    return (file = { url: `assets/sheet-music-${hash}.json`, json });
+  };
+  const serve = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }): void => {
+    server.middlewares.use((req, res, next) => {
+      if (!file || req.url !== `/tools/${file.url}`) return next();
+      res.setHeader("Content-Type", "application/json");
+      res.end(file.json);
+    });
+  };
+  return {
+    name: "sheet-music-index",
+    resolveId: (id) => (id === ID ? "\0" + ID : undefined),
+    load(id) {
+      if (id !== "\0" + ID) return undefined;
+      return `export default ${JSON.stringify(`/tools/${index().url}`)};`;
+    },
+    configureServer: serve,
+    configurePreviewServer: serve,
+    generateBundle() {
+      if (file) this.emitFile({ type: "asset", fileName: file.url, source: file.json });
+    },
+  };
+}
+
 /** Pages of the single-purpose tools: <group>/<tool>/index.html. */
 function toolPages(): Record<string, string> {
   const pages: Record<string, string> = {};
-  for (const group of ["images", "pdf", "media"]) {
+  for (const group of ["images", "pdf", "media", "music"]) {
     const dir = fileURLToPath(new URL(group, import.meta.url));
     if (!existsSync(dir)) continue;
     for (const tool of readdirSync(dir, { withFileTypes: true })) {
@@ -194,7 +234,7 @@ function toolPages(): Record<string, string> {
 // in production and from node_modules here.
 export default defineConfig({
   base: "/tools/",
-  plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), servedAssets(), dropOrtWasm()],
+  plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), servedAssets(), dropOrtWasm(), sheetMusicIndex()],
   define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/") },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {

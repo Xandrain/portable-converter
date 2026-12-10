@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Find free sheet music in IMSLP, Mutopia and OpenScore · haineaux.com</title>
+    <meta name="description" content="One search across the free scores of IMSLP, Mutopia and OpenScore, each work listed once with a link per library. The search runs in your browser." />
+    <link rel="canonical" href="https://haineaux.com/tools/music/sheet-music/" />
+  </head>
+  <body>
+    <!--#sitebar group="music" page="Sheet music"-->
+    <header class="wrap intro">
+      <h1>Find sheet music</h1>
+    </header>
+
+    <main class="wrap sheet" data-tool="sheet-music">
+      <form id="sheet-form" class="sheet-search" role="search">
+        <label for="sheet-q" class="search-label">Title, composer or catalogue number</label>
+        <input id="sheet-q" type="search" autocomplete="off" spellcheck="false" placeholder="chopin nocturne op 9, bwv 1007…" aria-controls="sheet-results" aria-describedby="sheet-status" />
+        <p id="sheet-status" class="note" aria-live="polite">Loading the catalogue…</p>
+      </form>
+
+      <ol id="sheet-results" class="sheet-results"></ol>
+      <p class="sheet-more"><button id="sheet-more" type="button" hidden>Show more</button></p>
+
+      <p id="sheet-elsewhere" class="sheet-elsewhere" hidden>
+        Not here? Search <a id="go-musopen" target="_blank" rel="noopener">Musopen</a> or <a id="go-cpdl" target="_blank" rel="noopener">CPDL</a>, which cannot be listed here.
+      </p>
+
+      <p class="credit">Each library shows whether a score is free to use in your country: check it before you print or perform. Catalogues of <a href="https://imslp.org/" target="_blank" rel="noopener">IMSLP</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>), <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener">Mutopia</a> and <a href="https://github.com/OpenScore/Lieder" target="_blank" rel="noopener">OpenScore Lieder</a> (CC0), updated every week. This site is not run by these libraries.</p>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/sheetMusic.ts"></script>
+  </body>
+</html>

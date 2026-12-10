@@ -15,6 +15,7 @@ Ce fichier est mis à jour à chaque étape.
 | Site en français | Menu de langue en haut de chaque page (drapeau + EN/FR, même style que « Mode nuit »), tout le site traduit sous `/tools/fr/` | Fait le 9 déc., en attente de ta relecture |
 | Recherche de partitions | Nouvel outil `/tools/music/sheet-music/` (groupe Musique) : IMSLP, Mutopia et OpenScore en une recherche, chaque œuvre une fois. Sur la branche `claude/project-thread-khq13v` | En attente de ton accord pour la mise en ligne |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
+| Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
 
 ## Application Windows
 
@@ -197,7 +198,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 
 ## Historique
 
-- **10 déc. 2026** : outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
+- **10 déc. 2026** : lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Bouton de langue habillé comme « Mode nuit », puis transformé en menu déroulant (drapeau + EN/FR).

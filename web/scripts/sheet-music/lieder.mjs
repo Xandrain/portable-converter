@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The OpenScore Lieder (CC0, github.com/OpenScore/Lieder) as MusicXML for the score viewer:
-// MuseScore 3 (mscore3) converts each .mscx to compressed MusicXML (.mxl), and the files
+// MuseScore 3.6 ($MSCORE, else mscore3) converts each .mscx to compressed MusicXML (.mxl), and the files
 // are put end to end in one file. The page fetches one song with an HTTP Range request
 // on that file, which R2 serves at /tools/engines/<key>.
 //
@@ -35,20 +35,12 @@ mkdirSync(join(out, "mxl"), { recursive: true });
 const songs = jobs
   .map((j) => ({ id: /lc(\d+)\.mscx$/.exec(j.in)?.[1], in: resolve(repo, "data", j.in) }))
   .filter((s) => s.id && existsSync(s.in));
-// Ubuntu's mscore3 is 3.2; the scores were saved by 3.6 in the same file format (3.02), but
-// 3.2 refuses a newer programVersion, and one refusal stops the whole job. So each score is
-// copied with the version it was saved by set to 3.2.3.
-mkdirSync(join(out, "src"), { recursive: true });
-const job = songs.map((s) => {
-  const copy = join(out, "src", `${s.id}.mscx`);
-  writeFileSync(copy, readFileSync(s.in, "utf8").replace(/<programVersion>[^<]*<\/programVersion>/, "<programVersion>3.2.3</programVersion>"));
-  return { in: copy, out: join(out, "mxl", `${s.id}.mxl`) };
-});
+const job = songs.map((s) => ({ in: s.in, out: join(out, "mxl", `${s.id}.mxl`) }));
 // MuseScore stops a job at the first score it cannot read, so songs go in batches of 50,
 // and a batch that fails is done again one song at a time; a song that fails alone is left out.
 const run = (entries) => {
   writeFileSync(join(out, "job.json"), JSON.stringify(entries));
-  execFileSync("mscore3", ["-j", join(out, "job.json")], { stdio: "inherit", env: { ...process.env, QT_QPA_PLATFORM: "offscreen" }, timeout: 3600 * 1000 });
+  execFileSync(process.env.MSCORE || "mscore3", ["-j", join(out, "job.json")], { stdio: "inherit", env: { ...process.env, QT_QPA_PLATFORM: "offscreen" }, timeout: 3600 * 1000 });
 };
 for (let i = 0; i < job.length; i += 50) {
   const batch = job.slice(i, i + 50);

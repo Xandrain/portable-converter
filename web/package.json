@@ -30,6 +30,8 @@
     "@jsquash/resize": "^2.1.1",
     "@jsquash/webp": "^1.5.0",
     "@neslinesli93/qpdf-wasm": "^0.3.1",
+    "@spotify/basic-pitch": "^1.0.1",
+    "@tensorflow/tfjs": "^3.21.0",
     "@tesseract.js-data/deu": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
@@ -38,7 +40,9 @@
     "@tesseract.js-data/nld": "^1.0.0",
     "@tesseract.js-data/por": "^1.0.0",
     "@tesseract.js-data/spa": "^1.0.0",
+    "@tonejs/midi": "^2.0.28",
     "@visioncortex/vtracer": "^1.0.0",
+    "abcjs": "^6.7.3",
     "exifreader": "^4.57.0",
     "fflate": "^0.8.4",
     "gifski-wasm": "^2.2.0",
@@ -47,7 +51,8 @@
     "pandoc-wasm": "^1.1.0",
     "pdfjs-dist": "^6.5.438",
     "svgo": "^4.1.0",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "verovio": "^6.4.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261207.1",

@@ -645,6 +645,84 @@
         }
       ],
       "source": "https://github.com/imgly/background-removal-js"
+    },
+    {
+      "name": "Verovio",
+      "detail": "music engraving library of the RISM Digital Center, with the Leipzig font",
+      "href": "https://www.verovio.org",
+      "packages": [
+        "verovio"
+      ],
+      "usedBy": [
+        "View and transpose a score",
+        "Turn a recording into a score: the score"
+      ],
+      "licenses": [
+        {
+          "label": "LGPL-3.0",
+          "file": "lgpl-3.0.txt",
+          "from": "licenses/texts/lgpl-3.0.txt"
+        }
+      ],
+      "source": "https://github.com/rism-digital/verovio"
+    },
+    {
+      "name": "Basic Pitch",
+      "detail": "note detection model and code by Spotify, on TensorFlow.js (Google)",
+      "href": "https://github.com/spotify/basic-pitch-ts",
+      "packages": [
+        "@spotify/basic-pitch",
+        "@tensorflow/tfjs"
+      ],
+      "usedBy": [
+        "Turn a recording into a score"
+      ],
+      "licenses": [
+        {
+          "label": "Apache-2.0 (Basic Pitch, TensorFlow.js)",
+          "file": "basic-pitch-apache-2.0.txt",
+          "from": "node_modules/@spotify/basic-pitch/LICENSE"
+        }
+      ],
+      "source": "https://github.com/spotify/basic-pitch-ts"
+    },
+    {
+      "name": "abcjs",
+      "detail": "ABC music notation, by Paul Rosen and Gregory Dyke",
+      "href": "https://www.abcjs.net",
+      "packages": [
+        "abcjs"
+      ],
+      "usedBy": [
+        "Write a song book"
+      ],
+      "licenses": [
+        {
+          "label": "MIT",
+          "file": "abcjs.txt",
+          "from": "node_modules/abcjs/LICENSE.md"
+        }
+      ],
+      "source": "https://github.com/paulrosen/abcjs"
+    },
+    {
+      "name": "@tonejs/midi",
+      "detail": "reading and writing MIDI files",
+      "href": "https://github.com/Tonejs/Midi",
+      "packages": [
+        "@tonejs/midi"
+      ],
+      "usedBy": [
+        "Music tools: MIDI files and playback"
+      ],
+      "licenses": [
+        {
+          "label": "MIT",
+          "file": "tonejs-midi.txt",
+          "from": "node_modules/@tonejs/midi/LICENSE.md"
+        }
+      ],
+      "source": "https://github.com/Tonejs/Midi"
     }
   ]
 }

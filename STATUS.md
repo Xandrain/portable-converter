@@ -14,6 +14,7 @@ Ce fichier est mis à jour à chaque étape.
 | Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étapes 1 à 5 faites |
 | Site en français | Menu de langue en haut de chaque page (drapeau + EN/FR, même style que « Mode nuit »), tout le site traduit sous `/tools/fr/` | Fait le 9 déc., en attente de ta relecture |
 | Recherche de partitions | Nouvel outil `/tools/music/sheet-music/` (groupe Musique) : IMSLP, Mutopia et OpenScore en une recherche, chaque œuvre une fois. Sur la branche `claude/project-thread-khq13v` | En attente de ton accord pour la mise en ligne |
+| Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions. Sur la branche `claude/project-thread-iriut2` | En attente de ton accord pour la mise en ligne |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
 
@@ -56,6 +57,24 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 - **Ancienne adresse** : `/tools/convert/` redirige vers `/tools/converters/`. Son service worker est remplacé par un fichier qui vide les anciens caches et se désinstalle (`web/cloudflare/sw-retire.js`).
 - **Pages d'outils** : <https://haineaux.com/tools/images/compress/>, `/tools/images/to-svg/`, `/tools/images/optimize-svg/`, `/tools/images/remove-metadata/`, `/tools/pdf/merge/`, `/tools/pdf/split/`, `/tools/pdf/organize/`, `/tools/pdf/from-images/`, `/tools/pdf/protect/`, `/tools/pdf/unlock/`, `/tools/media/to-gif/`, `/tools/media/trim/`, `/tools/media/normalize/`, `/tools/pdf/compress/`, `/tools/pdf/ocr/`, `/tools/pdf/to-word/`, `/tools/pdf/from-office/`, `/tools/pdf/from-markdown/`, `/tools/images/remove-background/`, `/tools/media/transcribe/`. Chaque page a la liste des fichiers avec la taille avant et après, un aperçu avant/après à curseur pour les images, le téléchargement en zip pour plusieurs fichiers et une ligne « Next: » qui passe le résultat à un autre outil sans nouveau dépôt.
 - **Licences** : <https://haineaux.com/tools/licenses/>. Un test fait échouer le build si une dépendance de `web/package.json` n'y figure pas.
+
+## Outils musicaux (branche `claude/project-thread-iriut2`)
+
+Demandés le 10 déc. après l'audit des logiciels libres pour la musicothérapie. Tout tourne dans le navigateur, rien n'est envoyé.
+
+| Outil | Adresse | Moteur |
+|---|---|---|
+| Page du groupe | `/tools/music/` (le hub montre un seul bouton « Music tools ») | |
+| Visionneuse de partitions | `/tools/music/score-viewer/` : MusicXML, MXL, MEI, ABC ; transposition par intervalle (aides pour instruments en si♭, mi♭, fa), tonalité affichée, écoute avec notes surlignées, impression A4, export MIDI et MEI | Verovio 6.4 (LGPL-3.0, WASM dans un worker) |
+| Enregistrement vers partition | `/tools/music/audio-to-score/` : MP3, WAV, FLAC, OGG, AAC jusqu'à 10 min ; tout ou mélodie seule, niveau de détail, mesure, tempo deviné ; MusicXML et MIDI ; « Transposer » ouvre la visionneuse | Basic Pitch de Spotify (Apache-2.0, modèle servi par le site) |
+| Profil d'improvisation | `/tools/music/improvisation/` : fichier MIDI ou enregistrement en direct d'un clavier (Web MIDI) ; un ou deux joueurs (point de partage du clavier, canal ou piste) ; densité, registre, intensité, pulsation, tonalité, dissonance seconde par seconde ; CSV et MIDI | Code maison, @tonejs/midi (MIT) |
+| Carnet de chants | `/tools/music/songbook/` : notation ABC, transposition, écoute, impression d'un chant ou du carnet, import et export `.abc` ; gardé dans ce navigateur (`haineaux-tools-songbook`) | abcjs (MIT) |
+
+- **Branchement avec la recherche de partitions (choix d'Alexandre, 10 déc.)** : liens dans les deux sens, et les ~1 350 Lieder d'OpenScore (CC0) convertis en MusicXML et servis par le site. Un bouton « Open in the score viewer » apparaît sur ces résultats.
+- **Lieder** : la CI hebdomadaire (`sheet-music-index.yml`) convertit les fichiers MuseScore avec `musescore3` d'Ubuntu, les met bout à bout dans un seul fichier sur R2 (`/tools/engines/openscore-lieder/<empreinte>.bin`), et chaque chant est lu par une requête Range (une seule requête, sous la limite de débit). Rien n'est refait si le dépôt Lieder n'a pas changé. Si moins de 90 % des chants passent, l'étape échoue sans toucher au site.
+- **CSP** : Verovio et abcjs écrivent des `<style>` et des attributs `style` ; ils sont retirés ou repassés par le CSSOM, sans assouplir la CSP.
+- **Son** : petit synthé piano maison (WebAudio), aucun fichier de son.
+- **Tests** : 107 tests unitaires, 33 cas e2e, pages anglaises et françaises vérifiées dans Chromium sans erreur de console.
 
 ## Version web
 
@@ -199,7 +218,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 
 ## Historique
 
-- **10 déc. 2026** : redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
+- **10 déc. 2026** : outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) prêts sur une branche. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Bouton de langue habillé comme « Mode nuit », puis transformé en menu déroulant (drapeau + EN/FR).

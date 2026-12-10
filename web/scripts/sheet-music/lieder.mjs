@@ -40,7 +40,7 @@ const job = songs.map((s) => ({ in: s.in, out: join(out, "mxl", `${s.id}.mxl`) }
 // and a batch that fails is done again one song at a time; a song that fails alone is left out.
 const run = (entries) => {
   writeFileSync(join(out, "job.json"), JSON.stringify(entries));
-  execFileSync(process.env.MSCORE || "mscore3", ["-j", join(out, "job.json")], { stdio: "inherit", env: { ...process.env, QT_QPA_PLATFORM: "offscreen" }, timeout: 3600 * 1000 });
+  execFileSync(process.env.MSCORE || "mscore3", ["-j", join(out, "job.json")], { stdio: "inherit", env: { ...process.env, QT_QPA_PLATFORM: process.env.QT_QPA_PLATFORM || "offscreen" }, timeout: 3600 * 1000 });
 };
 for (let i = 0; i < job.length; i += 50) {
   const batch = job.slice(i, i + 50);
@@ -50,6 +50,7 @@ for (let i = 0; i < job.length; i += 50) {
     for (const entry of batch.filter((e) => !existsSync(e.out))) {
       try { run([entry]); } catch (err) { console.warn(`Left out ${entry.in}: ${err.message.split("\n")[0]}`); }
     }
+    if (i === 0 && !batch.some((e) => existsSync(e.out))) throw new Error("MuseScore converted none of the first 50 songs: stopping.");
   }
 }
 

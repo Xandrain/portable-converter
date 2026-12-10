@@ -238,8 +238,17 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 - Règle WAF de limitation de débit sur `/tools/engines/` : créée par Alexandre le 9 décembre.
 - HTTP vers HTTPS (10 déc.) : pas de redirection dans le Worker. Elle obligeait le Worker à passer sur chaque requête `/tools` (quota gratuit de 100 000 par jour), Alexandre a choisi de garder `/tools` tel quel. Le code reste sur la branche `claude/project-thread-5cxo44`. Le réglage « Always Use HTTPS » de la zone reste au choix du propriétaire du domaine.
 
+## Mobile (fil « Make all tools fully mobile-friendly », 10-11 déc.)
+
+Demande d'Alexandre : les sous-titres en direct affichaient « The microphone is blocked… » sur téléphone, sans réglage visible ; rendre toute la partie /tools compatible mobile.
+
+- **Micro, diagnostic** : les en-têtes en ligne laissent bien le micro aux sous-titres (`microphone=(self)`, vérifié sur haineaux.com : un navigateur sans micro obtient « No microphone found », pas un refus). Le refus vient donc du téléphone : site bloqué dans le navigateur, navigateur sans accès au micro dans les réglages du téléphone, ou page ouverte dans le navigateur intégré d'une autre application (Instagram, Gmail…), qui ne demande jamais.
+- **Micro, correction** (`web/src/access/mic.ts`) : le message dit maintenant où toucher selon l'appareil : Safari iPhone (aA › Réglages du site web › Microphone), Chrome/Firefox sur iPhone (Réglages › Apps › navigateur › Microphone), Android (icône à gauche de l'adresse › Autorisations, sinon Paramètres › Applications), navigateur intégré d'une app (ouvrir dans Safari/Chrome), micro occupé par un appel. Le contexte audio est créé au toucher de Démarrer (Safari), micro repris sans réglages s'il refuse les options.
+- **Plein écran sur iPhone** : Safari iPhone n'a pas de plein écran pour un élément ; les sous-titres remplissent alors la fenêtre, avec « Exit full screen » en bas.
+
 ## Historique
 
+- **11 déc. 2026** : sous-titres en direct : message du micro adapté au téléphone (iPhone, Android, navigateur intégré), plein écran de secours sur iPhone. Audit mobile de /tools en cours.
 - **10 déc. 2026** : outils d'accessibilité (sous-titres en direct, lecture à voix haute, lecture facilitée, daltonisme, texte alternatif, sous-titres incrustés) préparés sur une branche, en attente de mise en ligne. outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Lieder : le MuseScore 3.2 d'Ubuntu ne lisait que la moitié des chants, la CI utilise donc l'AppImage officielle de MuseScore 3.6.2 (choix d'Alexandre) ; 1 300 chants sur 1 300 convertis (27 Mo sur R2) et bouton « Open in the score viewer » mis en ligne. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.

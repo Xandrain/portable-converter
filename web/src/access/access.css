@@ -13,8 +13,19 @@
 .caption-empty { color: var(--muted); font-size: 1.2rem; }
 .caption-draft { margin: 0; color: var(--muted); max-width: 34ch; min-height: 1.35em; }
 .caption-stage.flipped { transform: rotate(180deg); }
-.caption-stage:fullscreen { height: 100vh; border: none; padding: 4vh 5vw; display: flex; flex-direction: column; justify-content: flex-end; }
+.caption-stage:fullscreen { height: 100dvh; border: none; padding: 4vh 5vw; display: flex; flex-direction: column; justify-content: flex-end; }
 .caption-stage:fullscreen .captions p, .caption-stage:fullscreen .caption-draft { max-width: none; }
+/* Full screen where the browser has none (iPhone): the captions fill the window. */
+.caption-stage.filled {
+  position: fixed; inset: 0 0 calc(64px + env(safe-area-inset-bottom)) 0; z-index: 50; height: auto;
+  border: none; border-radius: 0; padding: max(4vh, env(safe-area-inset-top)) 5vw 2vh;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.caption-stage.filled .captions p, .caption-stage.filled .caption-draft { max-width: none; }
+button.filled-exit {
+  position: fixed; z-index: 51; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); min-height: 44px;
+}
+:root.no-scroll, :root.no-scroll body { overflow: hidden; }
 .live-privacy { margin-top: 10px; }
 /* Settings and Start above, the captions below at full width. */
 .live-layout { display: grid; gap: 24px; }

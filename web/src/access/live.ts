@@ -14,6 +14,7 @@ import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
 import { t } from "../i18n";
+import { detectDevice, micAdvice, micPermission } from "./mic";
 
 declare const __MODELS__: string;
 
@@ -102,12 +103,27 @@ interface Session {
 }
 
 async function microphone(): Promise<MediaStream> {
-  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  } catch (error) {
+    // A microphone that cannot do one of the settings: take it as it is.
+    if ((error as { name?: string }).name !== "OverconstrainedError") throw error;
+    return navigator.mediaDevices.getUserMedia({ audio: true });
+  }
 }
 
 async function startWhisper(): Promise<Session> {
-  const stream = await microphone();
+  // Made on the press of Start, before anything is awaited: Safari only lets a sound
+  // context run when it is made by a tap.
   const context = new AudioContext();
+  let stream: MediaStream;
+  try {
+    stream = await microphone();
+  } catch (error) {
+    void context.close();
+    throw error;
+  }
+  if (context.state === "suspended") await context.resume().catch(() => undefined);
   await context.audioWorklet.addModule(new URL("./capture.worklet.js?no-inline", import.meta.url));
   const source = context.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(context, "capture");
@@ -271,7 +287,8 @@ async function start(): Promise<void> {
   } catch (error) {
     session = null;
     const name = (error as { name?: string }).name;
-    show(name === "NotAllowedError" ? t("The microphone is blocked. Allow it for this page in the browser's address bar, then press Start.") : name === "NotFoundError" ? t("No microphone found.") : error instanceof Error ? error.message : String(error));
+    const advice = name ? micAdvice(name, await micPermission(), detectDevice()) : "";
+    show(advice || (error instanceof Error ? error.message : String(error)));
   } finally {
     btnStart.disabled = false;
   }
@@ -307,9 +324,23 @@ btnSave.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 });
 
+// iPhone Safari has no full screen for a page element: there the captions fill the
+// window instead, with this button kept at the bottom to come back.
+const setFilled = (on: boolean) => {
+  stage.classList.toggle("filled", on);
+  btnFull.classList.toggle("filled-exit", on);
+  document.documentElement.classList.toggle("no-scroll", on);
+  btnFull.textContent = on ? t("Exit full screen") : t("Full screen");
+  follow();
+};
 btnFull.addEventListener("click", () => {
   if (document.fullscreenElement) void document.exitFullscreen();
-  else void stage.requestFullscreen?.().catch(() => undefined);
+  else if (stage.classList.contains("filled")) setFilled(false);
+  else if (document.fullscreenEnabled && stage.requestFullscreen) void stage.requestFullscreen().catch(() => setFilled(true));
+  else setFilled(true);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && stage.classList.contains("filled")) setFilled(false);
 });
 
 const applyDisplay = () => {

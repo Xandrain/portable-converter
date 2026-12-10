@@ -35,3 +35,22 @@
 .reader span { cursor: pointer; border-radius: 2px; }
 .reader span:hover { text-decoration: underline; text-decoration-color: var(--line-strong); }
 .reader .reading { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+/* Colour blindness: the image as each vision sees it. */
+.cvd-views { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin-top: 20px; }
+.cvd-views.single { grid-template-columns: 1fr 1fr; }
+@media (max-width: 600px) { .cvd-views.single { grid-template-columns: 1fr; } }
+.cvd-views figure { margin: 0; }
+.cvd-views canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); cursor: crosshair; }
+.cvd-views figcaption { margin-top: 6px; font-size: 0.9rem; font-weight: 600; }
+.color-inputs { display: flex; gap: 8px; align-items: center; }
+.color-inputs input[type="color"] { width: 44px; min-width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line-strong); background: var(--bg); }
+.color-inputs input:not([type]) { font-variant-numeric: tabular-nums; }
+.color-inputs input[aria-invalid="true"] { border-color: var(--error); }
+.contrast-sample { margin: 4px 0 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 1.15rem; }
+.contrast-ratio { margin: 0 0 8px; font-family: var(--font-head); font-size: 1.5rem; font-weight: 680; font-variant-numeric: tabular-nums; }
+.verdicts { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.verdicts th, .verdicts td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.verdicts th[scope="row"] { font-weight: 400; }
+.verdicts .pass { color: var(--accent); font-weight: 600; }
+.verdicts .fail { color: var(--error); font-weight: 600; }

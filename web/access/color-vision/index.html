@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Colour blindness simulator and contrast checker, without uploading · haineaux.com</title>
+    <meta name="description" content="See an image, a poster or a chart as people with protanopia, deuteranopia, tritanopia or achromatopsia see it, and check the WCAG contrast of text colours. Free, in your browser: nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/access/color-vision/" />
+  </head>
+  <body>
+    <!--#sitebar group="access" page="Colour blindness"-->
+    <header class="wrap intro">
+      <h1>Check colours for colour blindness</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="drop" aria-label="Image">
+            <p class="drop-title"><span class="for-mouse">Drop an image here</span><span class="for-touch">Choose an image</span></p>
+            <div class="row">
+              <button id="btn-file" type="button" title="Or paste it with Ctrl+V">Choose an image…</button>
+            </div>
+            <p class="drop-note">Your files never leave this device.</p>
+            <input id="pick-file" type="file" accept="image/*" hidden />
+          </section>
+          <p class="accepted">JPEG, PNG, WebP, GIF, AVIF, BMP: a photo, a poster, a chart, a screenshot</p>
+          <p id="status" class="note" aria-live="polite"></p>
+          <section id="views" class="cvd-views" aria-label="Simulations" hidden></section>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-vision">
+            <h2 id="h-vision">Vision</h2>
+            <label class="field">Show
+              <select id="cmb-view">
+                <option value="all" selected>All, side by side</option>
+                <option value="protan">Protanopia (no red cones)</option>
+                <option value="deutan">Deuteranopia (no green cones)</option>
+                <option value="tritan">Tritanopia (no blue cones)</option>
+                <option value="achroma">Achromatopsia (no colour)</option>
+              </select>
+            </label>
+            <label class="field">Strength
+              <select id="cmb-severity">
+                <option value="1" selected>Complete</option>
+                <option value="0.6">Partial</option>
+              </select>
+            </label>
+            <p class="hint">Partial is closer to the more common forms (protanomaly, deuteranomaly).</p>
+          </section>
+          <section class="group" aria-labelledby="h-contrast">
+            <h2 id="h-contrast">Text contrast</h2>
+            <div class="field color-field"><label for="txt-fg">Text</label>
+              <span class="color-inputs"><input id="color-fg" type="color" value="#1a1917" aria-label="Text colour" /><input id="txt-fg" value="#1a1917" maxlength="7" spellcheck="false" /></span></div>
+            <div class="field color-field"><label for="txt-bg">Background</label>
+              <span class="color-inputs"><input id="color-bg" type="color" value="#fafaf8" aria-label="Background colour" /><input id="txt-bg" value="#fafaf8" maxlength="7" spellcheck="false" /></span></div>
+            <p id="pick-hint" class="hint">Click the image to take a colour from it.</p>
+            <p id="sample" class="contrast-sample">Sample text <strong>in bold</strong></p>
+            <p id="ratio" class="contrast-ratio" aria-live="polite"></p>
+            <table id="verdicts" class="verdicts"></table>
+          </section>
+          <section class="actions" aria-label="Save">
+            <div class="action-buttons">
+              <button id="btn-save" type="button" class="primary" disabled>Save the images</button>
+            </div>
+          </section>
+          <p class="credit">Simulation after libDaltonLens (public domain): Viénot, Brettel and Mollon (1999), Brettel, Viénot and Mollon (1997). Contrast as in WCAG 2.2.</p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/access/colorVisionPage.ts"></script>
+  </body>
+</html>

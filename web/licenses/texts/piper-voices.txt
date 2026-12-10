@@ -1,0 +1,30 @@
+Voices of "Read a text aloud"
+
+The voices are Piper models from https://huggingface.co/rhasspy/piper-voices
+(revision 5ec43b186ef915a195d3ddbcfd9916e76c503c3f). Each one was trained on
+recordings that carry their own license:
+
+fr_FR-siwis-medium (French)
+  Recordings: SIWIS French Speech Synthesis Database,
+  https://datashare.is.ed.ac.uk/handle/10283/2353
+  License: Creative Commons Attribution 4.0 (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/
+  Fine-tuned from the Piper voice en_US-hifi_tts (Hi-Fi TTS reader 92).
+
+de_DE-thorsten-medium (German)
+  Recordings: Thorsten-Voice by Thorsten Mueller,
+  https://github.com/thorstenMueller/Thorsten-Voice
+  License: CC0 1.0 (public domain dedication),
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+en_US-ljspeech-medium (English)
+  Recordings: The LJ Speech Dataset by Keith Ito and Linda Johnson,
+  https://keithito.com/LJ-Speech-Dataset/
+  License: public domain.
+
+lb_LU-marylux-medium (Luxembourgish)
+  Recordings: marylux-data, https://github.com/marytts/marylux-data
+  License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  (CC BY-NC-SA 4.0), https://creativecommons.org/licenses/by-nc-sa/4.0/
+  Fine-tuned from the Piper voice en_US-lessac.
+  Audio made with this voice may not be used for commercial purposes.

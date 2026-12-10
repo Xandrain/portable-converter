@@ -144,6 +144,57 @@ for (const [name, path, files, setup, expect] of CASES) {
   console.log(JSON.stringify(row));
   await ctx.close();
 }
+// Pages that do not take files through #pick-files: they load with no foreign request
+// and no CSP violation, and the tools that need no model do their work.
+const PAGE_CASES = [
+  ["access hub", "access/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
+  ["access hub fr", "fr/access/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
+  ["live captions", "access/live-captions/", async (p) => ((await p.locator("#btn-start").isEnabled()) ? "" : "start disabled")],
+  ["read aloud", "access/read-aloud/", async (p) => ((await p.locator("#cmb-voice option").count()) >= 4 ? "" : "no voices")],
+  ["alt text", "access/alt-text/", null],
+  ["color vision", "access/color-vision/", async (p) => {
+    await p.setInputFiles("#pick-file", FX("photo-gps.jpg"));
+    await p.waitForFunction(() => document.querySelectorAll("canvas").length >= 5);
+    await p.fill("#txt-fg", "#777777");
+    await p.fill("#txt-bg", "#ffffff");
+    const ratio = await p.textContent("#ratio");
+    return /4[.,]4/.test(ratio ?? "") ? "" : `ratio ${ratio}`;
+  }],
+  ["easy read", "access/easy-read/", async (p) => {
+    await p.fill("#txt", "La maison est petite.");
+    await p.check("#chk-syllables");
+    await p.waitForFunction(() => document.querySelectorAll("#page-text .syl-a, #page-text .syl-b").length > 4, null, { timeout: 5000 });
+    return "";
+  }],
+];
+for (const [name, path, check] of PAGE_CASES) {
+  if (filter && !name.includes(filter)) continue;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const foreign = [];
+  const cspConsole = [];
+  page.on("request", (req) => {
+    const u = new URL(req.url());
+    if (["http:", "https:"].includes(u.protocol) && u.origin !== new URL(BASE).origin) foreign.push(req.url());
+  });
+  page.on("console", (m) => /Content Security Policy/i.test(m.text()) && cspConsole.push(m.text().slice(0, 200)));
+  await page.addInitScript(() => {
+    globalThis.__csp = [];
+    addEventListener("securitypolicyviolation", (e) => globalThis.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  const row = { name, path };
+  try {
+    await page.goto(`${BASE}/tools/${path}`, { waitUntil: "networkidle" });
+    if (check) row.check = (await check(page)) || "ok";
+    row.csp = [...(await page.evaluate(() => globalThis.__csp)), ...cspConsole];
+  } catch (err) {
+    row.error = String(err.message ?? err).split("\n")[0];
+  }
+  row.foreign = foreign;
+  report.push(row);
+  console.log(JSON.stringify(row));
+  await ctx.close();
+}
 await browser.close();
 const out = process.env.OUT;
 if (out) writeFileSync(out, JSON.stringify(report, null, 1));

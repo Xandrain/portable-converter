@@ -400,7 +400,7 @@
     },
     {
       "name": "ffmpeg.wasm",
-      "detail": "FFmpeg with x264, x265, libvpx, LAME, Vorbis, Opus, Theora, libwebp",
+      "detail": "FFmpeg with x264, x265, libvpx, LAME, Vorbis, Opus, Theora, libwebp, and libass with FreeType, FriBidi and HarfBuzz for the subtitles",
       "href": "https://ffmpegwasm.netlify.app/",
       "packages": [
         "@ffmpeg/core",
@@ -408,7 +408,8 @@
       ],
       "usedBy": [
         "Converters: video, audio, animated GIF",
-        "Normalize the volume"
+        "Normalize the volume",
+        "Subtitles written into a video"
       ],
       "licenses": [
         {
@@ -533,9 +534,12 @@
     {
       "name": "Archivo and Atkinson Hyperlegible Next",
       "href": "https://github.com/Omnibus-Type/Archivo",
-      "packages": [],
+      "packages": [
+        "@expo-google-fonts/atkinson-hyperlegible-next"
+      ],
       "usedBy": [
-        "Fonts of every page"
+        "Fonts of every page",
+        "Subtitles written into a video"
       ],
       "licenses": [
         {
@@ -552,14 +556,16 @@
       "source": "https://github.com/googlefonts/atkinson-hyperlegible-next"
     },
     {
-      "name": "Transformers.js and Whisper",
-      "detail": "Transformers.js (Hugging Face) with its tokenizers and Jinja templates, onnxruntime-web (Microsoft), and the Whisper base and small models (OpenAI) as exported to ONNX by onnx-community",
+      "name": "Transformers.js, Whisper and Florence-2",
+      "detail": "Transformers.js (Hugging Face) with its tokenizers and Jinja templates, onnxruntime-web (Microsoft), the Whisper base and small models (OpenAI) and the Florence-2 base model (Microsoft), as exported to ONNX by onnx-community",
       "href": "https://github.com/huggingface/transformers.js",
       "packages": [
         "@huggingface/transformers"
       ],
       "usedBy": [
-        "Transcribe audio and video"
+        "Transcribe audio and video",
+        "Live captions",
+        "Describe an image"
       ],
       "licenses": [
         {
@@ -591,9 +597,84 @@
           "label": "MIT (Whisper models)",
           "file": "whisper-mit.txt",
           "from": "licenses/texts/whisper-mit.txt"
+        },
+        {
+          "label": "MIT (Florence-2 model)",
+          "file": "florence-2-mit.txt",
+          "from": "licenses/texts/florence-2-mit.txt"
         }
       ],
       "source": "https://github.com/huggingface/transformers.js"
+    },
+    {
+      "name": "Piper voices",
+      "detail": "speech synthesis models of the Piper project (Michael Hansen, Open Home Foundation), with the espeak-ng phonemizer compiled to WebAssembly by Diffusion Studio (piper-wasm), on onnxruntime-web",
+      "href": "https://github.com/rhasspy/piper",
+      "packages": [
+        "@diffusionstudio/piper-wasm"
+      ],
+      "usedBy": [
+        "Read a text aloud"
+      ],
+      "licenses": [
+        {
+          "label": "MIT (piper-wasm)",
+          "file": "piper-wasm-mit.txt",
+          "from": "licenses/texts/piper-wasm-mit.txt"
+        },
+        {
+          "label": "MIT (piper-phonemize)",
+          "file": "piper-phonemize-mit.txt",
+          "from": "licenses/texts/piper-phonemize-mit.txt"
+        },
+        {
+          "label": "GPL-3.0 (espeak-ng)",
+          "file": "tools-gpl-3.0.txt",
+          "from": "../LICENSE"
+        },
+        {
+          "label": "voices: CC BY 4.0, CC0, public domain, CC BY-NC-SA 4.0",
+          "file": "piper-voices.txt",
+          "from": "licenses/texts/piper-voices.txt"
+        }
+      ],
+      "source": "https://github.com/diffusion-studio/piper-wasm"
+    },
+    {
+      "name": "OpenDyslexic",
+      "detail": "font by Abbie Gonzalez, packaged by Fontsource",
+      "href": "https://opendyslexic.org",
+      "packages": [
+        "@fontsource/opendyslexic"
+      ],
+      "usedBy": [
+        "Read more easily"
+      ],
+      "licenses": [
+        {
+          "label": "OFL-1.1",
+          "file": "opendyslexic-ofl.txt",
+          "from": "node_modules/@fontsource/opendyslexic/LICENSE"
+        }
+      ],
+      "source": "https://github.com/antijingoist/opendyslexic"
+    },
+    {
+      "name": "libDaltonLens",
+      "detail": "colour blindness simulation by Nicolas Burrus, after Viénot, Brettel and Mollon",
+      "href": "https://daltonlens.org",
+      "packages": [],
+      "usedBy": [
+        "Check colours for colour blindness"
+      ],
+      "licenses": [
+        {
+          "label": "Unlicense",
+          "file": "unlicense.txt",
+          "from": "licenses/texts/unlicense.txt"
+        }
+      ],
+      "source": "https://github.com/DaltonLens/libDaltonLens"
     },
     {
       "name": "background-removal",

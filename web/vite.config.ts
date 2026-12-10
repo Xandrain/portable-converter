@@ -297,7 +297,7 @@ export default defineConfig({
       },
     },
   },
-  worker: { format: "es", plugins: () => [vtracerGlue(), dropOrtWasm()] },
+  worker: { format: "es", plugins: () => [vtracerGlue(), piperGlue(), dropOrtWasm()] },
   test: {
     environment: "node",
   },

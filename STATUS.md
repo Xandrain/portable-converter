@@ -18,6 +18,7 @@ Ce fichier est mis à jour à chaque étape.
 | Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions | En ligne depuis le 10 déc., avec les 1 300 Lieder OpenScore ouvrables dans la visionneuse |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
+| Protections du site principal | Exclure `/tools` des règles de sécurité de la zone haineaux.com, qui restent actives ailleurs : guide pas à pas prêt (privé, pas dans ce dépôt public). Aucun changement de code nécessaire côté `/tools` | En attente : à appliquer par Alexandre dans Cloudflare, et décision sur la limite de débit de `/tools/engines/` |
 
 ## Application Windows
 
@@ -240,7 +241,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 
 ## Historique
 
-- **10 déc. 2026** : outils d'accessibilité (sous-titres en direct, lecture à voix haute, lecture facilitée, daltonisme, texte alternatif, sous-titres incrustés) préparés sur une branche, en attente de mise en ligne. outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Lieder : le MuseScore 3.2 d'Ubuntu ne lisait que la moitié des chants, la CI utilise donc l'AppImage officielle de MuseScore 3.6.2 (choix d'Alexandre) ; 1 300 chants sur 1 300 convertis (27 Mo sur R2) et bouton « Open in the score viewer » mis en ligne. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
+- **10 déc. 2026** : guide pour exclure `/tools` des protections de zone de haineaux.com (expressions Cloudflare exactes, à appliquer par Alexandre ; recommandation : garder la limite de débit des moteurs et passer le seuil à 50 requêtes par 10 s). outils d'accessibilité (sous-titres en direct, lecture à voix haute, lecture facilitée, daltonisme, texte alternatif, sous-titres incrustés) préparés sur une branche, en attente de mise en ligne. outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Lieder : le MuseScore 3.2 d'Ubuntu ne lisait que la moitié des chants, la CI utilise donc l'AppImage officielle de MuseScore 3.6.2 (choix d'Alexandre) ; 1 300 chants sur 1 300 convertis (27 Mo sur R2) et bouton « Open in the score viewer » mis en ligne. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Bouton de langue habillé comme « Mode nuit », puis transformé en menu déroulant (drapeau + EN/FR).

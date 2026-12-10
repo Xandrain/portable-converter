@@ -14,19 +14,8 @@
     </header>
 
     <main class="wrap">
-      <div class="workspace">
-        <div class="input">
-          <section id="stage" class="caption-stage size-large" aria-label="Captions">
-            <div id="captions" class="captions" aria-live="polite" aria-atomic="false">
-              <p id="empty" class="caption-empty">Press Start and speak. The words appear here.</p>
-            </div>
-            <p id="draft" class="caption-draft" aria-hidden="true"></p>
-          </section>
-          <p class="drop-note live-privacy">Nothing you say leaves this device. Nothing is recorded.</p>
-          <p id="status" class="note" aria-live="polite"></p>
-        </div>
-
-        <aside class="controls" aria-label="Settings">
+      <div class="live-layout">
+        <aside class="controls live-controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-speech">
             <h2 id="h-speech">Speech</h2>
             <label class="field">Language
@@ -65,6 +54,7 @@
             <div class="action-buttons">
               <button id="btn-start" type="button" class="primary">Start</button>
             </div>
+            <p id="status" class="note live-status" aria-live="polite"></p>
             <div class="action-buttons">
               <button id="btn-full" type="button">Full screen</button>
               <button id="btn-save" type="button" disabled>Save the text</button>
@@ -73,6 +63,16 @@
           </section>
           <p class="credit">Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). Captions can be wrong: names and numbers above all. <a href="/tools/licenses/">Licenses</a></p>
         </aside>
+
+        <div class="input">
+          <section id="stage" class="caption-stage size-large" aria-label="Captions">
+            <div id="captions" class="captions" aria-live="polite" aria-atomic="false">
+              <p id="empty" class="caption-empty">Press Start and speak. The words appear here.</p>
+            </div>
+            <p id="draft" class="caption-draft" aria-hidden="true"></p>
+          </section>
+          <p class="drop-note live-privacy">Nothing you say leaves this device. Nothing is recorded.</p>
+        </div>
       </div>
     </main>
     <!--#footer-->

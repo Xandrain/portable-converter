@@ -108,7 +108,7 @@ async function microphone(): Promise<MediaStream> {
 async function startWhisper(): Promise<Session> {
   const stream = await microphone();
   const context = new AudioContext();
-  await context.audioWorklet.addModule(new URL("./capture.worklet.js", import.meta.url));
+  await context.audioWorklet.addModule(new URL("./capture.worklet.js?no-inline", import.meta.url));
   const source = context.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(context, "capture");
   source.connect(node);
@@ -340,6 +340,8 @@ if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode !== "functi
   show(t("This browser can't run this tool. Use a recent Chrome, Edge, Firefox or Safari."));
 }
 
+// The language of the page first, until the person picks another.
+if (document.documentElement.lang === "fr") language.value = "fr";
 rememberControls("live-captions", [language, engine, size, flip]);
 applyDisplay();
 void refreshEngines();

@@ -583,6 +583,7 @@ export const FR_PAGES = {
   "Full screen": "Plein écran",
   "Save the text": "Enregistrer le texte",
   "Clear@accessibility/live-captions": "Effacer",
+  "Start@accessibility/live-captions": "Démarrer",
   "Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). Captions can be wrong: names and numbers above all.": "Fonctionne avec Whisper d’OpenAI (MIT) et Transformers.js (Apache-2.0). Les sous-titres peuvent se tromper, surtout sur les noms et les nombres.",
   // ---------------------------------------------------------------- access/read-aloud
   "Read a text aloud in French, German, English or Luxembourgish, without uploading · haineaux.com": "Lire un texte à voix haute en français, allemand, anglais ou luxembourgeois, sans envoi · haineaux.com",

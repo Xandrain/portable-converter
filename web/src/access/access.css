@@ -16,6 +16,15 @@
 .caption-stage:fullscreen { height: 100vh; border: none; padding: 4vh 5vw; display: flex; flex-direction: column; justify-content: flex-end; }
 .caption-stage:fullscreen .captions p, .caption-stage:fullscreen .caption-draft { max-width: none; }
 .live-privacy { margin-top: 10px; }
+/* Settings and Start above, the captions below at full width. */
+.live-layout { display: grid; gap: 24px; }
+.live-layout .controls.live-controls { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; align-items: start; padding: 4px 24px 16px; }
+.live-controls .group { border-bottom: none; }
+.live-controls .actions { padding-top: 16px; }
+.live-controls .credit { grid-column: 1 / -1; margin: 0; }
+.live-status:empty { display: none; }
+.live-status { margin: 0; }
+@media (max-width: 880px) { .live-layout .controls.live-controls { grid-template-columns: 1fr; } .live-controls .group { border-bottom: 1px solid var(--line); } }
 .action-buttons + .action-buttons > * { min-height: 40px; font-size: 1rem; }
 
 /* Read aloud and easy reading: the text, then the same text being read. */

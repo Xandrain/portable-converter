@@ -44,7 +44,7 @@ export const SECURITY_HEADERS = {
  * Pages that may use the microphone, and only on this site (live captions): every other
  * page keeps microphone=().
  */
-export const MIC_PATHS = ["/tools/access/live-captions/*", "/tools/fr/access/live-captions/*"];
+export const MIC_PATHS = ["/tools/accessibility/live-captions/*", "/tools/fr/accessibility/live-captions/*"];
 export const PERMISSIONS_MIC = SECURITY_HEADERS["Permissions-Policy"].replace("microphone=()", "microphone=(self)");
 
 /** Scripts that get CSP_EVAL instead. A worker's policy is the one sent with its own script. */

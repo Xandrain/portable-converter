@@ -147,12 +147,12 @@ for (const [name, path, files, setup, expect] of CASES) {
 // Pages that do not take files through #pick-files: they load with no foreign request
 // and no CSP violation, and the tools that need no model do their work.
 const PAGE_CASES = [
-  ["access hub", "access/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
-  ["access hub fr", "fr/access/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
-  ["live captions", "access/live-captions/", async (p) => ((await p.locator("#btn-start").isEnabled()) ? "" : "start disabled")],
-  ["read aloud", "access/read-aloud/", async (p) => ((await p.locator("#cmb-voice option").count()) >= 4 ? "" : "no voices")],
-  ["alt text", "access/alt-text/", null],
-  ["color vision", "access/color-vision/", async (p) => {
+  ["access hub", "accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
+  ["access hub fr", "fr/accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
+  ["live captions", "accessibility/live-captions/", async (p) => ((await p.locator("#btn-start").isEnabled()) ? "" : "start disabled")],
+  ["read aloud", "accessibility/read-aloud/", async (p) => ((await p.locator("#cmb-voice option").count()) >= 4 ? "" : "no voices")],
+  ["alt text", "accessibility/alt-text/", null],
+  ["color vision", "accessibility/color-vision/", async (p) => {
     await p.setInputFiles("#pick-file", FX("photo-gps.jpg"));
     await p.waitForFunction(() => document.querySelectorAll("canvas").length >= 5);
     await p.fill("#txt-fg", "#777777");
@@ -160,7 +160,7 @@ const PAGE_CASES = [
     const ratio = await p.textContent("#ratio");
     return /4[.,]4/.test(ratio ?? "") ? "" : `ratio ${ratio}`;
   }],
-  ["easy read", "access/easy-read/", async (p) => {
+  ["easy read", "accessibility/easy-read/", async (p) => {
     await p.fill("#txt", "La maison est petite.");
     await p.check("#chk-syllables");
     await p.waitForFunction(() => document.querySelectorAll("#page-text .syl-a, #page-text .syl-b").length > 4, null, { timeout: 5000 });

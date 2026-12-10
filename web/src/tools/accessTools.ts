@@ -1,4 +1,4 @@
-// /tools/access/: every accessibility tool, in the order of the registry (tools.ts), with
+// /tools/accessibility/: every accessibility tool, in the order of the registry (tools.ts), with
 // the subtitles of the media group after live captions.
 import "../style.css";
 import "../toolkit/tool.css";
@@ -11,7 +11,7 @@ import { t } from "../i18n";
 registerServiceWorker();
 
 $("group-tools").replaceChildren(
-  ...TOOLS.filter((tool) => tool.group === "access")
+  ...TOOLS.filter((tool) => tool.group === "accessibility")
     .flatMap((tool) => (tool.id === "live-captions" ? [tool, ...TOOLS.filter((t) => t.id === "transcribe")] : [tool]))
     .map((tool) => {
     const open = el("a", { className: "button primary", href: tool.path }, t("Open"));

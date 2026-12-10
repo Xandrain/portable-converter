@@ -177,7 +177,7 @@ btnEdit.addEventListener("click", () => {
 btnPrint.addEventListener("click", () => window.print());
 btnListen.addEventListener("click", async () => {
   const file = new File([txt.value], `${t("text")}.txt`, { type: "text/plain" });
-  const target = href("/tools/access/read-aloud/");
+  const target = href("/tools/accessibility/read-aloud/");
   await handFiles(target, [{ file, folder: "" }]);
   location.href = target;
 });

@@ -244,7 +244,7 @@ function sheetMusicIndex(): Plugin {
 /** Pages of the single-purpose tools: <group>/<tool>/index.html. */
 function toolPages(): Record<string, string> {
   const pages: Record<string, string> = {};
-  for (const group of ["images", "pdf", "media", "music", "access"]) {
+  for (const group of ["images", "pdf", "media", "music", "accessibility"]) {
     const dir = fileURLToPath(new URL(group, import.meta.url));
     if (!existsSync(dir)) continue;
     if (existsSync(`${dir}/index.html`)) pages[group] = `${dir}/index.html`;

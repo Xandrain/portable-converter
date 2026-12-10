@@ -104,6 +104,8 @@ function piperWorker(): Worker {
   w.onmessage = (e: MessageEvent<PiperMessage>) => {
     const m = e.data;
     if (m.kind === "download") {
+      // Files still arriving after a failed load: the error stays on screen.
+      if (!ready) return;
       progress.hidden = false;
       progress.value = m.total ? m.loaded / m.total : 0;
       show(t("Downloading the voice: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));

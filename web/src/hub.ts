@@ -64,10 +64,10 @@ const MUSIC_TOOLS: Tool = {
 
 const ACCESS_TOOLS: Tool = {
   id: "access-tools",
-  group: "access",
+  group: "accessibility",
   name: t("Accessibility tools"),
   description: t("Live captions, reading aloud, easier reading, colour blindness, image descriptions."),
-  path: href("/tools/access/"),
+  path: href("/tools/accessibility/"),
   accepts: [],
   keywords: [],
 };
@@ -79,7 +79,7 @@ function renderGroups(): void {
     if (!tools.length) continue;
     // The music and accessibility tools have their own page: one entry here leads to it.
     if (group.id === "music") tools = [MUSIC_TOOLS];
-    if (group.id === "access") tools = [ACCESS_TOOLS];
+    if (group.id === "accessibility") tools = [ACCESS_TOOLS];
     const id = `group-${group.id}`;
     root.append(
       el("section", { className: "group-block" },

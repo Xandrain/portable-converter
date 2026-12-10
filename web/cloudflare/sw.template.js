@@ -44,9 +44,9 @@ self.addEventListener("fetch", (event) => {
       if (converters) event.respondWith(networkFirst(request, converters, false));
     }
   } else if (SHELL.includes(url.pathname)) {
-    event.respondWith(cacheFirst(request, SHELL_CACHE));
+    event.respondWith(cacheFirst(event, SHELL_CACHE));
   } else if (FILES.has(url.pathname)) {
-    event.respondWith(cacheFirst(request, FILES_CACHE));
+    event.respondWith(cacheFirst(event, FILES_CACHE));
   }
 });
 
@@ -64,12 +64,17 @@ async function networkFirst(request, key, store = true) {
   }
 }
 
-/** Versioned files never change: the cached copy, or download and keep it. */
-async function cacheFirst(request, name) {
+/**
+ * Versioned files never change: the cached copy, or download and keep it. The file goes
+ * to the page while it is being stored, and a full cache (a large model on a device with
+ * little room) only means it is not kept: the download still works.
+ */
+async function cacheFirst(event, name) {
+  const request = event.request;
   const cache = await caches.open(name);
   const cached = await cache.match(request.url);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.status === 200) await cache.put(request.url, response.clone());
+  if (response.status === 200) event.waitUntil(cache.put(request.url, response.clone()).catch(() => {}));
   return response;
 }

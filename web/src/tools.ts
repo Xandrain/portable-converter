@@ -7,7 +7,7 @@ import { pairTitle, webPairs, type Pair } from "../shared/pairs.mjs";
 import { FORMATS } from "./spec";
 import { href, LANG, t } from "./i18n";
 
-export type GroupId = "converters" | "images" | "pdf" | "media" | "music" | "access";
+export type GroupId = "converters" | "images" | "pdf" | "media" | "music" | "accessibility";
 
 export interface Group {
   id: GroupId;
@@ -22,7 +22,7 @@ export const GROUPS: Group[] = [
   { id: "pdf", name: "PDF", path: href("/tools/pdf/") },
   { id: "media", name: t("Audio and video"), path: href("/tools/media/") },
   { id: "music", name: t("Music"), path: href("/tools/music/") },
-  { id: "access", name: t("Accessibility"), path: href("/tools/access/") },
+  { id: "accessibility", name: t("Accessibility"), path: href("/tools/accessibility/") },
 ];
 
 export interface Tool {
@@ -233,46 +233,46 @@ export const TOOLS: Tool[] = [
   },
   {
     id: "live-captions",
-    group: "access",
+    group: "accessibility",
     name: t("Live captions"),
     description: t("What is said around you, written on the screen as it is spoken."),
-    path: href("/tools/access/live-captions/"),
+    path: href("/tools/accessibility/live-captions/"),
     accepts: [],
     keywords: ["captions", "live", "subtitles", "deaf", "hard of hearing", "hearing", "speech to text", "dictation", "transcription", "microphone", "conversation", "sourd", "malentendant", "sous-titres", "taub", "schwerhörig", "untertitel", "accessibility"],
   },
   {
     id: "read-aloud",
-    group: "access",
+    group: "accessibility",
     name: t("Read a text aloud"),
     description: t("A natural voice reads your text, in French, German, English or Luxembourgish."),
-    path: href("/tools/access/read-aloud/"),
+    path: href("/tools/accessibility/read-aloud/"),
     accepts: ["txt", "md", "pdf"],
     keywords: ["read aloud", "text to speech", "tts", "speech", "voice", "speak", "listen", "audio", "blind", "low vision", "dyslexia", "piper", "lire", "voix", "vorlesen", "accessibility"],
   },
   {
     id: "easy-read",
-    group: "access",
+    group: "accessibility",
     name: t("Read more easily"),
     description: t("Spacing, fonts, a reading guide and coloured syllables, for dyslexia and tired eyes."),
-    path: href("/tools/access/easy-read/"),
+    path: href("/tools/accessibility/easy-read/"),
     accepts: ["txt", "md"],
     keywords: ["dyslexia", "dyslexic", "reading", "syllables", "opendyslexic", "spacing", "reading ruler", "low vision", "dys", "lecture", "syllabes", "legasthenie", "accessibility"],
   },
   {
     id: "color-vision",
-    group: "access",
+    group: "accessibility",
     name: t("Check colours for colour blindness"),
     description: t("See an image as people with colour blindness see it, and check text contrast."),
-    path: href("/tools/access/color-vision/"),
+    path: href("/tools/accessibility/color-vision/"),
     accepts: ["jpg", "jpeg", "png", "webp", "gif", "bmp", "avif"],
     keywords: ["colour blindness", "color blindness", "colorblind", "daltonism", "protanopia", "deuteranopia", "tritanopia", "contrast", "wcag", "simulator", "palette", "daltonisme", "farbenblind", "accessibility"],
   },
   {
     id: "alt-text",
-    group: "access",
+    group: "accessibility",
     name: t("Describe an image"),
     description: t("A suggested alt text for a picture, to check before you publish it."),
-    path: href("/tools/access/alt-text/"),
+    path: href("/tools/accessibility/alt-text/"),
     accepts: ["jpg", "jpeg", "png", "webp", "gif", "bmp", "avif"],
     keywords: ["alt text", "alternative text", "image description", "describe", "caption", "blind", "screen reader", "florence", "texte alternatif", "accessibility"],
   },

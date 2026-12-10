@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Profile a MIDI improvisation: density, register, dynamics, pulse, tonality · haineaux.com</title>
+    <meta name="description" content="Play on a MIDI keyboard or open a MIDI file, and see how density, register, loudness, pulse, tonality and dissonance change second by second, for one or two players. Free, in your browser." />
+    <link rel="canonical" href="https://haineaux.com/tools/music/improvisation/" />
+  </head>
+  <body>
+    <!--#sitebar group="music" page="Improvisation profile"-->
+    <header class="wrap intro">
+      <h1>Profile an improvisation</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="drop" aria-label="Improvisation">
+            <p class="drop-title"><span class="for-mouse">Drop a MIDI file here</span><span class="for-touch">Choose a MIDI file</span></p>
+            <div class="row">
+              <button id="btn-file" type="button" title="Or paste it with Ctrl+V">Choose a file…</button>
+              <button id="btn-connect" type="button">Play on a MIDI keyboard</button>
+            </div>
+            <p class="drop-note">Nothing you play or open leaves this device.</p>
+            <input id="pick-file" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden />
+          </section>
+          <section id="live" class="live-box" aria-label="Recording" hidden>
+            <div class="live">
+              <label class="check">Keyboard <select id="cmb-input"></select></label>
+              <button id="btn-record" type="button" class="primary">Record</button>
+              <span id="clock" class="keyboard-line" aria-live="off"></span>
+            </div>
+          </section>
+          <p id="status" class="note" aria-live="polite"></p>
+          <section id="result" aria-label="Profile" hidden>
+            <ul id="legend" class="legend"></ul>
+            <div id="charts" class="charts"></div>
+            <table id="totals" class="totals"></table>
+          </section>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-players">
+            <h2 id="h-players">Players</h2>
+            <label class="field">Separate
+              <select id="cmb-split">
+                <option value="none">No: one player</option>
+                <option value="split" selected>Low and high keys</option>
+                <option value="channel">By MIDI channel</option>
+                <option value="track">By track of the file</option>
+              </select>
+            </label>
+            <label class="field" id="split-field">Split at
+              <select id="cmb-splitnote"></select>
+            </label>
+            <p class="hint" id="split-hint">Notes from the split up: player 1. Below: player 2.</p>
+            <label class="field">Player 1 <input id="name-1" type="text" maxlength="30" autocomplete="off" /></label>
+            <label class="field">Player 2 <input id="name-2" type="text" maxlength="30" autocomplete="off" /></label>
+          </section>
+          <section class="group" aria-labelledby="h-sound">
+            <h2 id="h-sound">Sound</h2>
+            <label class="check"><input id="chk-sound" type="checkbox" /> Play the keyboard here too</label>
+            <p class="hint">For keyboards without their own sound.</p>
+          </section>
+          <section class="actions" aria-label="Save">
+            <button id="btn-play" type="button" class="wide" disabled>Play</button>
+            <div class="action-buttons">
+              <button id="btn-csv" type="button" class="primary" disabled>Download the table</button>
+            </div>
+            <p class="save-links"><button id="btn-midi" type="button" class="link" disabled>MIDI file</button></p>
+          </section>
+          <p class="credit">Measures inspired by the Music Therapy Toolbox (University of Jyväskylä). Each value covers the 4 seconds before it.</p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/improvisation.ts"></script>
+  </body>
+</html>

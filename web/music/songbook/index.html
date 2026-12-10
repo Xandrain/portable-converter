@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Write a song book: melodies, chords and lyrics, transposed and printed large · haineaux.com</title>
+    <meta name="description" content="Write songs with melody, chords and lyrics in ABC notation, hear them, transpose them to any key and print a song book in large print. Free, in your browser, saved on this device only." />
+    <link rel="canonical" href="https://haineaux.com/tools/music/songbook/" />
+  </head>
+  <body>
+    <!--#sitebar group="music" page="Song book"-->
+    <header class="wrap intro">
+      <h1>Write a song book</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="songbook">
+        <aside aria-labelledby="h-songs">
+          <h2 id="h-songs">Songs</h2>
+          <ul id="song-list" class="song-list"></ul>
+          <div class="row book-buttons">
+            <button id="btn-new" type="button">New song</button>
+            <button id="btn-open" type="button" title="Or drop .abc files on the page">Open…</button>
+          </div>
+          <p class="save-links"><button id="btn-save" type="button" class="link">Save the book (.abc)</button> · <button id="btn-print-book" type="button" class="link">Print the book</button></p>
+          <p class="note">Kept in this browser only. Save the book to keep a copy.</p>
+          <input id="pick-file" type="file" accept=".abc,text/vnd.abc,text/plain" multiple hidden />
+        </aside>
+
+        <section class="song-editor" aria-labelledby="h-song">
+          <h2 id="h-song" class="sr-only">Song</h2>
+          <label for="abc" class="search-label">ABC notation</label>
+          <textarea id="abc" spellcheck="false" autocomplete="off" rows="10"></textarea>
+          <p id="status" class="note" aria-live="polite"></p>
+          <div class="song-tools">
+            <label>Transpose <select id="cmb-transpose"></select></label>
+            <label>Size <select id="cmb-size">
+              <option value="1">Normal</option>
+              <option value="1.4" selected>Large</option>
+              <option value="1.9">Very large</option>
+            </select></label>
+            <button id="btn-play" type="button" class="primary">Play</button>
+            <button id="btn-print" type="button">Print</button>
+            <button id="btn-delete" type="button" class="link">Delete this song</button>
+          </div>
+          <div id="paper" class="abc-paper" aria-label="Score"></div>
+          <details class="syntax">
+            <summary>How to write a song</summary>
+            <dl>
+              <dt>T:Title</dt><dd>The song's title. X:1 comes before it.</dd>
+              <dt>M:4/4 · L:1/4 · K:G</dt><dd>Time, length of a plain note, key (K:Am for A minor).</dd>
+              <dt>C D E F G A B c d</dt><dd>Notes from middle C up. C, is an octave lower, c' an octave higher.</dd>
+              <dt>C2 · C/ · C3/2</dt><dd>Twice as long, half as long, one and a half.</dd>
+              <dt>^F · _B · =B</dt><dd>Sharp, flat, natural.</dd>
+              <dt>z</dt><dd>A rest.</dd>
+              <dt>"G" "Am" "D7"</dt><dd>A chord above the next note.</dd>
+              <dt>w: so-me words</dt><dd>Lyrics under the line above, a hyphen between syllables.</dd>
+              <dt>| · |] · |: :|</dt><dd>Bar line, end, repeat.</dd>
+            </dl>
+          </details>
+          <p class="credit">Notation by abcjs (MIT). <a href="/tools/licenses/">Licenses</a></p>
+        </section>
+      </div>
+      <div id="print" class="print-pages" aria-hidden="true"></div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/songbook.ts"></script>
+  </body>
+</html>

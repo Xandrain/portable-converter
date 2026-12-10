@@ -41,7 +41,9 @@ write(
 // Pages of the single-purpose tools: <group>/<tool>/index.html.
 const TOOL_PAGES = ["images", "pdf", "media", "music"].flatMap((group) => {
   try {
-    return readdirSync(here(DIST + group)).map((tool) => `${group}/${tool}/`);
+    // A group may have its own page (music/index.html) besides its tools' folders.
+    const entries = readdirSync(here(DIST + group), { withFileTypes: true });
+    return [...(entries.some((e) => e.name === "index.html") ? [`${group}/`] : []), ...entries.filter((e) => e.isDirectory()).map((e) => `${group}/${e.name}/`)];
   } catch {
     return [];
   }

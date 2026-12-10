@@ -1,0 +1,162 @@
+// Turn a recording into a score: the audio is decoded and resampled here, Basic Pitch
+// finds the notes in a worker, then they are quantized into a MusicXML score (notation.ts)
+// that Verovio engraves. The score and a MIDI file of the notes as played can be saved.
+import "../style.css";
+import "../toolkit/tool.css";
+import "../music/music.css";
+import type { PitchRequest, PitchResponse } from "../music/basicPitch.worker";
+import { toMusicXml } from "../music/notation";
+import { $, oneFile, save, stemOf } from "../music/page";
+import { ScoreView } from "../music/score";
+import { midiFile, type Note } from "../music/synth";
+import { findKey, findTempo, keyName } from "../music/theory";
+import { handFiles } from "../handoff";
+import { rememberTool } from "../recent";
+import { rememberControls } from "../remember";
+import { registerServiceWorker } from "../sw";
+import { href, t, tn, translateMessage } from "../i18n";
+
+registerServiceWorker();
+
+const MAX_SECONDS = 600;
+const RATE = 22050;
+const status = $("status");
+const progress = $<HTMLProgressElement>("progress");
+const keep = $<HTMLSelectElement>("cmb-keep");
+const detail = $<HTMLSelectElement>("cmb-detail");
+const time = $<HTMLSelectElement>("cmb-time");
+const bpmInput = $<HTMLInputElement>("num-bpm");
+const playButton = $<HTMLButtonElement>("btn-play");
+const view = new ScoreView($("stage"));
+rememberControls("audio-to-score", [keep, detail, time]);
+
+let worker: Worker | null = null;
+let name = "";
+let notes: Note[] = [];
+let phase = 0;
+let xml = "";
+let busy = false;
+
+const DETAIL: Record<string, { onset: number; frame: number; minFrames: number }> = {
+  low: { onset: 0.6, frame: 0.4, minFrames: 11 },
+  normal: { onset: 0.5, frame: 0.3, minFrames: 7 },
+  high: { onset: 0.35, frame: 0.25, minFrames: 5 },
+};
+
+function ask(msg: PitchRequest): void {
+  worker ??= new Worker(new URL("../music/basicPitch.worker.ts", import.meta.url), { type: "module" });
+  worker.onmessage = (e: MessageEvent<PitchResponse>) => void onWorker(e.data);
+  worker.onerror = () => fail(t("The note finder could not start in this browser."));
+  worker.postMessage(msg, msg.type === "analyse" ? [msg.samples.buffer] : []);
+}
+
+function fail(message: string): void {
+  busy = false;
+  progress.hidden = true;
+  status.textContent = message;
+  status.classList.add("error");
+}
+
+function enable(on: boolean): void {
+  for (const id of ["btn-play", "btn-xml", "btn-midi"]) $<HTMLButtonElement>(id).disabled = !on;
+  $("to-viewer").hidden = !on;
+}
+
+/** The recording as mono samples at 22,050 Hz, what Basic Pitch reads. */
+async function decode(file: File): Promise<Float32Array> {
+  const bytes = await file.arrayBuffer();
+  const ctx = new OfflineAudioContext(1, 1, RATE);
+  const buffer = await ctx.decodeAudioData(bytes);
+  if (buffer.duration > MAX_SECONDS) throw new Error(t("This recording is longer than 10 minutes. Trim it first."));
+  const mono = new Float32Array(buffer.length);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < data.length; i++) mono[i] += data[i] / buffer.numberOfChannels;
+  }
+  return mono;
+}
+
+async function open(file: File): Promise<void> {
+  if (busy) return;
+  busy = true;
+  name = file.name;
+  $("file-name").textContent = name;
+  $("file-name").classList.remove("muted");
+  status.classList.remove("error");
+  enable(false);
+  view.stop();
+  $("stage").replaceChildren();
+  status.textContent = t("Reading the recording…");
+  try {
+    const samples = await decode(file);
+    progress.value = 0;
+    progress.hidden = false;
+    status.textContent = t("Finding the notes…");
+    ask({ type: "analyse", samples });
+  } catch (error) {
+    fail(error instanceof Error && error.message.includes("10") ? error.message : t("{name} could not be read as audio.", { name: file.name }));
+  }
+}
+
+async function onWorker(msg: PitchResponse): Promise<void> {
+  if (msg.type === "progress") {
+    progress.value = msg.value;
+  } else if (msg.type === "analysed") {
+    progress.hidden = true;
+    ask({ type: "notes", ...DETAIL[detail.value] });
+  } else if (msg.type === "notes") {
+    busy = false;
+    notes = msg.notes;
+    if (!notes.length) {
+      enable(false);
+      $("stage").replaceChildren();
+      status.textContent = t("No notes were found. Try “More notes”, or a clearer recording.");
+      return;
+    }
+    const tempo = findTempo(notes);
+    phase = tempo.phase;
+    bpmInput.value = String(tempo.bpm);
+    await write();
+    rememberTool(location.pathname);
+  } else if (msg.type === "error") {
+    fail(translateMessage(msg.message) || t("The notes could not be found."));
+  }
+}
+
+/** Writes the notes as a score with the current settings, and shows it. */
+async function write(): Promise<void> {
+  if (!notes.length) return;
+  const [beats, beatType] = time.value.split("/").map(Number) as [number, 4 | 8];
+  const bpm = Math.min(220, Math.max(40, Number(bpmInput.value) || 90));
+  const melody = keep.value === "melody";
+  const key = findKey(notes);
+  xml = toMusicXml(notes, { bpm: beatType === 8 ? bpm * 3 : bpm, phase, beats, beatType, key, melody, title: stemOf(name) });
+  try {
+    await view.load(xml);
+    enable(true);
+    status.textContent = `${tn(notes.length, "{n} note found", "{n} notes found", { n: notes.length })} · ${t("key of {key}", { key: keyName(key).replace(/ (major|minor)$/, (_, m: string) => ` ${t(m)}`) })}`;
+  } catch {
+    fail(t("The score could not be written."));
+  }
+}
+
+oneFile($("drop"), $("btn-file"), $("pick-file"), (file) => void open(file));
+detail.addEventListener("change", () => notes.length && !busy && ask({ type: "notes", ...DETAIL[detail.value] }));
+keep.addEventListener("change", () => void write());
+time.addEventListener("change", () => void write());
+bpmInput.addEventListener("change", () => void write());
+
+view.onStop = () => (playButton.textContent = t("Play"));
+playButton.addEventListener("click", () => {
+  if (view.playing) return view.stop();
+  playButton.textContent = t("Stop");
+  view.play().catch(() => view.stop());
+});
+$("btn-xml").addEventListener("click", () => save(xml, `${stemOf(name)}.musicxml`, "application/vnd.recordare.musicxml+xml"));
+$("btn-midi").addEventListener("click", () => save(midiFile(notes, Number(bpmInput.value) || 90, stemOf(name)), `${stemOf(name)}.mid`, "audio/midi"));
+$("to-viewer").addEventListener("click", (e) => {
+  e.preventDefault();
+  const target = href("/tools/music/score-viewer/");
+  const file = new File([xml], `${stemOf(name)}.musicxml`, { type: "application/vnd.recordare.musicxml+xml" });
+  void handFiles(target, [{ file, folder: "" }]).finally(() => location.assign(target));
+});

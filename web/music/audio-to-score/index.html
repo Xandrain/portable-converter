@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Turn a recording into a score and a MIDI file, in your browser · haineaux.com</title>
+    <meta name="description" content="Find the notes of a song, a melody or an improvisation from an MP3, WAV or other recording, as a score (MusicXML) and a MIDI file. Free, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/music/audio-to-score/" />
+  </head>
+  <body>
+    <!--#sitebar group="music" page="Recording to score"-->
+    <header class="wrap intro">
+      <h1>Turn a recording into a score</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="drop" aria-label="Recording">
+            <p class="drop-title"><span class="for-mouse">Drop a recording here</span><span class="for-touch">Choose a recording</span></p>
+            <div class="row">
+              <button id="btn-file" type="button" title="Or paste it with Ctrl+V">Choose a file…</button>
+            </div>
+            <p class="drop-note">Your files never leave this device.</p>
+            <input id="pick-file" type="file" accept="audio/*,video/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.opus,.webm" hidden />
+          </section>
+          <p class="accepted">MP3, WAV, FLAC, OGG, M4A, AAC, Opus, WebM. Best with one voice or instrument, up to 10 minutes.</p>
+          <progress id="progress" class="bar" max="1" value="0" hidden></progress>
+          <p id="status" class="note" aria-live="polite"></p>
+          <div id="stage" class="score-stage" aria-label="Score"></div>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-notes">
+            <h2 id="h-notes">Notes</h2>
+            <p id="file-name" class="file-name muted">No recording open</p>
+            <label class="field">Keep
+              <select id="cmb-keep">
+                <option value="all" selected>Every note</option>
+                <option value="melody">The melody only</option>
+              </select>
+            </label>
+            <label class="field">Detail
+              <select id="cmb-detail">
+                <option value="low">Fewer notes</option>
+                <option value="normal" selected>Normal</option>
+                <option value="high">More notes</option>
+              </select>
+            </label>
+          </section>
+          <section class="group" aria-labelledby="h-rhythm">
+            <h2 id="h-rhythm">Rhythm</h2>
+            <label class="field">Time
+              <select id="cmb-time">
+                <option value="4/4" selected>4/4</option>
+                <option value="3/4">3/4</option>
+                <option value="2/4">2/4</option>
+                <option value="6/8">6/8</option>
+              </select>
+            </label>
+            <label class="field">Tempo
+              <input id="num-bpm" type="number" min="40" max="220" step="1" inputmode="numeric" value="90" />
+            </label>
+            <p class="hint">Found from the recording. Change it if the bars look wrong.</p>
+          </section>
+          <section class="actions" aria-label="Result">
+            <button id="btn-play" type="button" class="wide" disabled>Play</button>
+            <div class="action-buttons">
+              <button id="btn-xml" type="button" class="primary" disabled>Download the score</button>
+            </div>
+            <p class="save-links"><button id="btn-midi" type="button" class="link" disabled>MIDI file</button> · <a id="to-viewer" href="/tools/music/score-viewer/" hidden>Transpose it</a></p>
+          </section>
+          <p class="credit">Notes found by Basic Pitch by Spotify (Apache-2.0), engraved by Verovio (LGPL-3.0). <a href="/tools/licenses/">Licenses</a></p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/audioToScore.ts"></script>
+  </body>
+</html>

@@ -91,6 +91,7 @@ export const OFFICE_BASE = `libreoffice/${version("@bentopdf/libreoffice-wasm")}
 export const BGREMOVAL_BASE = `bgremoval/${version("@imgly/background-removal")}/`;
 export const TRANSFORMERS_ORT = "@huggingface/transformers/node_modules/onnxruntime-web";
 export const ASR_BASE = `asr/${version(TRANSFORMERS_ORT)}/`;
+export const BASIC_PITCH_BASE = `basic-pitch/${version("@spotify/basic-pitch")}/`;
 /**
  * resources.json read by @imgly/background-removal: the ISNet models of
  * @imgly/background-removal-data (in 4 MB chunks, as published) and onnxruntime-web.
@@ -127,6 +128,7 @@ function servedFiles(): Served[] {
     ...OCR_LANGUAGES.map((l) => ({ url: `${OCR_BASE}lang/${l}.traineddata.gz`, file: nm(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`), type: bin })),
     ...["soffice.js", "soffice.worker.js", "browser.worker.global.js"].map((f) => ({ url: OFFICE_BASE + f, file: nm(`@bentopdf/libreoffice-wasm/assets/${f}`), type: js })),
     ...bgRemoval(),
+    ...["model.json", "group1-shard1of1.bin"].map((f) => ({ url: BASIC_PITCH_BASE + f, file: nm(`@spotify/basic-pitch/model/${f}`), type: f.endsWith(".json") ? "application/json" : bin })),
     { url: ASR_BASE + "ort-wasm-simd-threaded.asyncify.mjs", file: nm(`${TRANSFORMERS_ORT}/dist/ort-wasm-simd-threaded.asyncify.mjs`), type: js },
     ...readdirSync(pyodideAssets)
       .filter((f) => !f.startsWith("pymupdf4llm"))
@@ -187,7 +189,7 @@ function sheetMusicIndex(): Plugin {
     if (file) return file;
     const dir = fileURLToPath(new URL("data/sheet-music/", import.meta.url));
     const read = (name: string) => (existsSync(dir + name) ? readFileSync(dir + name, "utf8") : "");
-    const json = JSON.stringify(buildIndex({ imslp: read("imslp.tsv"), mutopia: read("mutopia.tsv"), openscore: read("openscore.tsv") }, read("updated.txt").trim()));
+    const json = JSON.stringify(buildIndex({ imslp: read("imslp.tsv"), mutopia: read("mutopia.tsv"), openscore: read("openscore.tsv"), openscoreFiles: read("openscore-files.tsv"), openscoreBlob: read("openscore-blob.txt") }, read("updated.txt").trim()));
     const hash = createHash("sha256").update(json).digest("hex").slice(0, 10);
     return (file = { url: `assets/sheet-music-${hash}.json`, json });
   };
@@ -219,6 +221,7 @@ function toolPages(): Record<string, string> {
   for (const group of ["images", "pdf", "media", "music"]) {
     const dir = fileURLToPath(new URL(group, import.meta.url));
     if (!existsSync(dir)) continue;
+    if (existsSync(`${dir}/index.html`)) pages[group] = `${dir}/index.html`;
     for (const tool of readdirSync(dir, { withFileTypes: true })) {
       const file = `${dir}/${tool.name}/index.html`;
       if (tool.isDirectory() && existsSync(file)) pages[`${group}-${tool.name}`] = file;
@@ -235,7 +238,7 @@ function toolPages(): Record<string, string> {
 export default defineConfig({
   base: "/tools/",
   plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), servedAssets(), dropOrtWasm(), sheetMusicIndex()],
-  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/") },
+  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/"), __BASIC_PITCH_MODEL__: JSON.stringify(`/tools/${BASIC_PITCH_BASE}model.json`) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: {
@@ -243,6 +246,8 @@ export default defineConfig({
       // The wasm-agnostic part of pandoc-wasm (not exported by the package): we fetch
       // pandoc.wasm ourselves, from R2.
       "pandoc-wasm/core": fileURLToPath(new URL("node_modules/pandoc-wasm/src/core.js", import.meta.url)),
+      // Only the parts of TensorFlow.js that Basic Pitch runs (src/music/tf.ts).
+      "@tensorflow/tfjs": fileURLToPath(new URL("src/music/tf.ts", import.meta.url)),
     },
   },
   server: {

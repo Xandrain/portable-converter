@@ -52,11 +52,23 @@ function toolItem(tool: Tool): HTMLLIElement {
   return item;
 }
 
+const MUSIC_TOOLS: Tool = {
+  id: "music-tools",
+  group: "music",
+  name: t("Music tools"),
+  description: t("Find, read and transpose scores, turn a recording into notes, profile an improvisation, write a song book."),
+  path: href("/tools/music/"),
+  accepts: [],
+  keywords: [],
+};
+
 function renderGroups(): void {
   const root = $("groups");
   for (const group of GROUPS) {
-    const tools = TOOLS.filter((t) => t.group === group.id);
+    let tools = TOOLS.filter((t) => t.group === group.id);
     if (!tools.length) continue;
+    // The music tools have their own page: one entry here leads to it.
+    if (group.id === "music") tools = [MUSIC_TOOLS];
     const id = `group-${group.id}`;
     root.append(
       el("section", { className: "group-block" },

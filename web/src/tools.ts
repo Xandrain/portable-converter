@@ -239,6 +239,42 @@ export const TOOLS: Tool[] = [
     accepts: [],
     keywords: ["sheet music", "score", "scores", "music", "imslp", "mutopia", "openscore", "musopen", "petrucci", "public domain", "piano", "classical", "composer", "partitura", "noten"],
   },
+  {
+    id: "score-viewer",
+    group: "music",
+    name: t("View and transpose a score"),
+    description: t("MusicXML, MEI or ABC in any key, played and printed."),
+    path: href("/tools/music/score-viewer/"),
+    accepts: [],
+    keywords: ["score", "sheet music", "transpose", "transposition", "key", "musicxml", "mxl", "mei", "abc", "viewer", "play", "print", "verovio", "clarinet", "trumpet", "saxophone", "voice", "range"],
+  },
+  {
+    id: "audio-to-score",
+    group: "music",
+    name: t("Turn a recording into a score"),
+    description: t("The notes of a recording as a score and a MIDI file."),
+    path: href("/tools/music/audio-to-score/"),
+    accepts: ["mp3", "wav", "flac", "ogg", "aac"],
+    keywords: ["transcribe", "transcription", "audio to midi", "audio to score", "mp3 to midi", "wav to midi", "notes", "melody", "pitch", "basic pitch", "improvisation", "recording", "sheet music"],
+  },
+  {
+    id: "improvisation-profile",
+    group: "music",
+    name: t("Profile an improvisation"),
+    description: t("Density, register, loudness, pulse and tonality of a MIDI improvisation, second by second."),
+    path: href("/tools/music/improvisation/"),
+    accepts: [],
+    keywords: ["improvisation", "midi", "keyboard", "piano", "analysis", "analyse", "analyze", "music therapy", "density", "dynamics", "pulse", "tonality", "dissonance", "session", "duet"],
+  },
+  {
+    id: "songbook",
+    group: "music",
+    name: t("Write a song book"),
+    description: t("Melodies, chords and lyrics in ABC, transposed and printed large."),
+    path: href("/tools/music/songbook/"),
+    accepts: [],
+    keywords: ["song", "songs", "songbook", "song book", "lyrics", "chords", "melody", "abc", "notation", "large print", "choir", "group", "lead sheet", "transpose"],
+  },
 
 ];
 
@@ -268,6 +304,10 @@ const KEYWORDS_FR: Record<string, string[]> = {
   "trim-media": ["couper", "rogner", "raccourcir", "decouper", "extrait", "debut", "fin", "sans perte", "sans reencodage"],
   "normalize-volume": ["normaliser", "volume", "niveau sonore", "sonie", "plus fort", "moins fort", "lufs", "podcast", "audio", "son"],
   "sheet-music": ["partition", "partitions", "musique", "solfege", "piano", "classique", "compositeur", "domaine public", "telecharger"],
+  "score-viewer": ["partition", "transposer", "transposition", "tonalite", "lire", "jouer", "imprimer", "clarinette", "trompette", "saxophone", "voix", "tessiture"],
+  "audio-to-score": ["transcrire", "transcription", "audio en midi", "audio en partition", "mp3 en midi", "notes", "melodie", "enregistrement", "partition"],
+  "improvisation-profile": ["improvisation", "clavier", "analyse", "analyser", "musicotherapie", "densite", "nuances", "pulsation", "tonalite", "dissonance", "seance", "duo"],
+  songbook: ["chanson", "chansons", "chants", "carnet", "recueil", "paroles", "accords", "melodie", "gros caracteres", "chorale", "groupe", "transposer"],
   transcribe: ["transcrire", "transcription", "parole en texte", "sous-titres", "sous titres", "srt", "vtt", "dictee", "interview", "entretien", "texte", "ia"],
 };
 for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []));

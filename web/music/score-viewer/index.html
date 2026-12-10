@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>View, play and transpose a score (MusicXML, MEI, ABC) · haineaux.com</title>
+    <meta name="description" content="Open a MusicXML, MXL, MEI or ABC score, transpose it to any key, play it and print it. Free, in your browser, nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/music/score-viewer/" />
+  </head>
+  <body>
+    <!--#sitebar group="music" page="Score viewer"-->
+    <header class="wrap intro">
+      <h1>View and transpose a score</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="drop" aria-label="Score">
+            <p class="drop-title"><span class="for-mouse">Drop a score here</span><span class="for-touch">Choose a score</span></p>
+            <div class="row">
+              <button id="btn-file" type="button" title="Or paste it with Ctrl+V">Choose a file…</button>
+            </div>
+            <p class="drop-note">Your files never leave this device.</p>
+            <input id="pick-file" type="file" accept=".musicxml,.xml,.mxl,.mei,.abc,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden />
+          </section>
+          <p class="accepted">MusicXML, MXL, MEI, ABC. <a id="find-scores" href="/tools/music/sheet-music/">Find free scores</a></p>
+          <p id="status" class="note" aria-live="polite"></p>
+          <div id="stage" class="score-stage" aria-label="Score"></div>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-score">
+            <h2 id="h-score">Score</h2>
+            <p id="file-name" class="file-name muted">No score open</p>
+            <label class="field">Transpose
+              <select id="cmb-transpose"></select>
+            </label>
+            <p class="hint">B♭ clarinet or trumpet: up 2. E♭ alto saxophone: up 9. F horn: up 7.</p>
+            <p class="field-line">Key <strong id="key">–</strong></p>
+            <label class="field">Size
+              <select id="cmb-size">
+                <option value="30">Small</option>
+                <option value="40" selected>Medium</option>
+                <option value="55">Large</option>
+                <option value="75">Very large</option>
+              </select>
+            </label>
+          </section>
+          <section class="group" aria-labelledby="h-listen">
+            <h2 id="h-listen">Listen</h2>
+            <label class="field">Speed
+              <select id="cmb-speed">
+                <option value="0.5">Half speed</option>
+                <option value="0.75">Slower</option>
+                <option value="1" selected>As written</option>
+                <option value="1.25">Faster</option>
+              </select>
+            </label>
+            <button id="btn-play" type="button" class="primary wide" disabled>Play</button>
+          </section>
+          <section class="actions" aria-label="Save">
+            <div class="action-buttons">
+              <button id="btn-print" type="button" disabled>Print</button>
+            </div>
+            <p class="save-links"><button id="btn-midi" type="button" class="link" disabled>MIDI file</button> · <button id="btn-mei" type="button" class="link" disabled>MEI file</button></p>
+          </section>
+          <p class="credit">Engraved by Verovio (LGPL-3.0). <a href="/tools/licenses/">Licenses</a></p>
+        </aside>
+      </div>
+      <div id="print" class="print-pages" aria-hidden="true"></div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/tools/scoreViewer.ts"></script>
+  </body>
+</html>

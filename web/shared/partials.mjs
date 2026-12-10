@@ -41,7 +41,7 @@ const PARTIALS = {
         <ol class="crumbs">
           <li><a href="/">haineaux.com</a></li>
           ${page ? `<li><a href="/tools/">Tools</a></li>` : `<li><span aria-current="page">Tools</span></li>`}
-          ${group ? `<li><a href="/tools/#group-${esc(group)}">${esc(GROUPS[group] ?? group)}</a></li>` : ""}
+          ${group ? `<li><a href="${group === "music" ? "/tools/music/" : `/tools/#group-${esc(group)}`}">${esc(GROUPS[group] ?? group)}</a></li>` : ""}
           ${page ? `<li><span aria-current="page">${esc(page)}</span></li>` : ""}
         </ol>
         <div class="sitebar-tools">

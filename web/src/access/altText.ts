@@ -40,6 +40,7 @@ const queue: { item: Item; id: number }[] = [];
 let busy = false;
 let nextId = 1;
 let worker: Worker | null = null;
+let failure = "";
 
 function describe(item: Item, id: number): Promise<{ description: string; text: string }> {
   worker ??= new Worker(new URL("./describe.worker.ts", import.meta.url), { type: "module" });
@@ -70,7 +71,8 @@ async function pump(): Promise<void> {
   if (busy) return;
   const next = queue.shift();
   if (!next) {
-    show(items.length ? t("Done. Check each description before you use it.") : "");
+    show(failure || (items.length ? t("Done. Check each description before you use it.") : ""));
+    failure = "";
     void refreshHint();
     return;
   }
@@ -84,7 +86,8 @@ async function pump(): Promise<void> {
     item.text.closest("label")!.hidden = !r.text;
   } catch (error) {
     item.description.placeholder = "";
-    show(error instanceof Error ? error.message : String(error));
+    failure = error instanceof Error ? error.message : String(error);
+    show(failure);
   } finally {
     busy = false;
     btnSave.disabled = !items.some((i) => i.description.value);

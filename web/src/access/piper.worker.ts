@@ -41,7 +41,8 @@ ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
 /** Fetches with progress, through the service worker's cache. */
 async function download(url: string, onProgress: (loaded: number, total: number) => void): Promise<ArrayBuffer> {
   const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+  // A page instead of a file: the file is missing (a server's not-found page).
+  if (!response.ok || !response.body || response.headers.get("Content-Type")?.includes("text/html")) throw new Error(`HTTP ${response.ok ? 404 : response.status}: ${url}`);
   const total = Number(response.headers.get("Content-Length") ?? 0);
   const reader = response.body.getReader();
   const parts: Uint8Array[] = [];
@@ -78,7 +79,7 @@ function load(model: string, configUrl: string): void {
     download(`${__PIPER_BASE__}piper_phonemize.wasm`, progress("wasm")),
   ]).then(([data, wasm]) => ({ data, wasm }));
   const config = fetch(configUrl).then((r) => {
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok || r.headers.get("Content-Type")?.includes("text/html")) throw new Error(`HTTP ${r.ok ? 404 : r.status}: ${configUrl}`);
     return r.json() as Promise<VoiceConfig>;
   });
   const session = download(model, progress("model")).then((bytes) => ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] }));

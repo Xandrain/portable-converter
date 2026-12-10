@@ -92,7 +92,7 @@ function piperGlue(): Plugin {
       if (id !== ID) return null;
       const file = fileURLToPath(new URL("node_modules/@diffusionstudio/piper-wasm/build/piper_phonemize.js", import.meta.url));
       const code = readFileSync(file, "utf8");
-      if (!code.startsWith("var createPiperPhonemize")) throw new Error("piper_phonemize.js changed: update piperGlue() in vite.config.ts");
+      if (!code.trimStart().startsWith("var createPiperPhonemize")) throw new Error("piper_phonemize.js changed: update piperGlue() in vite.config.ts");
       // Its Node.js branch reads files with require("fs"): never taken in a browser.
       return `${code.replace(/require\("fs"\)/g, "null").replace(/require\("path"\)/g, "null")}\nexport default createPiperPhonemize;\n`;
     },

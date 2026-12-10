@@ -196,12 +196,17 @@ interface RecognitionClass {
   install?: (o: { langs: string[]; processLocally: boolean }) => Promise<boolean>;
 }
 const Recognizer = (globalThis as { SpeechRecognition?: RecognitionClass }).SpeechRecognition;
+/**
+ * Chrome's recognizer with an on-device mode. Asked about a language only on Start: asking
+ * where Chrome has no speech service (headless Chrome) crashes the page.
+ */
+const browserCapable = Boolean(Recognizer?.available) && Boolean(Recognizer && "processLocally" in Recognizer.prototype);
 
 /** "available", "downloadable", "downloading" or "unavailable" for the language, on device only. */
 async function browserStatus(lang: string): Promise<string> {
-  if (!Recognizer?.available || !("processLocally" in Recognizer.prototype)) return "unavailable";
+  if (!browserCapable) return "unavailable";
   try {
-    return await Recognizer.available({ langs: [BCP47[lang]], processLocally: true });
+    return await Recognizer!.available!({ langs: [BCP47[lang]], processLocally: true });
   } catch {
     return "unavailable";
   }
@@ -316,20 +321,18 @@ size.addEventListener("change", applyDisplay);
 flip.addEventListener("change", applyDisplay);
 
 async function refreshEngines(): Promise<void> {
-  const state = await browserStatus(language.value);
   const option = engine.querySelector<HTMLOptionElement>('option[value="browser"]')!;
-  option.hidden = option.disabled = state === "unavailable";
+  option.hidden = option.disabled = !browserCapable;
   if (option.disabled && engine.value === "browser") engine.value = "base";
-  const model = engine.value as keyof typeof WHISPER;
   if (engine.value === "browser") {
-    engineHint.textContent = state === "available" ? t("Chrome recognizes speech on this device: nothing is downloaded.") : t("Chrome downloads this language once (about 60 MB).");
+    engineHint.textContent = t("Chrome recognizes speech on this device. It may download the language once (about 60 MB).");
     return;
   }
+  const model = engine.value as keyof typeof WHISPER;
   const { repo, revision } = WHISPER[model];
   const cached = await isCached(new URL(`${__MODELS__}${repo}/${revision}/onnx/decoder_model_merged_quantized.onnx`, location.href).href);
   engineHint.textContent = cached ? t("Whisper is on this device: it works offline.") : t("Whisper is downloaded once ({size}), then works offline.", { size: formatSize(SIZES[model]) });
 }
-language.addEventListener("change", () => void refreshEngines());
 engine.addEventListener("change", () => void refreshEngines());
 
 if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode !== "function") {

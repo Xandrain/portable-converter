@@ -174,11 +174,21 @@ export function buildIndex({ imslp = "", mutopia = "", openscore = "" }, date = 
     const ref = r.pdf || `#${r.id}`;
     const found = match(composer, r.title, r.opus);
     if (found) {
-      found.work.links.push(["m", ref, found.note]);
+      found.work.links.push(["m", ref, found.note, r.title]);
       continue;
     }
     const title = r.opus && !catalogueKey(r.title) ? `${r.title}, ${r.opus}` : r.title;
     add(title, composer, [["m", ref, ""]]);
+  }
+
+  // Several Mutopia pieces in one work ("Goldberg Variations - 12"): name each, or their buttons
+  // all read the same. The Mutopia title rides as a 4th field until here.
+  for (const w of works) {
+    const pieces = w.links.filter((l) => l[0] === "m");
+    for (const l of pieces) {
+      if (pieces.length > 1 && !l[2] && l[3]) l[2] = / - ([^-]+)$/.exec(l[3])?.[1].trim() || l[3];
+      l.length = 3;
+    }
   }
 
   const composers = [...new Set(works.map((w) => w.composer))].sort((a, b) => a.localeCompare(b));
@@ -190,7 +200,11 @@ export function buildIndex({ imslp = "", mutopia = "", openscore = "" }, date = 
     while (out.length > 1 && !out[out.length - 1]) out.pop();
     return out;
   };
-  return { date, composers, works: works.map((w) => [w.title, ci.get(w.composer), w.links.map(trim)]) };
+  // Links in a stable order: IMSLP, OpenScore, then Mutopia, numbered pieces by number.
+  const ORDER = { i: 0, o: 1, m: 2 };
+  const num = (l) => Number(/\d+/.exec(l[2] ?? "")?.[0] ?? 0);
+  const sorted = (links) => [...links].sort((a, b) => ORDER[a[0]] - ORDER[b[0]] || num(a) - num(b));
+  return { date, composers, works: works.map((w) => [w.title, ci.get(w.composer), sorted(w.links).map(trim)]) };
 }
 
 // ------------------------------------------------------------------ links

@@ -51,6 +51,24 @@ function linkLabel(link: Link, hit: Hit): string {
   return label;
 }
 
+// Inside a folded list the library is already named: a piece's button shows only its name.
+const linkNode = (link: Link, hit: Hit, short = false) =>
+  el("a", { className: "button", href: linkUrl(link, hit.title, hit.composerKey), target: "_blank", rel: "noopener" }, short && link[2] ? linkLabel(link, hit).replace(/^.*? · /, "") : linkLabel(link, hit));
+
+/** One button per link; a library with more than 3 pieces (Goldberg: 32 PDFs) folds them in a list. */
+function linkNodes(hit: Hit): Node[] {
+  const nodes: Node[] = [];
+  for (const src of ["i", "o", "m"]) {
+    const links = hit.links.filter((l) => l[0] === src);
+    if (links.length <= 3) nodes.push(...links.map((l) => linkNode(l, hit)));
+    else {
+      const name = src === "i" ? "IMSLP" : src === "o" ? "OpenScore" : t("Mutopia PDF");
+      nodes.push(el("details", { className: "work-pieces" }, el("summary", { className: "button" }, `${name} · ${tn(links.length, "{n} piece", "{n} pieces", { n: links.length })}`), el("div", {}, ...links.map((l) => linkNode(l, hit, true)))));
+    }
+  }
+  return nodes;
+}
+
 function render(hits: Hit[], total: number, query: string): void {
   list.replaceChildren(
     ...hits.map((hit) =>
@@ -58,11 +76,7 @@ function render(hits: Hit[], total: number, query: string): void {
         "li",
         {},
         el("p", { className: "work" }, el("span", { className: "work-title" }, hit.title), el("span", { className: "work-composer" }, hit.composer)),
-        el(
-          "p",
-          { className: "work-links" },
-          ...hit.links.map((link) => el("a", { className: "button", href: linkUrl(link, hit.title, hit.composerKey), target: "_blank", rel: "noopener" }, linkLabel(link, hit))),
-        ),
+        el("div", { className: "work-links" }, ...linkNodes(hit)),
       ),
     ),
   );

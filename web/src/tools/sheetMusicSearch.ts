@@ -38,9 +38,14 @@ export class SheetSearch {
     const names = (this.names = index.composers.map((c) => " " + normalize(c) + " "));
     this.titles = index.works.map((w) => " " + normalize(w[0]) + " ");
     this.hay = index.works.map((w, i) => this.titles[i] + names[w[1]]);
+    // Composers that Mutopia or OpenScore also publish: the usual repertoire. Counting
+    // works alone would put prolific living composers of IMSLP first.
+    const canon = new Set<number>();
+    for (const w of index.works) if (w[2].some((l) => l[0] !== "i")) canon.add(w[1]);
     this.weight = new Float32Array(index.works.length);
     index.works.forEach((w, i) => {
-      this.weight[i] = Math.log2(1 + (count.get(w[1]) ?? 0)) + 1.5 * (w[2].length - 1) - w[0].length / 60;
+      const sources = new Set(w[2].map((l) => l[0])).size;
+      this.weight[i] = Math.log2(1 + (count.get(w[1]) ?? 0)) / 2 + (canon.has(w[1]) ? 4 : 0) + 1.5 * (sources - 1) - w[0].length / 60;
     });
   }
 
@@ -68,7 +73,10 @@ export class SheetSearch {
       const name = this.names[this.index.works[i][1]];
       // A word found in the title or in the composer's name: "chopin nocturne" puts
       // Chopin's nocturnes before "Nocturne for Chopin lovers" by someone else.
-      for (const n of needles) if (title.includes(n) || name.includes(n)) score += 3;
+      for (const n of needles) {
+        if (title.includes(n) || name.includes(n)) score += 3;
+        if (hay.includes(n + " ")) score += 1; // the whole word: "5" is No. 5 before Op. 55
+      }
       if (title.trim() === words.join(" ")) score += 5;
       found.push({ i, score });
     }

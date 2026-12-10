@@ -65,6 +65,8 @@ export const FR = {
   "No work found for “{query}”.": "Aucune œuvre trouvée pour « {query} ».",
   "{n} work found.": "{n} œuvre trouvée.|{n} œuvres trouvées.",
   "{n} works found.": "{n} œuvre trouvée.|{n} œuvres trouvées.",
+  "{n} piece": "{n} pièce|{n} pièces",
+  "{n} pieces": "{n} pièce|{n} pièces",
   "{n} works from IMSLP, Mutopia and OpenScore, updated {date}.": "{n} œuvres d’IMSLP, Mutopia et OpenScore, mises à jour le {date}.",
   "{n} works from IMSLP, Mutopia and OpenScore.": "{n} œuvres d’IMSLP, Mutopia et OpenScore.",
   "The catalogue could not be loaded. Check your connection and reload the page.": "Le catalogue n’a pas pu être chargé. Vérifiez votre connexion et rechargez la page.",

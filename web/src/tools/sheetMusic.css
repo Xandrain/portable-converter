@@ -11,6 +11,9 @@
 .work-composer { display: block; color: var(--muted); font-size: 0.95rem; }
 .work-links { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .work-links .button { min-height: 36px; padding: 6px 12px; font-size: 0.92rem; }
+.work-pieces[open] { flex-basis: 100%; }
+.work-pieces summary { display: inline-flex; min-height: 36px; padding: 6px 12px; font-size: 0.92rem; cursor: pointer; }
+.work-pieces > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .sheet-more { margin: 14px 0 0; }
 .sheet-elsewhere { margin: 18px 0 0; }
 .sheet .credit { max-width: 760px; margin-top: 32px; }

@@ -3,7 +3,7 @@
 Suivi de l'avancement de Universal Converter (application Windows portable et version web).
 Ce fichier est mis à jour à chaque étape.
 
-**Dernière mise à jour : 9 décembre 2026**
+**Dernière mise à jour : 10 décembre 2026**
 
 ## En bref
 
@@ -13,6 +13,7 @@ Ce fichier est mis à jour à chaque étape.
 | Version web (produit principal) | Étapes 0 à 4 en ligne, puis étape 1 du plan d'outils : hub avec dépôt et recherche, 150 pages de conversion | <https://haineaux.com/tools/> |
 | Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étapes 1 à 5 faites |
 | Site en français | Menu de langue en haut de chaque page (drapeau + EN/FR, même style que « Mode nuit »), tout le site traduit sous `/tools/fr/` | Fait le 9 déc., en attente de ta relecture |
+| Recherche de partitions | Nouvel outil `/tools/music/sheet-music/` (groupe Musique) : IMSLP, Mutopia et OpenScore en une recherche, chaque œuvre une fois. Sur la branche `claude/project-thread-khq13v` | En attente de ton accord pour la mise en ligne |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 
 ## Application Windows
@@ -168,6 +169,20 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 - Alerte de sécurité zod dans la librairie de détourage : sans risque réel, elle ne valide que notre propre configuration.
 - HSTS sur tout le domaine et ligne sitemap dans le robots.txt du site principal : à régler côté haineaux.com, hors de ce dépôt.
 
+### Recherche de partitions (10 déc., sur la branche `claude/project-thread-khq13v`)
+
+| Point | Détail |
+|---|---|
+| Page | `/tools/music/sheet-music/` et `/tools/fr/music/sheet-music/`, nouveau groupe « Music » sur le hub. Une barre de recherche (titre, compositeur ou numéro de catalogue), une ligne par œuvre avec un bouton par bibliothèque, « Show more », et des liens « chercher aussi sur Musopen / CPDL » qui reprennent la recherche |
+| Sources indexées | **IMSLP** (API publique `API.ISCR.php`, ~270 000 œuvres, métadonnées CC BY-SA 4.0, lien vers la page de l'œuvre), **Mutopia** (~2 100 pièces, lien direct vers le PDF A4), **OpenScore Lieder** (~1 460 mélodies, CC0, lien vers MuseScore) |
+| Sources écartées | **Musopen** : conditions d'utilisation qui interdisent de copier le catalogue, recherche protégée contre les robots. **CPDL** : bloque les accès automatiques. Les deux restent accessibles par un lien de recherche |
+| Dédoublonnage | Une œuvre = une ligne. Même compositeur et même numéro de catalogue (Op., BWV, K., D., Hob., RV, HWV…), ou pièce numérotée rattachée à l'œuvre entière (« Op. 9, No. 2 » de Mutopia va sur « Nocturnes, Op.9 » d'IMSLP, noté « No. 2 »), ou même titre. Compositeurs Mutopia (« F. F. Chopin ») rapprochés d'IMSLP par nom de famille + initiale. Code : `web/shared/sheetmusic.mjs`, testé dans `web/test/sheetmusic.test.ts` |
+| Index | Construit au build depuis `web/data/sheet-music/*.tsv` en un fichier versionné `assets/sheet-music-<hash>.json`, mis en cache par le service worker. La recherche tourne dans un worker du navigateur : aucune requête vers les bibliothèques avant un clic |
+| Résultat | 272 313 œuvres de 30 566 compositeurs ; 1 646 œuvres ont des liens de plusieurs bibliothèques (633 pièces Mutopia et 297 mélodies OpenScore fusionnées avec IMSLP). Index de 12 Mo, 2,4 Mo compressé (brotli), chargé en ~1,3 s, recherche instantanée |
+| Classement | Les mots doivent commencer un mot du titre ou du nom. Bonus : mot dans le titre ou le compositeur, nombre exact (« symphony 5 » avant Op.55), titre identique, compositeur publié aussi par Mutopia/OpenScore (les classiques avant les compositeurs vivants très prolifiques), œuvre présente dans plusieurs bibliothèques |
+| Longues listes | Plus de 3 liens d'une même bibliothèque (Goldberg : 32 PDF Mutopia) sont repliés derrière un bouton « Mutopia PDF · 32 pieces » ; chaque pièce a son nom (« Aria », « 12 ») |
+| Mise à jour | Workflow `sheet-music-index.yml` chaque lundi (choix d'Alexandre le 10 déc.) : télécharge les 3 catalogues (une requête par seconde), commite s'ils ont changé et relance le déploiement. Une source en échec garde son fichier précédent |
+
 ### Pistes pour la suite
 
 - Design : rien en attente.
@@ -182,6 +197,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 
 ## Historique
 
+- **10 déc. 2026** : outil de recherche de partitions (IMSLP, Mutopia, OpenScore) sur une branche, index mis à jour chaque semaine.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Bouton de langue habillé comme « Mode nuit », puis transformé en menu déroulant (drapeau + EN/FR).

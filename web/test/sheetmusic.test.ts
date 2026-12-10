@@ -69,7 +69,7 @@ describe("index", () => {
   });
 
   it("keeps songs of a set as their own entries, with the set's IMSLP page", () => {
-    expect(find("Bitten")).toEqual({ composer: "Beethoven, Ludwig van", links: [["o", "5115311"], ["i", "6_Lieder,_Op.48_(Beethoven,_Ludwig_van)"]] });
+    expect(find("Bitten")).toEqual({ composer: "Beethoven, Ludwig van", links: [["i", "6_Lieder,_Op.48_(Beethoven,_Ludwig_van)"], ["o", "5115311"]] });
   });
 
   it("keeps pieces found nowhere else", () => {
@@ -107,6 +107,8 @@ describe("search", async () => {
       ["Nobody, A.", "Nocturne for Chopin lovers", ""],
       ["Satie, Erik", "Gymnopédies", ""],
     ]),
+    // Composers also published by Mutopia or OpenScore come first: Chopin here.
+    mutopia: tsv(["composer", "title", "opus", "instrument", "license", "id", "pdf"], [["F. Chopin", "Etude", "Op. 10, No. 3", "Piano", "Public Domain", "1", "c/e-a4.pdf"]]),
   });
   const s = new SheetSearch(index);
 

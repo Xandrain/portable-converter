@@ -93,3 +93,14 @@
   .easy-page { border: none; padding: 0; margin: 0; }
   .reading-guide { display: none; }
 }
+
+/* Describe an image: one row per picture, the suggestion editable. */
+.alt-results { list-style: none; margin: 20px 0 0; padding: 0; }
+.alt-results li { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 18px; padding: 16px 0; border-top: 1px solid var(--line); }
+.alt-results li:last-child { border-bottom: 1px solid var(--line); }
+@media (max-width: 600px) { .alt-results li { grid-template-columns: 1fr; } }
+.alt-results img { width: 100%; height: auto; max-height: 200px; object-fit: contain; border-radius: var(--radius); background: var(--surface); }
+.alt-results label { display: grid; gap: 4px; margin-bottom: 10px; }
+.alt-results label[hidden] { display: none; }
+.alt-label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.alt-text { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: inherit; resize: vertical; }

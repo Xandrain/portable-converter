@@ -4,8 +4,9 @@
 import { readFileSync } from "node:fs";
 import { WHISPER } from "../shared/whisper.mjs";
 import { VOICES, voiceFile } from "../shared/piper.mjs";
+import { FLORENCE, FLORENCE_FILES } from "../shared/florence.mjs";
 
-export { WHISPER };
+export { WHISPER, FLORENCE };
 
 const version = (pkg) =>
   JSON.parse(readFileSync(new URL(`../node_modules/${pkg}/package.json`, import.meta.url), "utf8")).version;
@@ -19,20 +20,6 @@ const WHISPER_FILES = [
   "preprocessor_config.json",
   "tokenizer.json",
   "tokenizer_config.json",
-  "onnx/encoder_model_quantized.onnx",
-  "onnx/decoder_model_merged_quantized.onnx",
-];
-
-/** Image descriptions: Florence-2 base, fine-tuned (MIT, Microsoft; ONNX by onnx-community). */
-export const FLORENCE = { repo: "onnx-community/Florence-2-base-ft", revision: "e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f" };
-const FLORENCE_FILES = [
-  "config.json",
-  "generation_config.json",
-  "preprocessor_config.json",
-  "tokenizer.json",
-  "tokenizer_config.json",
-  "onnx/embed_tokens_quantized.onnx",
-  "onnx/vision_encoder_quantized.onnx",
   "onnx/encoder_model_quantized.onnx",
   "onnx/decoder_model_merged_quantized.onnx",
 ];

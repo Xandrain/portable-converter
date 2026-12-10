@@ -14,7 +14,7 @@ Ce fichier est mis à jour à chaque étape.
 | Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étapes 1 à 5 faites |
 | Site en français | Menu de langue en haut de chaque page (drapeau + EN/FR, même style que « Mode nuit »), tout le site traduit sous `/tools/fr/` | Fait le 9 déc., en attente de ta relecture |
 | Recherche de partitions | Nouvel outil `/tools/music/sheet-music/` (groupe Musique) : IMSLP, Mutopia et OpenScore en une recherche, chaque œuvre une fois. Sur la branche `claude/project-thread-khq13v` | En attente de ton accord pour la mise en ligne |
-| Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions | En ligne depuis le 10 déc. (sauf les Lieder hébergés, en attente de ton choix) |
+| Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions | En ligne depuis le 10 déc., avec les 1 300 Lieder OpenScore ouvrables dans la visionneuse |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
 
@@ -71,7 +71,7 @@ Demandés le 10 déc. après l'audit des logiciels libres pour la musicothérapi
 | Carnet de chants | `/tools/music/songbook/` : notation ABC, transposition, écoute, impression d'un chant ou du carnet, import et export `.abc` ; gardé dans ce navigateur (`haineaux-tools-songbook`) | abcjs (MIT) |
 
 - **Branchement avec la recherche de partitions (choix d'Alexandre, 10 déc.)** : liens dans les deux sens, et les ~1 350 Lieder d'OpenScore (CC0) convertis en MusicXML et servis par le site. Un bouton « Open in the score viewer » apparaît sur ces résultats.
-- **Lieder** : la CI hebdomadaire (`sheet-music-index.yml`) convertit les fichiers MuseScore avec `musescore3` d'Ubuntu, les met bout à bout dans un seul fichier sur R2 (`/tools/engines/openscore-lieder/<empreinte>.bin`), et chaque chant est lu par une requête Range (une seule requête, sous la limite de débit). Rien n'est refait si le dépôt Lieder n'a pas changé. Si moins de 90 % des chants passent, l'étape échoue sans toucher au site.
+- **Lieder** : la CI hebdomadaire (`sheet-music-index.yml`) convertit les fichiers MuseScore avec l'AppImage officielle de MuseScore 3.6.2 (empreinte SHA-256 vérifiée, écran virtuel Xvfb ; environ 30 min), les met bout à bout dans un seul fichier sur R2 (`/tools/engines/openscore-lieder/<empreinte>.bin`), et chaque chant est lu par une requête Range (une seule requête, sous la limite de débit). Rien n'est refait si le dépôt Lieder n'a pas changé. Si moins de 90 % des chants passent, l'étape échoue sans toucher au site.
 - **CSP** : Verovio et abcjs écrivent des `<style>` et des attributs `style` ; ils sont retirés ou repassés par le CSSOM, sans assouplir la CSP.
 - **Son** : petit synthé piano maison (WebAudio), aucun fichier de son.
 - **Tests** : 107 tests unitaires, 33 cas e2e, pages anglaises et françaises vérifiées dans Chromium sans erreur de console.
@@ -218,7 +218,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 
 ## Historique
 
-- **10 déc. 2026** : outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Conversion des Lieder bloquée : le MuseScore 3.2 d'Ubuntu ne lit qu'environ la moitié des chants (enregistrés avec la 3.6), choix en attente. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
+- **10 déc. 2026** : outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Lieder : le MuseScore 3.2 d'Ubuntu ne lisait que la moitié des chants, la CI utilise donc l'AppImage officielle de MuseScore 3.6.2 (choix d'Alexandre) ; 1 300 chants sur 1 300 convertis (27 Mo sur R2) et bouton « Open in the score viewer » mis en ligne. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Bouton de langue habillé comme « Mode nuit », puis transformé en menu déroulant (drapeau + EN/FR).

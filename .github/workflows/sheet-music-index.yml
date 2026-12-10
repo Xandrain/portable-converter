@@ -1,0 +1,59 @@
+name: Sheet music index
+
+# Downloads the catalogues of IMSLP, Mutopia and OpenScore (web/scripts/sheet-music/fetch.mjs)
+# into web/data/sheet-music/, commits them when they changed and, on main, redeploys the
+# site (a commit pushed with GITHUB_TOKEN does not start the Web workflow by itself).
+# Every Monday (decided 2026-12-10), by hand, and on a claude/** branch when the script
+# changes (to build the first index while the tool is being written).
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["web/scripts/sheet-music/**", ".github/workflows/sheet-music-index.yml"]
+
+concurrency:
+  group: sheet-music-index-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the catalogues
+        # A source that fails keeps its previous file; the job still commits the others.
+        run: node web/scripts/sheet-music/fetch.mjs || echo "SOME_FAILED=1" >> "$GITHUB_ENV"
+      - name: Commit the changes
+        id: commit
+        run: |
+          git add web/data/sheet-music
+          if git diff --cached --quiet; then
+            echo "changed=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sheet music index: catalogues of $(date -u +%Y-%m-%d)"
+          git push
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+      - name: Redeploy the site
+        if: steps.commit.outputs.changed == 'yes' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run web.yml --ref main
+      - name: Report failed sources
+        if: env.SOME_FAILED == '1'
+        run: |
+          echo "::error::At least one catalogue could not be downloaded (see the first step). Its previous file is kept."
+          exit 1

@@ -5,6 +5,7 @@ import { stem } from "../output";
 import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { AsrChunk, AsrMessage, AsrRequest } from "./asr.worker";
 import { cutPoints, toSrt, toText, toVtt, type Segment } from "./subtitles";
+import { burnSubtitles } from "./burn";
 import { t, tn } from "../i18n";
 
 declare const __MODELS__: string;
@@ -15,6 +16,7 @@ const language = $<HTMLSelectElement>("cmb-language");
 const format = $<HTMLSelectElement>("cmb-format");
 const status = $("summary");
 const RATE = 16000;
+const VIDEO = /\.(mp4|m4v|mov|mkv|webm|avi)$/i;
 
 const SIZES: Record<string, string> = { base: "105 MB (Whisper base)", small: "280 MB (Whisper small)" };
 const show = (text: string) => (status.textContent = text);
@@ -90,6 +92,7 @@ const tool = mountTool({
   },
   settings: () => ({ model: model.value as keyof typeof WHISPER, language: language.value, format: format.value }),
   async run(file, s, progress): Promise<ToolOutput[]> {
+    if (s.format === "burn" && !VIDEO.test(file.name)) throw new Error(t("Only a video can get its subtitles in the picture. Choose SRT or VTT for a recording."));
     progress(null);
     show(t("Reading the audio…"));
     const audio = await decode(file);
@@ -110,6 +113,15 @@ const tool = mountTool({
         show(t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(loaded), total: formatSize(total) }));
       });
       for (const c of chunks) segments.push({ start: offset + c.start, end: Math.min(partEnd, offset + (c.end ?? partEnd - offset)), text: c.text });
+    }
+    if (s.format === "burn") {
+      const srt = toSrt(segments);
+      show(t("Writing the subtitles into the video…"));
+      const video = await burnSubtitles(file, srt, (f) => progress(f));
+      return [
+        { name: `${stem(file.name)} (${t("subtitled")}).mp4`, blob: video },
+        { name: `${stem(file.name)}.srt`, blob: new Blob([srt], { type: "application/x-subrip;charset=utf-8" }) },
+      ];
     }
     const text = s.format === "srt" ? toSrt(segments) : s.format === "vtt" ? toVtt(segments) : toText(segments);
     const type = s.format === "vtt" ? "text/vtt" : s.format === "srt" ? "application/x-subrip" : "text/plain";

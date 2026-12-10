@@ -31,6 +31,8 @@ export class SheetSearch {
   private readonly hay: string[];
   private readonly names: string[];
   private readonly weight: Float32Array;
+  /** 1 for the works with an OpenScore song this site serves as MusicXML (the score viewer opens it). */
+  private readonly viewable: Uint8Array;
 
   constructor(private readonly index: SheetIndex) {
     const count = new Map<number, number>();
@@ -47,18 +49,28 @@ export class SheetSearch {
       const sources = new Set(w[2].map((l) => l[0])).size;
       this.weight[i] = Math.log2(1 + (count.get(w[1]) ?? 0)) / 2 + (canon.has(w[1]) ? 4 : 0) + 1.5 * (sources - 1) - w[0].length / 60;
     });
+
+    const files = index.lieder?.files ?? {};
+    this.viewable = Uint8Array.from(index.works, (w) => (w[2].some((l) => l[0] === "o" && l[1] && l[1] in files) ? 1 : 0));
+  }
+
+  /** How many works the score viewer can open. */
+  get viewableCount(): number {
+    return this.viewable.reduce((a, b) => a + b, 0);
   }
 
   get size(): number {
     return this.index.works.length;
   }
 
-  search(query: string, limit: number): Results {
+  /** With viewable, only the works the score viewer opens, and an empty query lists them all. */
+  search(query: string, limit: number, viewable = false): Results {
     const words = normalize(query).split(" ").filter((w) => w && !STOP.has(w));
-    if (words.length === 0) return { total: 0, hits: [] };
+    if (words.length === 0 && !viewable) return { total: 0, hits: [] };
     const needles = words.map((w) => " " + w);
     const found: { i: number; score: number }[] = [];
     for (let i = 0; i < this.hay.length; i++) {
+      if (viewable && !this.viewable[i]) continue;
       const hay = this.hay[i];
       let ok = true;
       for (const n of needles) {

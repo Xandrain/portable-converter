@@ -25,6 +25,7 @@ const status = $("sheet-status");
 const list = $<HTMLOListElement>("sheet-results");
 const more = $<HTMLButtonElement>("sheet-more");
 const away = $("sheet-elsewhere");
+const viewable = $<HTMLInputElement>("sheet-viewable");
 const PAGE = 30;
 
 const worker = new Worker(new URL("./sheetMusic.worker.ts", import.meta.url), { type: "module" });
@@ -112,6 +113,11 @@ function render(hits: Hit[], total: number, query: string): void {
     ),
   );
   more.hidden = hits.length >= total;
+  if (viewable.checked) {
+    status.textContent = total === 0 ? t("No song found for “{query}”.", { query: query.trim() }) : tn(total, "{n} song opens in the score viewer.", "{n} songs open in the score viewer.", { n: count(total) });
+    away.hidden = true;
+    return;
+  }
   if (!query.trim()) {
     status.textContent = summary;
     away.hidden = true;
@@ -129,10 +135,12 @@ function search(): void {
   const url = new URL(location.href);
   if (query.trim()) url.searchParams.set("q", query.trim());
   else url.searchParams.delete("q");
+  if (viewable.checked) url.searchParams.set("viewer", "1");
+  else url.searchParams.delete("viewer");
   history.replaceState(null, "", url);
   if (!ready) return;
-  if (!query.trim()) return render([], 0, "");
-  worker.postMessage({ type: "search", id: ++asked, query, limit });
+  if (!query.trim() && !viewable.checked) return render([], 0, "");
+  worker.postMessage({ type: "search", id: ++asked, query, limit, viewable: viewable.checked });
 }
 
 worker.onmessage = (event: MessageEvent) => {
@@ -145,7 +153,11 @@ worker.onmessage = (event: MessageEvent) => {
       ? t("{n} works from IMSLP, Mutopia and OpenScore, updated {date}.", { n: count(msg.works), date })
       : t("{n} works from IMSLP, Mutopia and OpenScore.", { n: count(msg.works) });
     status.textContent = summary;
-    if (input.value.trim()) search();
+    if (msg.viewable > 0) {
+      $("sheet-viewable-n").textContent = `(${count(msg.viewable)})`;
+      $("sheet-filter").hidden = false;
+    } else viewable.checked = false;
+    if (input.value.trim() || viewable.checked) search();
   } else if (msg.type === "error") {
     status.textContent = t("The catalogue could not be loaded. Check your connection and reload the page.");
     status.classList.add("error");
@@ -166,6 +178,11 @@ $<HTMLFormElement>("sheet-form").addEventListener("submit", (e) => {
   clearTimeout(timer);
   search();
 });
+viewable.addEventListener("change", () => {
+  limit = PAGE;
+  search();
+  input.focus();
+});
 more.addEventListener("click", () => {
   limit += PAGE;
   search();
@@ -173,3 +190,4 @@ more.addEventListener("click", () => {
 
 const initial = new URL(location.href).searchParams.get("q");
 if (initial) input.value = initial;
+viewable.checked = new URL(location.href).searchParams.get("viewer") === "1";

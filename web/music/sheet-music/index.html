@@ -17,6 +17,7 @@
       <form id="sheet-form" class="sheet-search" role="search">
         <label for="sheet-q" class="search-label">Title, composer or catalogue number</label>
         <input id="sheet-q" type="search" autocomplete="off" spellcheck="false" placeholder="chopin nocturne op 9, bwv 1007…" aria-controls="sheet-results" aria-describedby="sheet-status" />
+        <label class="sheet-filter" id="sheet-filter" hidden><input id="sheet-viewable" type="checkbox" /> <span><span>Only the songs that open in the score viewer</span> <span id="sheet-viewable-n" class="sheet-filter-n"></span></span></label>
         <p id="sheet-status" class="note" aria-live="polite">Loading the catalogue…</p>
       </form>
 

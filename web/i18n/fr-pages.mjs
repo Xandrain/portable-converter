@@ -557,4 +557,5 @@ export const FR_PAGES = {
   "ABC music notation, by Paul Rosen and Gregory Dyke": "notation musicale ABC, de Paul Rosen et Gregory Dyke",
   "reading and writing MIDI files": "lecture et écriture des fichiers MIDI",
   "Music tools: MIDI files and playback": "Outils musicaux : fichiers MIDI et lecture",
+  "Only the songs that open in the score viewer": "Seulement les chants qui s’ouvrent dans la visionneuse",
 };

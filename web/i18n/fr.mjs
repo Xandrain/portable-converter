@@ -533,4 +533,8 @@ export const FR = {
   "Density, register, loudness, pulse and tonality of a MIDI improvisation, second by second.": "Densité, registre, nuances, pulsation et tonalité d’une improvisation MIDI, seconde par seconde.",
   "Write a song book": "Écrire un carnet de chants",
   "Melodies, chords and lyrics in ABC, transposed and printed large.": "Mélodies, accords et paroles en ABC, transposés et imprimés en grand.",
+  // sheet music: filter of the songs the score viewer opens
+  "No song found for “{query}”.": "Aucun chant trouvé pour « {query} ».",
+  "{n} song opens in the score viewer.": "{n} chant s’ouvre dans la visionneuse.|{n} chants s’ouvrent dans la visionneuse.",
+  "{n} songs open in the score viewer.": "{n} chant s’ouvre dans la visionneuse.|{n} chants s’ouvrent dans la visionneuse.",
 };

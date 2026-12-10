@@ -125,4 +125,15 @@ describe("search", async () => {
     expect(displayName("Various")).toBe("Various");
     expect(s.search("gymnopedies", 1).hits[0]).toMatchObject({ composer: "Erik Satie", composerKey: "Satie, Erik" });
   });
+
+  it("lists only the songs the score viewer opens, all of them with no words", () => {
+    const withLieder = structuredClone(index);
+    withLieder.works[0][2].push(["o", "123"]);
+    withLieder.lieder = { key: "openscore-lieder/x.bin", files: { "123": [0, 10] } };
+    const v = new SheetSearch(withLieder);
+    expect(v.viewableCount).toBe(1);
+    expect(v.search("", 10, true).hits.map((h) => h.title)).toEqual([withLieder.works[0][0]]);
+    expect(v.search("", 10).total).toBe(0);
+    expect(v.search("gymnopedies", 10, true).total).toBe(0);
+  });
 });

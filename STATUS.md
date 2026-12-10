@@ -72,6 +72,7 @@ Demandés le 10 déc. après l'audit des logiciels libres pour la musicothérapi
 
 - **Branchement avec la recherche de partitions (choix d'Alexandre, 10 déc.)** : liens dans les deux sens, et les ~1 350 Lieder d'OpenScore (CC0) convertis en MusicXML et servis par le site. Un bouton « Open in the score viewer » apparaît sur ces résultats.
 - **Lieder** : la CI hebdomadaire (`sheet-music-index.yml`) convertit les fichiers MuseScore avec l'AppImage officielle de MuseScore 3.6.2 (empreinte SHA-256 vérifiée, écran virtuel Xvfb ; environ 30 min), les met bout à bout dans un seul fichier sur R2 (`/tools/engines/openscore-lieder/<empreinte>.bin`), et chaque chant est lu par une requête Range (une seule requête, sous la limite de débit). Rien n'est refait si le dépôt Lieder n'a pas changé. Si moins de 90 % des chants passent, l'étape échoue sans toucher au site.
+- **Filtre (demandé le 10 déc.)** : dans la recherche de partitions, une case « Only the songs that open in the score viewer » limite la recherche aux 1 300 Lieder ouvrables ; sans mot, elle les liste tous. Adresse partageable avec `?viewer=1`.
 - **CSP** : Verovio et abcjs écrivent des `<style>` et des attributs `style` ; ils sont retirés ou repassés par le CSSOM, sans assouplir la CSP.
 - **Son** : petit synthé piano maison (WebAudio), aucun fichier de son.
 - **Tests** : 107 tests unitaires, 33 cas e2e, pages anglaises et françaises vérifiées dans Chromium sans erreur de console.

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Easy reading for dyslexia: spacing, fonts, reading guide, coloured syllables · haineaux.com</title>
+    <meta name="description" content="Paste a text or open a file and read it your way: larger letters, more space between lines, letters and words, the OpenDyslexic font, tinted backgrounds, a reading guide and French syllables in colour. Free, in your browser: nothing is uploaded." />
+    <link rel="canonical" href="https://haineaux.com/tools/access/easy-read/" />
+  </head>
+  <body>
+    <!--#sitebar group="access" page="Easy reading"-->
+    <header class="wrap intro">
+      <h1>Read more easily</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="text-box" aria-label="Text">
+            <div class="row between text-head">
+              <label for="txt" class="text-label">Text</label>
+              <span class="row">
+                <button id="btn-file" type="button" title="Or drop it on the page">Open a file…</button>
+                <button id="btn-edit" type="button" class="link" hidden>Edit the text</button>
+              </span>
+            </div>
+            <textarea id="txt" class="text-input" rows="12" spellcheck="false" placeholder="Paste or type a text here, or open a TXT, Markdown or PDF file."></textarea>
+            <input id="pick-file" type="file" accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf" hidden />
+          </section>
+          <p class="drop-note">The text never leaves this device.</p>
+          <p id="status" class="note" aria-live="polite"></p>
+          <article id="page" class="easy-page" tabindex="0" aria-label="Text to read" hidden>
+            <div id="guide" class="reading-guide" aria-hidden="true" hidden></div>
+            <div id="page-text"></div>
+          </article>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-letters">
+            <h2 id="h-letters">Letters</h2>
+            <label class="field">Font
+              <select id="cmb-font">
+                <option value="atkinson" selected>Atkinson Hyperlegible</option>
+                <option value="opendyslexic">OpenDyslexic</option>
+                <option value="sans">Your system's sans serif</option>
+                <option value="serif">A serif font</option>
+              </select>
+            </label>
+            <label class="field">Size
+              <select id="cmb-size">
+                <option value="1.1">Normal</option>
+                <option value="1.35" selected>Large</option>
+                <option value="1.7">Very large</option>
+                <option value="2.2">Huge</option>
+              </select>
+            </label>
+            <label class="field">Letters
+              <select id="cmb-letters">
+                <option value="0">Normal spacing</option>
+                <option value="0.06" selected>Wider</option>
+                <option value="0.12">Much wider</option>
+              </select>
+            </label>
+            <label class="field">Words
+              <select id="cmb-words">
+                <option value="0">Normal spacing</option>
+                <option value="0.16" selected>Wider</option>
+                <option value="0.35">Much wider</option>
+              </select>
+            </label>
+          </section>
+          <section class="group" aria-labelledby="h-page">
+            <h2 id="h-page">Page</h2>
+            <label class="field">Lines
+              <select id="cmb-lines">
+                <option value="1.5">Close</option>
+                <option value="1.9" selected>Spaced</option>
+                <option value="2.4">Widely spaced</option>
+              </select>
+            </label>
+            <label class="field">Width
+              <select id="cmb-width">
+                <option value="45">Narrow</option>
+                <option value="60" selected>Medium</option>
+                <option value="80">Wide</option>
+              </select>
+            </label>
+            <label class="field">Colours
+              <select id="cmb-colors">
+                <option value="page" selected>Like this page</option>
+                <option value="cream">Black on cream</option>
+                <option value="blue">Black on light blue</option>
+                <option value="green">Black on light green</option>
+                <option value="yellow">Black on yellow</option>
+                <option value="dark">Light on dark</option>
+              </select>
+            </label>
+            <label class="check"><input id="chk-guide" type="checkbox" /> Reading guide (follows the pointer, or the arrow keys)</label>
+            <label class="check"><input id="chk-syllables" type="checkbox" /> Syllables in two colours (French)</label>
+            <label class="check"><input id="chk-left" type="checkbox" checked /> Text aligned left, no justification</label>
+          </section>
+          <section class="actions" aria-label="Read">
+            <div class="action-buttons">
+              <button id="btn-show" type="button" class="primary" disabled>Show for reading</button>
+            </div>
+            <div class="action-buttons">
+              <button id="btn-print" type="button" disabled>Print</button>
+              <button id="btn-listen" type="button" disabled>Listen to it</button>
+            </div>
+          </section>
+          <p class="credit">OpenDyslexic by Abbie Gonzalez (OFL-1.1). Syllables after the school rules that LireCouleur also follows. <a href="/tools/licenses/">Licenses</a></p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/access/easyRead.ts"></script>
+  </body>
+</html>

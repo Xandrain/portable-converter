@@ -54,3 +54,42 @@
 .verdicts th[scope="row"] { font-weight: 400; }
 .verdicts .pass { color: var(--accent); font-weight: 600; }
 .verdicts .fail { color: var(--error); font-weight: 600; }
+
+/* Read more easily: the page laid out with the reader's settings (set by easyRead.ts). */
+@font-face { font-family: "OpenDyslexic"; src: url("/fonts/opendyslexic.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "OpenDyslexic"; src: url("/fonts/opendyslexic-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+.easy-page {
+  position: relative; overflow: hidden; margin-top: 24px; padding: 28px 32px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); color: var(--ink);
+  font-size: var(--easy-size, 1.35rem); line-height: var(--easy-lines, 1.9);
+  letter-spacing: var(--easy-letters, 0.06em); word-spacing: var(--easy-words, 0.16em);
+}
+.easy-page:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#page-text { max-width: var(--easy-width, 60ch); position: relative; }
+#page-text p { margin: 0 0 1.2em; text-align: left; hyphens: none; }
+.easy-page.justified #page-text p { text-align: justify; }
+.easy-page[data-font="atkinson"] { font-family: var(--font-ui); }
+.easy-page[data-font="opendyslexic"] { font-family: "OpenDyslexic", var(--font-ui); }
+.easy-page[data-font="sans"] { font-family: system-ui, -apple-system, "Segoe UI", Verdana, sans-serif; }
+.easy-page[data-font="serif"] { font-family: Georgia, "Times New Roman", serif; }
+.easy-page[data-colors="cream"] { background: #fbf5e3; color: #1a1917; }
+.easy-page[data-colors="blue"] { background: #dcebf7; color: #111; }
+.easy-page[data-colors="green"] { background: #dff1dc; color: #111; }
+.easy-page[data-colors="yellow"] { background: #fff6a8; color: #111; }
+.easy-page[data-colors="dark"] { background: #1d1f22; color: #f1efe8; }
+/* Syllables: two colours that stay readable on every background above. */
+.syl-a { color: #0b4fa3; }
+.syl-b { color: #b3261e; }
+.easy-page[data-colors="dark"] .syl-a { color: #8cc4ff; }
+.easy-page[data-colors="dark"] .syl-b { color: #ff9c8f; }
+:root[data-theme="dark"] .easy-page[data-colors="page"] .syl-a { color: #8cc4ff; }
+:root[data-theme="dark"] .easy-page[data-colors="page"] .syl-b { color: #ff9c8f; }
+.word { white-space: nowrap; }
+/* Reading guide: one line clear, the rest dimmed. */
+.reading-guide { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.28); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); z-index: 1; }
+@media print {
+  body > *:not(main), main .controls, main .input > *:not(#page) { display: none !important; }
+  .workspace { display: block; }
+  .easy-page { border: none; padding: 0; margin: 0; }
+  .reading-guide { display: none; }
+}

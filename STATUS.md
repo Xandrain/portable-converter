@@ -169,7 +169,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 - Alerte de sécurité zod dans la librairie de détourage : sans risque réel, elle ne valide que notre propre configuration.
 - HSTS sur tout le domaine et ligne sitemap dans le robots.txt du site principal : à régler côté haineaux.com, hors de ce dépôt.
 
-### Recherche de partitions (10 déc., sur la branche `claude/project-thread-khq13v`)
+### Recherche de partitions (en ligne depuis le 10 déc., commit 35a787b)
 
 | Point | Détail |
 |---|---|
@@ -197,7 +197,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 
 ## Historique
 
-- **10 déc. 2026** : outil de recherche de partitions (IMSLP, Mutopia, OpenScore) sur une branche, index mis à jour chaque semaine.
+- **10 déc. 2026** : outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Bouton de langue habillé comme « Mode nuit », puis transformé en menu déroulant (drapeau + EN/FR).

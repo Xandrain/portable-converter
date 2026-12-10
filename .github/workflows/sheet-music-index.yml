@@ -34,6 +34,35 @@ jobs:
       - name: Download the catalogues
         # A source that fails keeps its previous file; the job still commits the others.
         run: node web/scripts/sheet-music/fetch.mjs || echo "SOME_FAILED=1" >> "$GITHUB_ENV"
+      # The OpenScore Lieder as MusicXML, for "Open in the score viewer" (decided 2026-12-10).
+      # Skipped when the Lieder repository has not changed; needs the Cloudflare secrets of
+      # web.yml to upload the file to R2.
+      - name: Convert the OpenScore Lieder to MusicXML
+        if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+        run: |
+          git clone --depth 1 https://github.com/OpenScore/Lieder /tmp/lieder
+          if grep -qx "$(git -C /tmp/lieder rev-parse HEAD)" web/data/sheet-music/openscore-blob.txt 2>/dev/null; then
+            echo "Lieder unchanged: nothing to convert."
+          else
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends musescore3
+            node web/scripts/sheet-music/lieder.mjs /tmp/lieder /tmp/lieder-out || echo "SOME_FAILED=1" >> "$GITHUB_ENV"
+          fi
+      - name: Upload the Lieder file to R2
+        if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -f /tmp/lieder-out/lieder.bin ]; then
+            npm ci --no-audit --no-fund
+            node scripts/sheet-music/upload-lieder.mjs /tmp/lieder-out || {
+              # Not uploaded: keep the previous index files, so the site never points to a missing file.
+              git checkout -- data/sheet-music/openscore-files.tsv data/sheet-music/openscore-blob.txt 2>/dev/null || rm -f data/sheet-music/openscore-files.tsv data/sheet-music/openscore-blob.txt
+              echo "SOME_FAILED=1" >> "$GITHUB_ENV"
+            }
+          fi
       - name: Commit the changes
         id: commit
         run: |

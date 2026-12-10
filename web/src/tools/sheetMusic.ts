@@ -8,7 +8,8 @@ import indexUrl from "virtual:sheet-music-index";
 import { elsewhere, linkUrl, type Link } from "../../shared/sheetmusic.mjs";
 import type { Hit } from "./sheetMusicSearch";
 import { registerServiceWorker } from "../sw";
-import { LANG, t, tn } from "../i18n";
+import { handFiles } from "../handoff";
+import { href, LANG, t, tn } from "../i18n";
 
 registerServiceWorker();
 
@@ -31,6 +32,8 @@ let ready = false;
 let summary = "";
 let asked = 0;
 let limit = PAGE;
+/** OpenScore songs this site serves as MusicXML (scripts/sheet-music/lieder.mjs). */
+let lieder: { key: string; files: Record<string, [number, number]> } | null = null;
 
 const count = (n: number) => n.toLocaleString(LANG === "fr" ? "fr-FR" : "en-US");
 
@@ -52,8 +55,36 @@ function linkLabel(link: Link, hit: Hit): string {
 }
 
 // Inside a folded list the library is already named: a piece's button shows only its name.
-const linkNode = (link: Link, hit: Hit, short = false) =>
-  el("a", { className: "button", href: linkUrl(link, hit.title, hit.composerKey), target: "_blank", rel: "noopener" }, short && link[2] ? linkLabel(link, hit).replace(/^.*? · /, "") : linkLabel(link, hit));
+// An OpenScore song this site serves as MusicXML also gets a button to open it in the viewer.
+function linkNode(link: Link, hit: Hit, short = false): Node {
+  const a = el("a", { className: "button", href: linkUrl(link, hit.title, hit.composerKey), target: "_blank", rel: "noopener" }, short && link[2] ? linkLabel(link, hit).replace(/^.*? · /, "") : linkLabel(link, hit));
+  const where = link[0] === "o" && link[1] ? lieder?.files[link[1]] : undefined;
+  if (!where || !lieder) return a;
+  const open = el("button", { type: "button", className: "button" }, t("Open in the score viewer"));
+  const key = lieder.key;
+  open.addEventListener("click", () => void openInViewer(key, where, hit.title, open));
+  const both = document.createDocumentFragment();
+  both.append(a, open);
+  return both;
+}
+
+/** Fetches one song from the Lieder file (an HTTP range of this site) and hands it to the viewer. */
+async function openInViewer(key: string, [offset, length]: [number, number], title: string, button: HTMLButtonElement): Promise<void> {
+  button.disabled = true;
+  try {
+    const res = await fetch(`/tools/engines/${key}`, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
+    if (res.status !== 206 && res.status !== 200) throw new Error(`HTTP ${res.status}`);
+    let bytes = await res.arrayBuffer();
+    if (res.status === 200) bytes = bytes.slice(offset, offset + length);
+    const target = href("/tools/music/score-viewer/");
+    const file = new File([bytes], `${title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "score"}.mxl`, { type: "application/vnd.recordare.musicxml" });
+    await handFiles(target, [{ file, folder: "" }]);
+    location.assign(target);
+  } catch {
+    button.disabled = false;
+    status.textContent = t("This score could not be opened. Check your connection and try again.");
+  }
+}
 
 /** One button per link; a library with more than 3 pieces (Goldberg: 32 PDFs) folds them in a list. */
 function linkNodes(hit: Hit): Node[] {
@@ -108,6 +139,7 @@ worker.onmessage = (event: MessageEvent) => {
   const msg = event.data;
   if (msg.type === "ready") {
     ready = true;
+    lieder = msg.lieder;
     const date = dateText(msg.date);
     summary = date
       ? t("{n} works from IMSLP, Mutopia and OpenScore, updated {date}.", { n: count(msg.works), date })

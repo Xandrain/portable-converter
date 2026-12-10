@@ -13,7 +13,7 @@ self.onmessage = async (event: MessageEvent) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const index = (await res.json()) as SheetIndex;
       engine = new SheetSearch(index);
-      postMessage({ type: "ready", works: engine.size, date: index.date });
+      postMessage({ type: "ready", works: engine.size, date: index.date, lieder: index.lieder ?? null });
     } catch (err) {
       postMessage({ type: "error", message: String(err) });
     }

@@ -95,9 +95,10 @@ export function parseTsv(tsv) {
  *   ["m", pdf, note]    Mutopia A4 PDF (path under mutopiaproject.org/ftp/), or "#<id>"
  *                       for its page when it has no single PDF
  *   ["o", id, note]     OpenScore score on musescore.com
+ * and `lieder`, when the OpenScore songs are served as MusicXML: { key, files: { id: [offset, length] } }.
  * Works are sorted by composer then title.
  */
-export function buildIndex({ imslp = "", mutopia = "", openscore = "" }, date = "") {
+export function buildIndex({ imslp = "", mutopia = "", openscore = "", openscoreFiles = "", openscoreBlob = "" }, date = "") {
   /** @type {{title: string, composer: string, links: any[]}[]} */
   const works = [];
   const byComposer = new Map(); // composer -> { full: Map, base: Map, title: Map }
@@ -204,7 +205,16 @@ export function buildIndex({ imslp = "", mutopia = "", openscore = "" }, date = 
   const ORDER = { i: 0, o: 1, m: 2 };
   const num = (l) => Number(/\d+/.exec(l[2] ?? "")?.[0] ?? 0);
   const sorted = (links) => [...links].sort((a, b) => ORDER[a[0]] - ORDER[b[0]] || num(a) - num(b));
-  return { date, composers, works: works.map((w) => [w.title, ci.get(w.composer), sorted(w.links).map(trim)]) };
+  const index = { date, composers, works: works.map((w) => [w.title, ci.get(w.composer), sorted(w.links).map(trim)]) };
+  // OpenScore songs served as MusicXML by this site (scripts/sheet-music/lieder.mjs): where
+  // each one is in the file at /tools/engines/<key>.
+  const key = openscoreBlob.trim().split("\n")[0]?.trim();
+  if (key && openscoreFiles) {
+    const files = {};
+    for (const r of parseTsv(openscoreFiles)) if (r.id) files[r.id] = [Number(r.offset), Number(r.length)];
+    index.lieder = { key, files };
+  }
+  return index;
 }
 
 // ------------------------------------------------------------------ links

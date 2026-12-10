@@ -1,7 +1,8 @@
-import { oldConverterRedirect } from "./redirects";
+import { httpsRedirect, oldConverterRedirect } from "./redirects";
 
-// Serves /tools/engines/<key> from R2, redirects the old converter address /tools/convert/
-// to /tools/converters/, and serves everything else from the static assets.
+// Sends plain-HTTP visits to HTTPS, serves /tools/engines/<key> from R2, redirects the old
+// converter address /tools/convert/ to /tools/converters/, and serves everything else from
+// the static assets.
 interface Env {
   ASSETS: Fetcher;
   ENGINES: R2Bucket;
@@ -27,6 +28,8 @@ const TYPES: Record<string, string> = {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const secure = httpsRedirect(url);
+    if (secure) return Response.redirect(secure, 301);
     if (url.pathname === "/tools") return Response.redirect(`${url.origin}/tools/${url.search}`, 301);
     if (url.pathname.startsWith(ENGINES_PREFIX)) return cachedEngine(request, env, url, ctx);
     const moved = oldConverterRedirect(url);

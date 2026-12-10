@@ -1,3 +1,15 @@
+/**
+ * haineaux.com answers plain HTTP too, and the zone does not upgrade it ("Always Use HTTPS"
+ * is a zone-wide setting, left to the site owner). The Worker upgrades every /tools request
+ * itself, keeping path and query. Local previews (wrangler dev on localhost) are left alone.
+ * No HSTS header on purpose: it would bind the whole domain, which /tools does not own.
+ */
+export function httpsRedirect(url: URL): string | null {
+  if (url.protocol !== "http:") return null;
+  if (url.hostname !== "haineaux.com" && !url.hostname.endsWith(".haineaux.com")) return null;
+  return `https://${url.host}${url.pathname}${url.search}`;
+}
+
 const OLD_CONVERTER = "/tools/convert";
 
 /**

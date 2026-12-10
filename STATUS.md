@@ -195,10 +195,11 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 - Pas de serveur : tout est converti dans le navigateur.
 - Restent réservés à l'exe : Office vers PDF, documents Writer, Markdown vers PDF, Compress PDF et PDF vers Word. Le site renvoie vers l'app Windows.
 - Règle WAF de limitation de débit sur `/tools/engines/` : créée par Alexandre le 9 décembre.
+- HTTP vers HTTPS (choix d'Alexandre le 10 déc.) : le Worker renvoie toute adresse `http://haineaux.com/tools…` vers `https://` (301, chemin et paramètres gardés). Le Worker passe donc en premier sur toutes les requêtes `/tools`, ce qui les compte dans le quota gratuit de 100 000 requêtes par jour. Pas de HSTS, et le réglage « Always Use HTTPS » de la zone reste au choix du propriétaire du domaine.
 
 ## Historique
 
-- **10 déc. 2026** : lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
+- **10 déc. 2026** : redirection HTTP vers HTTPS pour `/tools` (branche `claude/project-thread-5cxo44`, en attente d'accord pour la mise en ligne). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.
   - Bouton de langue habillé comme « Mode nuit », puis transformé en menu déroulant (drapeau + EN/FR).

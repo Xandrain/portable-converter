@@ -81,6 +81,10 @@ const tool = mountTool({
   accepts: ["mp3", "wav", "m4a", "aac", "flac", "ogg", "oga", "opus", "mp4", "m4v", "mov", "mkv", "webm", "avi"],
   zipName: "transcripts.zip",
   totals: false,
+  // Whisper small, and FFmpeg drawing the subtitles into a video, need much memory.
+  get heavy() {
+    return model.value === "small" || format.value === "burn";
+  },
   engine: {
     get size() {
       return SIZES[model.value];
@@ -130,3 +134,4 @@ const tool = mountTool({
   },
 });
 model.addEventListener("change", () => tool.refresh());
+format.addEventListener("change", () => tool.refresh());

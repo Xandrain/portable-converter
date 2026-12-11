@@ -59,6 +59,8 @@
   font: 0.95rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--ink);
   background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius);
 }
+/* iPhone Safari zooms into a field whose text is under 16 px. */
+@media (pointer: coarse) { .song-editor textarea { font-size: 16px; } }
 .song-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 12px 0; }
 .song-tools label { display: inline-flex; align-items: center; gap: 8px; }
 .song-tools select { width: auto; }

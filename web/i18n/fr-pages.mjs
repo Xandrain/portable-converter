@@ -666,6 +666,7 @@ export const FR_PAGES = {
   "Background@accessibility/color-vision": "Fond",
   "Background colour": "Couleur du fond",
   "Click the image to take a colour from it.": "Cliquez sur l’image pour y prendre une couleur.",
+  "Tap the image to take a colour from it.": "Touchez l’image pour y prendre une couleur.",
   "Sample text": "Texte d’exemple",
   "in bold": "en gras",
   "Save the images": "Enregistrer les images",

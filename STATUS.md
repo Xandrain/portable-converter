@@ -3,7 +3,7 @@
 Suivi de l'avancement de Universal Converter (application Windows portable et version web).
 Ce fichier est mis à jour à chaque étape.
 
-**Dernière mise à jour : 10 décembre 2026**
+**Dernière mise à jour : 11 décembre 2026**
 
 ## En bref
 
@@ -246,9 +246,27 @@ Demande d'Alexandre : les sous-titres en direct affichaient « The microphone is
 - **Micro, correction** (`web/src/access/mic.ts`) : le message dit maintenant où toucher selon l'appareil : Safari iPhone (aA › Réglages du site web › Microphone), Chrome/Firefox sur iPhone (Réglages › Apps › navigateur › Microphone), Android (icône à gauche de l'adresse › Autorisations, sinon Paramètres › Applications), navigateur intégré d'une app (ouvrir dans Safari/Chrome), micro occupé par un appel. Le contexte audio est créé au toucher de Démarrer (Safari), micro repris sans réglages s'il refuse les options.
 - **Plein écran sur iPhone** : Safari iPhone n'a pas de plein écran pour un élément ; les sous-titres remplissent alors la fenêtre, avec « Exit full screen » en bas.
 
+**Audit mobile de toutes les pages** (hub, convertisseurs, images, PDF, médias, musique, accessibilité, recherche de partitions ; EN et FR ; iPhone SE, iPhone 15, Pixel 7 en émulation Chromium) :
+
+| Constat | Correction |
+|---|---|
+| Aucune page ne déborde en largeur, textes « Drop… » déjà remplacés par « Choose… » au doigt | Rien à faire |
+| Cases à cocher de 18 px, parfois écrasées par un long libellé | 22 px au doigt, jamais écrasées, libellé entier cliquable (44 px) ; menu de langue et « Mode nuit » à 40 px |
+| Carnet de chants : champ ABC en 15 px, Safari iPhone zoome dessus | 16 px au doigt |
+| Bouton « Choose a folder… » : Android n'ouvre que des fichiers, iPhone seulement depuis iOS 18.4 | Bouton (et « Include subfolders ») masqué là où il ne marche pas |
+| Lecture à voix haute : le son était créé après le chargement de la voix, Safari iPhone le laisse muet ; le bouton silence de l'iPhone coupe le son web | Son créé au toucher, page déclarée « lecture » (joue même en silencieux) ; idem pour le synthé des outils musicaux |
+| Photos et vidéos téléchargées vont dans Fichiers, pas dans Photos | Bouton « Share… » à côté de Download sur téléphone : feuille de partage (Enregistrer l'image / la vidéo, ou une autre app). Rien ne passe par le site |
+| Outils lourds (LibreOffice, Python/pdf2docx, Whisper small, Florence-2, incrustation vidéo) | Phrase sur téléphone : peut manquer de mémoire, un ordinateur est plus sûr ; seuil « fichier très gros » à 300 Mo sur Android aussi ; 2 images traitées à la fois au lieu de 4 |
+| Profil d'improvisation : « Try Chrome, Edge or Firefox » sur iPhone, alors qu'aucun navigateur iPhone n'a le MIDI | Message propre à l'iPhone : enregistrer sur le clavier ou une app, puis ouvrir le fichier MIDI |
+| « Click the image… », « Click again to delete » | « Tap… » au doigt, « Press again to delete » |
+| Bouton principal resté vert à côté de « Download » sur les outils | Repasse en blanc comme sur le convertisseur |
+
+- **Vérifié** : COOP/COEP et SharedArrayBuffer existent sur Safari iPhone depuis iOS 15.2 ; WebCodecs déjà testé avant usage (repli FFmpeg) ; aucun survol ni glisser obligatoire (organiser un PDF a ses flèches).
+- **Tests** : 121 tests unitaires (dont 2 nouveaux pour le micro), e2e 40 cas OK sur bureau, Pixel 7, iPhone 15 et iPhone SE (`DEVICE="Pixel 7" npm run e2e`). WebKit n'est pas installé dans cet environnement : Safari réel non testé, seule son identité est simulée dans Chromium.
+
 ## Historique
 
-- **11 déc. 2026** : sous-titres en direct : message du micro adapté au téléphone (iPhone, Android, navigateur intégré), plein écran de secours sur iPhone. Audit mobile de /tools en cours.
+- **11 déc. 2026** : sous-titres en direct : message du micro adapté au téléphone (iPhone, Android, navigateur intégré), plein écran de secours sur iPhone. Audit mobile de toutes les pages /tools et corrections (branche `claude/project-thread-3uyzji`, en attente de mise en ligne).
 - **10 déc. 2026** : outils d'accessibilité (sous-titres en direct, lecture à voix haute, lecture facilitée, daltonisme, texte alternatif, sous-titres incrustés) préparés sur une branche, en attente de mise en ligne. outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Lieder : le MuseScore 3.2 d'Ubuntu ne lisait que la moitié des chants, la CI utilise donc l'AppImage officielle de MuseScore 3.6.2 (choix d'Alexandre) ; 1 300 chants sur 1 300 convertis (27 Mo sur R2) et bouton « Open in the score viewer » mis en ligne. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**
   - Site en français : sélecteur EN · FR, toutes les pages sous `/tools/fr/`.

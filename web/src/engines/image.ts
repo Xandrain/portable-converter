@@ -6,6 +6,7 @@ import { ConversionError, type Engine, type EngineContext, type OutputFile, type
 import { outputExtension } from "../formats";
 import { stem } from "../output";
 import { t } from "../i18n";
+import { MOBILE } from "../device";
 
 class MagickWorker {
   private readonly worker = new Worker(new URL("./magick.worker.ts", import.meta.url), { type: "module" });
@@ -91,7 +92,9 @@ class MagickPool {
   }
 }
 
-const CONCURRENCY = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+// Each worker holds a whole decoded image (a 48 MP photo is about 200 MB): two at most
+// on a phone, whose tab is stopped far sooner than a computer's.
+const CONCURRENCY = Math.max(1, Math.min(MOBILE ? 2 : 4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
 export const magickPool = new MagickPool(CONCURRENCY);
 
 /** Convert image bytes with the plan for `output` and the task's settings. */

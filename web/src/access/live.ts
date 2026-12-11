@@ -15,6 +15,7 @@ import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
 import { t } from "../i18n";
 import { detectDevice, micAdvice, micPermission } from "./mic";
+import { heavyNote } from "../limits";
 
 declare const __MODELS__: string;
 
@@ -362,7 +363,10 @@ async function refreshEngines(): Promise<void> {
   const model = engine.value as keyof typeof WHISPER;
   const { repo, revision } = WHISPER[model];
   const cached = await isCached(new URL(`${__MODELS__}${repo}/${revision}/onnx/decoder_model_merged_quantized.onnx`, location.href).href);
-  engineHint.textContent = cached ? t("Whisper is on this device: it works offline.") : t("Whisper is downloaded once ({size}), then works offline.", { size: formatSize(SIZES[model]) });
+  engineHint.textContent = [
+    cached ? t("Whisper is on this device: it works offline.") : t("Whisper is downloaded once ({size}), then works offline.", { size: formatSize(SIZES[model]) }),
+    model === "small" ? heavyNote() : "",
+  ].filter(Boolean).join(" ");
 }
 engine.addEventListener("change", () => void refreshEngines());
 

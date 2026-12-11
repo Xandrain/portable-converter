@@ -13,6 +13,7 @@ import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
 import { registerServiceWorker } from "../sw";
 import { formatNumber, t, tn } from "../i18n";
+import { IOS } from "../device";
 
 registerServiceWorker();
 
@@ -219,7 +220,10 @@ function listInputs(): void {
 
 $("btn-connect").addEventListener("click", async () => {
   if (!("requestMIDIAccess" in navigator)) {
-    status.textContent = t("This browser cannot use MIDI keyboards. Try Chrome, Edge or Firefox.");
+    // Every browser on iPhone and iPad is Safari underneath: none of them has Web MIDI.
+    status.textContent = IOS
+      ? t("iPhone and iPad browsers cannot use MIDI keyboards. Record on the keyboard or in a music app, then open the MIDI file here.")
+      : t("This browser cannot use MIDI keyboards. Try Chrome, Edge or Firefox.");
     status.classList.add("error");
     return;
   }

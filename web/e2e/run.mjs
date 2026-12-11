@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 // Playwright from the project if installed, else the global one.
 const require = createRequire(import.meta.url);
-const { chromium } = (() => {
+const { chromium, devices } = (() => {
   try {
     return require("playwright");
   } catch {
@@ -21,6 +21,8 @@ const { chromium } = (() => {
 })();
 
 const BASE = process.env.BASE ?? "http://localhost:4173";
+// DEVICE="Pixel 7" or "iPhone 15": the same checks as on that phone (screen, touch, user agent).
+const SCREEN = process.env.DEVICE ? { ...devices[process.env.DEVICE] } : { viewport: { width: 1280, height: 900 } };
 // Given as bytes: Playwright does not pass a file whose path has non-ASCII characters.
 const FX = (name) => ({ name, mimeType: "application/octet-stream", buffer: readFileSync(fileURLToPath(new URL("fixtures/", import.meta.url)) + name) });
 const filter = process.argv[2] ?? "";
@@ -74,7 +76,7 @@ const browser = await chromium.launch();
 const report = [];
 for (const [name, path, files, setup, expect] of CASES) {
   if (filter && !name.includes(filter)) continue;
-  const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 900 } });
+  const ctx = await browser.newContext({ acceptDownloads: true, ...SCREEN });
   const page = await ctx.newPage();
   const foreign = [];
   const consoleErrors = [];
@@ -169,7 +171,7 @@ const PAGE_CASES = [
 ];
 for (const [name, path, check] of PAGE_CASES) {
   if (filter && !name.includes(filter)) continue;
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ctx = await browser.newContext({ ...SCREEN });
   const page = await ctx.newPage();
   const foreign = [];
   const cspConsole = [];

@@ -139,6 +139,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .primary:hover:not(:disabled), .button.primary:hover { background: var(--accent); filter: brightness(1.08); }
 :root[data-theme="dark"] .primary:hover:not(:disabled), :root[data-theme="dark"] .button.primary:hover { filter: brightness(1.06); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+/* Never squeezed by a long label beside it; larger under a finger, the whole label a 44 px target. */
+input[type="checkbox"], input[type="radio"] { flex-shrink: 0; }
+@media (pointer: coarse) {
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
+  label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 44px; }
+  .theme-toggle, .lang-switch summary { min-height: 40px; }
+}
 
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }

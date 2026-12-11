@@ -71,10 +71,10 @@ select, input:not([type]) {
 .actions progress::-moz-progress-bar { background: var(--accent); border-radius: 2px; }
 .eta { margin: -4px 0 0; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .summary { margin: 0; min-height: 1.5em; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.action-buttons { display: flex; gap: 10px; }
+.action-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .action-buttons > * { flex: 1; min-height: 46px; font-size: 1.05rem; }
 /* Once the result is ready, Download is the main action and Convert steps back. */
-.action-buttons:has(#download:not([hidden])) #btn-convert { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
+.action-buttons:has(#download:not([hidden])) :is(#btn-convert, #btn-run) { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
 
 
 /* The Windows app: one link under the Convert button. */

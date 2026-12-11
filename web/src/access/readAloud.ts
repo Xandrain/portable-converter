@@ -14,6 +14,7 @@ import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
 import { takeFiles } from "../handoff";
 import { LANG, t } from "../i18n";
+import { newAudioContext } from "../audio";
 import { readText, sentences, wav } from "./text";
 import type { PiperMessage, PiperRequest } from "./piper.worker";
 
@@ -207,9 +208,11 @@ function setPlaying(playing: boolean): void {
 }
 
 async function playPiper(from: number, me: number): Promise<void> {
+  // Made in the tap, before the voice loads: iPhone Safari plays only such a context.
+  const ctx = newAudioContext();
+  context = ctx;
   await loadVoice(piperVoice()!.id);
-  if (me !== run) return;
-  context = new AudioContext();
+  if (me !== run || context !== ctx) return;
   let when = context.currentTime + 0.05;
   show(t("Reading…"));
   // Two sentences are prepared ahead of the one being read.

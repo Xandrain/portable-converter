@@ -23,6 +23,7 @@ mountTool({
   accepts: markdown ? ["md", "markdown"] : OFFICE_INPUTS,
   zipName: markdown ? "markdown-pdf.zip" : "office-pdf.zip",
   totals: false,
+  heavy: true,
   engine: { size: markdown ? "136 MB (Pandoc and LibreOffice)" : OFFICE_SIZE, cached: () => isCached(officeCacheKey()) },
   settings: () => ({ password: password?.value ?? "" }),
   async run(file, s, progress): Promise<ToolOutput[]> {

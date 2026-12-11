@@ -17,6 +17,7 @@ mountTool({
   accepts: ["pdf"],
   zipName: "word.zip",
   totals: false,
+  heavy: true,
   engine: { size: "55 MB (Python and pdf2docx)", cached: () => isCached(new URL(`${__PYODIDE_BASE__}pyodide.asm.wasm`, location.href).href) },
   settings: () => ({ password: password.value }),
   run(file, s, progress): Promise<ToolOutput[]> {

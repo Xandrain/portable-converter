@@ -1,6 +1,7 @@
 // A small piano-like synthesizer for the music tools: notes are played in this page with
 // the Web Audio API, without any sound file to download.
 import { Midi } from "@tonejs/midi";
+import { newAudioContext } from "../audio";
 
 export interface Note {
   /** Seconds from the start. */
@@ -25,7 +26,7 @@ export const base64ToBytes = (b64: string) => Uint8Array.from(atob(b64), (c) => 
 let shared: AudioContext | null = null;
 /** One audio context per page, created on the first click (browsers require a gesture). */
 export function audio(): AudioContext {
-  shared ??= new AudioContext({ latencyHint: "interactive" });
+  shared ??= newAudioContext({ latencyHint: "interactive" });
   if (shared.state === "suspended") void shared.resume();
   return shared;
 }

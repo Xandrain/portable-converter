@@ -10,7 +10,9 @@ import { fromFileList, type InputFile } from "../files";
 import { dropAnywhere } from "../drop";
 import { Eta } from "../eta";
 import { friendlyError } from "../errors";
-import { largeFileNote, unsupportedBrowser } from "../limits";
+import { heavyNote, largeFileNote, unsupportedBrowser } from "../limits";
+import { CAN_PICK_FOLDER } from "../device";
+import { shareBeside } from "../share";
 import { rememberControls } from "../remember";
 import { identify } from "../sniff";
 import { detect } from "../formats";
@@ -49,6 +51,8 @@ export interface ToolSpec<S> {
   listChanged?: (files: File[]) => void;
   /** Size of the engine downloaded on first use, shown until it is cached ("4 MB"). */
   engine?: { size: string; cached: () => Promise<boolean> };
+  /** The engine needs much memory: phones and tablets are told it may stop. */
+  heavy?: boolean;
   /** After a run: each input with its results (before/after preview). */
   finished?: (results: { file: File; outputs: ToolOutput[] }[]) => void;
   /** Show the total size before and after in the summary (default true). */
@@ -219,8 +223,9 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     // Only worth a line when the wait is noticeable: from 5 MB.
     const mb = Number(/([\d.]+)\s*MB/.exec(spec.engine.size)?.[1] ?? 0);
     const cached = mb < 5 || (await spec.engine.cached().catch(() => false));
-    ui.engineNote.hidden = cached;
-    ui.engineNote.textContent = t("The first time, this downloads {size}. It then works offline.", { size: sizeText(spec.engine.size) });
+    const notes = [cached ? "" : t("The first time, this downloads {size}. It then works offline.", { size: sizeText(spec.engine.size) }), spec.heavy ? heavyNote() : ""].filter(Boolean);
+    ui.engineNote.hidden = !notes.length;
+    ui.engineNote.textContent = notes.join(" ");
   }
 
   async function run(): Promise<void> {
@@ -345,6 +350,9 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     void addInputs(fromFileList(ui.pickFiles.files ?? []));
     ui.pickFiles.value = "";
   });
+  shareBeside(ui.download);
+  // Phones whose file picker cannot open a folder: the button would open single files.
+  if (ui.btnFolder && !CAN_PICK_FOLDER) ui.btnFolder.hidden = true;
   if (ui.btnFolder && ui.pickFolder) {
     const folder = ui.pickFolder;
     ui.btnFolder.addEventListener("click", () => folder.click());

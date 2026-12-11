@@ -198,7 +198,7 @@ $("btn-delete").addEventListener("click", () => {
   select(songs[0]);
 });
 
-/** A second click within 4 seconds deletes: no browser dialog. */
+/** A second press within 4 seconds deletes: no browser dialog. */
 let armed = 0;
 function confirmDelete(): boolean {
   const button = $<HTMLButtonElement>("btn-delete");
@@ -208,7 +208,7 @@ function confirmDelete(): boolean {
     return true;
   }
   armed = Date.now();
-  button.textContent = t("Click again to delete");
+  button.textContent = t("Press again to delete");
   setTimeout(() => (button.textContent = t("Delete this song")), 4000);
   return false;
 }

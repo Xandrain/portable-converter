@@ -14,6 +14,7 @@ import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
 import { t } from "../i18n";
+import { heavyNote } from "../limits";
 import type { DescribeMessage, DescribeRequest } from "./describe.worker";
 
 declare const __MODELS__: string;
@@ -159,7 +160,10 @@ btnSave.addEventListener("click", () => {
 
 async function refreshHint(): Promise<void> {
   const cached = await isCached(new URL(`${__MODELS__}${FLORENCE.repo}/${FLORENCE.revision}/onnx/decoder_model_merged_quantized.onnx`, location.href).href);
-  $("engine-hint").textContent = cached ? t("Florence-2 is on this device: it works offline.") : t("Florence-2 is downloaded once ({size}), then works offline.", { size: formatSize(290_000_000) });
+  $("engine-hint").textContent = [
+    cached ? t("Florence-2 is on this device: it works offline.") : t("Florence-2 is downloaded once ({size}), then works offline.", { size: formatSize(290_000_000) }),
+    heavyNote(),
+  ].filter(Boolean).join(" ");
 }
 
 rememberControls("alt-text", [task, ocr]);

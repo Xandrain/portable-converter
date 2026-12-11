@@ -7,6 +7,8 @@ import { dropAnywhere } from "./drop";
 import { Eta } from "./eta";
 import { friendlyError } from "./errors";
 import { largeFileNote, unsupportedBrowser } from "./limits";
+import { CAN_PICK_FOLDER } from "./device";
+import { shareBeside } from "./share";
 import { rememberControls } from "./remember";
 import { identify } from "./sniff";
 import { formatSize } from "./size";
@@ -394,6 +396,12 @@ function remember(output: string): void {
 // ------------------------------------------------------------------ events
 
 ui.btnFiles.addEventListener("click", () => ui.pickFiles.click());
+shareBeside(ui.download);
+// Phones whose file picker cannot open a folder: no folder button, no subfolder option.
+if (!CAN_PICK_FOLDER) {
+  ui.btnFolder.hidden = true;
+  ui.chkSub.closest("label")!.hidden = true;
+}
 ui.btnFolder.addEventListener("click", () => ui.pickFolder.click());
 for (const picker of [ui.pickFiles, ui.pickFolder]) {
   picker.addEventListener("change", () => {

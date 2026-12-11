@@ -288,8 +288,11 @@ async function start(): Promise<void> {
   } catch (error) {
     session = null;
     const name = (error as { name?: string }).name;
-    const advice = name ? micAdvice(name, await micPermission(), detectDevice()) : "";
-    show(advice || (error instanceof Error ? error.message : String(error)));
+    const state = name ? await micPermission() : "";
+    const advice = name ? micAdvice(name, state, detectDevice()) : "";
+    // What the browser said, in its own terms, for anyone helping to find the cause.
+    const detail = name ? ` (${[name, state].filter(Boolean).join(", ")})` : "";
+    show(advice ? advice + detail : error instanceof Error ? error.message : String(error));
   } finally {
     btnStart.disabled = false;
   }

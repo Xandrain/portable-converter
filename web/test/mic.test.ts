@@ -23,6 +23,8 @@ describe("microphone advice", () => {
     expect(detectDevice(UA.androidWebView, 5).inApp).toBe(true);
     expect(detectDevice(UA.samsung, 5).browser).toBe("Samsung Internet");
     expect(detectDevice(UA.ipadSafari, 5).ios).toBe(true);
+    expect(detectDevice(UA.iphoneSafari, 5, true).browser).toBe("Brave");
+    expect(micAdvice("NotAllowedError", "denied", detectDevice(UA.iphoneSafari, 5, true))).toMatch(/Apps › Brave, turn Microphone on/);
     expect(detectDevice(UA.macChrome, 0)).toEqual({ ios: false, android: false, inApp: false, browser: "Chrome" });
   });
   it("names the place to tap", () => {

@@ -15,7 +15,12 @@ export interface Device {
   browser: string;
 }
 
-export function detectDevice(ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0): Device {
+export function detectDevice(
+  ua = navigator.userAgent,
+  touchPoints = navigator.maxTouchPoints ?? 0,
+  // Brave writes the same user agent as Safari or Chrome, but adds navigator.brave.
+  brave = typeof navigator !== "undefined" && "brave" in navigator,
+): Device {
   // iPadOS presents itself as a Mac, with a touch screen.
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1);
   const android = /Android/.test(ua);
@@ -28,7 +33,7 @@ export function detectDevice(ua = navigator.userAgent, touchPoints = navigator.m
   const browser = ios
     ? /CriOS/.test(ua) ? "Chrome" : /FxiOS/.test(ua) ? "Firefox" : /EdgiOS/.test(ua) ? "Edge" : /OPiOS|OPT\//.test(ua) ? "Opera" : "Safari"
     : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox\//.test(ua) ? "Firefox" : /EdgA?\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : "Chrome";
-  return { ios, android, inApp, browser };
+  return { ios, android, inApp, browser: brave ? "Brave" : browser };
 }
 
 /** "granted", "denied", "prompt", or "" where the browser does not say. */

@@ -103,12 +103,12 @@
     },
     {
       "name": "imagemagick",
-      "version": "7.1.2-37",
-      "url": "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-37/ImageMagick-7.1.2-37-portable-Q16-x64.7z",
-      "sha256": "117ec3da8c47a8172b6872f5fffce720714e7b2800b3e2cdfe33423282268730",
+      "version": "7.1.2-38",
+      "url": "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-38/ImageMagick-7.1.2-38-portable-Q16-x64.7z",
+      "sha256": "19fa9c5a02bbcb3f980f47b27d2fc3170dc94839dcd412661526676fd92b37a7",
       "license": "ImageMagick",
       "homepage": "https://imagemagick.org/",
-      "source_url": "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-37.tar.gz",
+      "source_url": "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-38.tar.gz",
       "remove": [
         "www/**",
         "images/**",
@@ -185,14 +185,14 @@
     },
     {
       "name": "ghostscript",
-      "version": "10.08.0",
-      "url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs10080w64.exe",
-      "sha256": "52a91b8bf09298788d7a57b9206127026c23eacd75405f0a131e26dc381dce50",
+      "version": "10.08.1",
+      "url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10081/gs10081w64.exe",
+      "sha256": "e661bfbbbbbd3935a5b6f26dd5e5856e3b1434288178a1132be1cdd5fc28adb8",
       "license": "AGPL-3.0-or-later",
       "archive": "nsis",
       "strip_root": false,
       "homepage": "https://www.ghostscript.com/",
-      "source_url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostscript-10.08.0.tar.gz",
+      "source_url": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10081/ghostscript-10.08.1.tar.gz",
       "keep": [
         "bin/gswin64c.exe",
         "bin/gsdll64.dll"
@@ -203,7 +203,7 @@
         "doc/**/COPYING*"
       ],
       "license_urls": [
-        "https://raw.githubusercontent.com/ArtifexSoftware/ghostpdl/ghostpdl-10.08.0/LICENSE"
+        "https://raw.githubusercontent.com/ArtifexSoftware/ghostpdl/ghostpdl-10.08.1/LICENSE"
       ],
       "optional": true,
       "notes": "Optional: Compress PDF. Official AGPL Windows installer, unpacked with 7-Zip (not run). Its resources are compiled into gsdll64.dll.",

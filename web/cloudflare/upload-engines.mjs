@@ -1,7 +1,7 @@
 // Upload the large engine files to R2 when they are not there yet (keys are versioned,
 // so an existing key never changes). Run from web/ by .github/workflows/web.yml.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +30,23 @@ async function present(key) {
   return true;
 }
 
+/** Models split by cloudflare/split-onnx.py: source URL -> folder with the graph and weight files. */
+const splits = new Map();
+async function splitPart(f) {
+  if (!splits.has(f.url)) {
+    const dir = mkdtempSync(join(tmpdir(), "split-"));
+    const response = await fetch(f.url);
+    if (!response.ok) throw new Error(`${f.url}: HTTP ${response.status}`);
+    const name = f.url.split("/").pop();
+    writeFileSync(join(dir, name), Buffer.from(await response.arrayBuffer()));
+    execFileSync("python3", [fileURLToPath(new URL("split-onnx.py", import.meta.url)), join(dir, name), join(dir, "out")], { stdio: "inherit" });
+    splits.set(f.url, join(dir, "out"));
+  }
+  const file = join(splits.get(f.url), f.split);
+  if (!existsSync(file)) throw new Error(`${f.split} was not made from ${f.url}: the number of weight files changed`);
+  return file;
+}
+
 for (const f of largeFiles()) {
   const object = `${BUCKET}/${f.key}`;
   try {
@@ -39,6 +56,10 @@ for (const f of largeFiles()) {
     console.log(`uploading: ${f.key}`);
     if (f.file) {
       wrangler("r2", "object", "put", object, "--file", fileURLToPath(f.file), "--content-type", f.type);
+      continue;
+    }
+    if (f.split) {
+      wrangler("r2", "object", "put", object, "--file", await splitPart(f), "--content-type", f.type);
       continue;
     }
     // Not in npm: download it (models, from a fixed revision).
@@ -54,3 +75,5 @@ for (const f of largeFiles()) {
     }
   }
 }
+
+for (const dir of splits.values()) rmSync(join(dir, ".."), { recursive: true, force: true });

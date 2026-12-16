@@ -71,6 +71,8 @@ jobs:
           if ! npx wrangler r2 bucket list | grep -q 'universal-converter-engines'; then
             npx wrangler r2 bucket create universal-converter-engines
           fi
+      - name: ONNX tools (splits models over 280 MB for R2)
+        run: pip install onnx==1.23.2
       - name: Upload large engine files to R2 (only missing versions)
         run: node cloudflare/upload-engines.mjs
       - name: Deploy the Worker

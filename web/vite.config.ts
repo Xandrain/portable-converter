@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { createReadStream, readdirSync, existsSync, readFileSync } from "node:fs";
+import { createReadStream, readdirSync, existsSync, readFileSync, statSync } from "node:fs";
 import { expandPartials } from "./shared/partials.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -17,6 +17,16 @@ function localEngines(): Plugin {
   const serve = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }): void => {
     server.middlewares.use((req, res, next) => {
       const file = LARGE.find((f) => req.url === ENGINES_PATH + f.key);
+      // Files that CI downloads (models) are not in node_modules: ENGINES_DIR=/path serves
+      // them from a local copy laid out as on R2 (<dir>/<key>), for testing.
+      const local = file && !file.file && process.env.ENGINES_DIR ? `${process.env.ENGINES_DIR}/${file.key}` : "";
+      if (local && existsSync(local)) {
+        res.setHeader("Content-Type", file!.type);
+        res.setHeader("Content-Length", String(statSync(local).size));
+        res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+        createReadStream(local).pipe(res);
+        return;
+      }
       if (!file?.file) return next();
       res.setHeader("Content-Type", file.type);
       res.setHeader("Cross-Origin-Resource-Policy", "same-origin");

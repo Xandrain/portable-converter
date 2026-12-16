@@ -1,0 +1,24 @@
+name: AI check experiment
+
+# Compares detectors for /tools/text/ai-check/ with PyTorch (web/scripts/aicheck/experiment.py).
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ["web/scripts/aicheck/experiment.py", ".github/workflows/aicheck-experiment.yml"]
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: web/scripts/aicheck
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install "transformers>=4.45"
+      - run: PAIR=qwen0.5 python experiment.py 30

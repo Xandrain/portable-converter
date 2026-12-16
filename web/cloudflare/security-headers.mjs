@@ -48,4 +48,5 @@ export const EVAL_PATHS = [
   "/tools/assets/bgremove.worker-*",
   "/tools/assets/asr.worker-*",
   "/tools/assets/describe.worker-*",
+  "/tools/assets/aicheck.worker-*",
 ];

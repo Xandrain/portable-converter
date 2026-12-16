@@ -128,6 +128,8 @@ for (const t of texts) {
   results.push({ ...t, tokens: stats.length, score: passageScore(stats), windows: windows(stats), criteria: c, stats: stats.map((x) => [+x.lp.toFixed(3), +x.mu.toFixed(3), +x.variance.toFixed(3), x.rank]) });
 }
 writeFileSync("aicheck-results.json", JSON.stringify(results));
+// One line per text with its token statistics, for analysis from the log (STATS <json>).
+if (process.env.PRINT_STATS) for (const r of results) console.log("STATS " + JSON.stringify({ lang: r.lang, label: r.label, kind: r.kind, stats: r.stats }));
 
 console.log(`\nThresholds: human < ${THRESHOLDS.human} <= unsure < ${THRESHOLDS.ai} <= ai\n`);
 console.log("group                n    min    p10    p50    p90    max   %ai  %unsure  | windows p50 p90 max %ai");

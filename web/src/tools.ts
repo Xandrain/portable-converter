@@ -210,7 +210,7 @@ export const TOOLS: Tool[] = [
     id: "ai-check",
     group: "text",
     name: t("Written by an AI?"),
-    description: t("A clue of AI writing, passage by passage, on this device."),
+    description: t("A clue of AI writing, word by word, on this device."),
     path: href("/tools/text/ai-check/"),
     accepts: ["txt", "md", "pdf"],
     keywords: ["ai", "ai detector", "ai checker", "detect", "detector", "chatgpt", "gpt", "claude", "gemini", "written by ai", "generated", "ai generated", "machine generated", "llm", "plagiarism", "essay", "homework", "gptzero", "zerogpt", "pangram", "turnitin", "perplexity", "burstiness", "fast-detectgpt", "binoculars"],

@@ -26,10 +26,32 @@ export const CHUNK = 128;
 export const OVERLAP = 32;
 
 /**
- * Passage scores at or above `ai` read "typical of AI", below `human` "rather human",
- * between them "can't tell". Set from the calibration (scripts/aicheck-calibrate.mjs).
+ * Per language, whole-text scores at or above `ai` read "typical of an AI", below `human`
+ * "no clear sign", between them "a few signs". From the calibration
+ * (scripts/aicheck-calibrate.mjs, December 2026: 90 English, 60 French and 57 German human
+ * texts, 15 AI texts each): no human text reached `ai` (13 of the 45 AI texts did), 6
+ * reached `human`. The model finds French and German less predictable, hence lower values.
+ * Passages of a few sentences were tried and dropped: too many human passages scored high.
+ * Another language is read with the English values.
  */
-export const THRESHOLDS = { human: 1.0, ai: 2.5 };
+export const THRESHOLDS = {
+  en: { human: 1.0, ai: 1.7 },
+  fr: { human: 0.35, ai: 0.75 },
+  de: { human: -0.45, ai: 0 },
+};
+
+const COMMON = {
+  en: ["the", "and", "of", "to", "is", "that", "it", "with", "for", "this", "are", "was", "be", "not", "on"],
+  fr: ["le", "la", "les", "et", "des", "est", "une", "que", "qui", "dans", "pour", "pas", "du", "sur", "au"],
+  de: ["der", "die", "das", "und", "ist", "nicht", "ein", "eine", "zu", "mit", "den", "sich", "auf", "auch", "es"],
+};
+
+/** "en", "fr" or "de": the language whose most common words the text uses most. */
+export function language(text) {
+  const counts = { en: 0, fr: 0, de: 0 };
+  for (const w of text.toLowerCase().match(/\p{L}+/gu) ?? []) for (const l of ["en", "fr", "de"]) if (COMMON[l].includes(w)) counts[l]++;
+  return counts.fr > counts.en && counts.fr >= counts.de ? "fr" : counts.de > counts.en && counts.de > counts.fr ? "de" : "en";
+}
 
 /** Fewer tokens than this: no verdict (too short to say anything). */
 export const MIN_TOKENS = 40;
@@ -82,11 +104,12 @@ export function passageScore(stats) {
   return score(stats) * Math.sqrt(100 / stats.length);
 }
 
-/** "human", "unsure" or "ai" for a passage or text score. */
-export function level(value, tokens) {
+/** "short", "human", "unsure" or "ai" for a text score, with the values of its language. */
+export function level(value, tokens, lang = "en") {
+  const limits = THRESHOLDS[lang] ?? THRESHOLDS.en;
   if (tokens < MIN_TOKENS) return "short";
-  if (value >= THRESHOLDS.ai) return "ai";
-  if (value < THRESHOLDS.human) return "human";
+  if (value >= limits.ai) return "ai";
+  if (value < limits.human) return "human";
   return "unsure";
 }
 

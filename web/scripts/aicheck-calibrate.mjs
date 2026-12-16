@@ -131,16 +131,17 @@ writeFileSync("aicheck-results.json", JSON.stringify(results));
 // One line per text with its token statistics, for analysis from the log (STATS <json>).
 if (process.env.PRINT_STATS) for (const r of results) console.log("STATS " + JSON.stringify({ lang: r.lang, label: r.label, kind: r.kind, stats: r.stats }));
 
-console.log(`\nThresholds: human < ${THRESHOLDS.human} <= unsure < ${THRESHOLDS.ai} <= ai\n`);
+console.log(`\nThresholds (human < h <= unsure < a <= ai): ${JSON.stringify(THRESHOLDS)}\n`);
 console.log("group                n    min    p10    p50    p90    max   %ai  %unsure  | windows p50 p90 max %ai");
 const groups = [...new Set(results.map((r) => `${r.lang} ${r.label} ${r.kind}`))].sort();
 for (const g of groups) {
   const rs = results.filter((r) => `${r.lang} ${r.label} ${r.kind}` === g);
   const s = rs.map((r) => r.score);
   const w = rs.flatMap((r) => r.windows);
+  const T = THRESHOLDS[rs[0].lang] ?? THRESHOLDS.en;
   const pct = (xs, f) => ((100 * xs.filter(f).length) / Math.max(1, xs.length)).toFixed(0).padStart(4);
   console.log(
-    `${g.padEnd(20)} ${String(rs.length).padStart(2)} ${[q(s, 0), q(s, 0.1), q(s, 0.5), q(s, 0.9), q(s, 1)].map((x) => f2(x).padStart(6)).join(" ")} ${pct(s, (x) => x >= THRESHOLDS.ai)} ${pct(s, (x) => x >= THRESHOLDS.human && x < THRESHOLDS.ai)}     | ${[q(w, 0.5), q(w, 0.9), q(w, 1)].map((x) => f2(x).padStart(5)).join(" ")} ${pct(w, (x) => x >= THRESHOLDS.ai)}`,
+    `${g.padEnd(20)} ${String(rs.length).padStart(2)} ${[q(s, 0), q(s, 0.1), q(s, 0.5), q(s, 0.9), q(s, 1)].map((x) => f2(x).padStart(6)).join(" ")} ${pct(s, (x) => x >= T.ai)} ${pct(s, (x) => x >= T.human && x < T.ai)}     | ${[q(w, 0.5), q(w, 0.9), q(w, 1)].map((x) => f2(x).padStart(5)).join(" ")} ${pct(w, (x) => x >= T.ai)}`,
   );
 }
 console.log("\nAUROC by criterion (AI vs human), per language and per human source:");

@@ -1,21 +1,20 @@
 // Written by an AI? (/tools/text/ai-check/): a small language model in a worker
-// (aicheck.worker.ts) says how expected each word of the text is; this page groups the
-// words into passages of a few sentences and shows a level for each, never a percentage.
+// (aicheck.worker.ts) says how expected each word of the text is; this page gives one level
+// for the whole text, never a percentage, and shades each word by how expected it was.
 // Two buttons lead to online detectors, only after a warning and a second tap.
 import "../style.css";
 import "../toolkit/tool.css";
 import "../access/access.css";
 import "./text.css";
 import "./aiCheck.css";
-import { AICHECK_BYTES, AICHECK_MODEL, AICHECK_ONNX, MIN_TOKENS, band, level, passageScore, type Level, type TokenStats } from "../../shared/aicheck.mjs";
+import { AICHECK_BYTES, AICHECK_MODEL, AICHECK_ONNX, band, language, level, passageScore, type Level, type TokenStats } from "../../shared/aicheck.mjs";
 import { dropAnywhere } from "../drop";
 import { IOS, MOBILE } from "../device";
 import { formatSize, isCached } from "../toolkit/tool";
 import { heavyNote } from "../limits";
-import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
-import { formatNumber, t, tn } from "../i18n";
+import { formatNumber, t } from "../i18n";
 import { readText } from "../access/text";
 import type { CheckMessage, CheckRequest } from "./aicheck.worker";
 
@@ -36,18 +35,15 @@ const result = $("result");
 const verdict = $("h-verdict");
 const verdictNote = $("verdict-note");
 const view = $("view");
-const words = $<HTMLInputElement>("chk-words");
 const cut = $("cut");
 const show = (text: string) => (status.textContent = text);
 
 /** Tokens read at most: about 750 words on a computer, 380 on a phone (memory and time). */
 const MAX_TOKENS = MOBILE ? 512 : 1024;
-/** A passage closes after this many tokens, at the end of a sentence. */
-const PASSAGE = 60;
 
 const LEVEL_NAMES: Record<Exclude<Level, "short">, string> = {
-  human: t("Rather human"),
-  unsure: t("Can't tell"),
+  human: t("No clear sign"),
+  unsure: t("A few signs"),
   ai: t("Typical of an AI"),
 };
 
@@ -90,103 +86,32 @@ function analyse(text: string): Promise<Extract<CheckMessage, { kind: "done" }>>
   });
 }
 
-// ------------------------------------------------------------------ passages
-
-interface Token {
-  text: string;
-  /** Statistics of the token (none for the first one: nothing comes before it). */
-  stats?: TokenStats;
-}
-interface Passage {
-  tokens: Token[];
-  level: Level;
-}
-
-/** Character offsets where each sentence of `text` ends. */
-function sentenceEnds(text: string): number[] {
-  if (typeof Intl.Segmenter === "function") {
-    return [...new Intl.Segmenter(undefined, { granularity: "sentence" }).segment(text)].map((s) => s.index + s.segment.length);
-  }
-  const ends: number[] = [];
-  for (const m of text.matchAll(/[.!?…]+["»”')\]]*\s+|\n\s*\n/g)) ends.push(m.index + m[0].length);
-  return [...ends, text.length];
-}
-
-/** Tokens grouped into passages of whole sentences, about PASSAGE tokens each. */
-function passages(pieces: string[], stats: TokenStats[]): Passage[] {
-  // pieces[i] may be "" when a character is split across tokens: it is shown with the next.
-  const tokens: Token[] = pieces.map((text, i) => ({ text, stats: i ? stats[i - 1] : undefined }));
-  const text = pieces.join("");
-  const ends = sentenceEnds(text);
-  const groups: Token[][] = [];
-  let current: Token[] = [];
-  let at = 0;
-  let next = 0;
-  for (const token of tokens) {
-    current.push(token);
-    at += token.text.length;
-    while (next < ends.length && ends[next] <= at) {
-      next++;
-      // At the end of a sentence (the token ending it may carry the space after it).
-      if (scored(current) >= PASSAGE) (groups.push(current), (current = []));
-    }
-  }
-  if (current.length) {
-    if (groups.length && scored(current) < MIN_TOKENS) groups[groups.length - 1].push(...current);
-    else groups.push(current);
-  }
-  return groups.map((g) => {
-    const s = g.flatMap((tk) => (tk.stats ? [tk.stats] : []));
-    return { tokens: g, level: level(passageScore(s), s.length) };
-  });
-}
-const scored = (g: Token[]) => g.reduce((n, tk) => n + (tk.stats ? 1 : 0), 0);
-
 // ------------------------------------------------------------------ result
 
 function render(pieces: string[], stats: TokenStats[], wasCut: boolean): void {
-  const list = passages(pieces, stats);
-  const overall = level(passageScore(stats), stats.length);
+  const overall = level(passageScore(stats), stats.length, language(pieces.join("")));
   result.hidden = false;
   result.dataset.level = overall;
   for (const li of $("scale").children) li.classList.toggle("on", (li as HTMLElement).dataset.level === overall);
-  const counted = list.filter((p) => p.level !== "short");
-  const ai = counted.filter((p) => p.level === "ai").length;
   if (overall === "short") {
     verdict.textContent = t("Too short to tell");
     verdictNote.textContent = t("Paste at least a paragraph (about 60 words): with fewer words, any result would be chance.");
   } else {
     verdict.textContent = LEVEL_NAMES[overall];
-    const passagesNote = counted.length > 1 ? " " + tn(ai, "{n} passage of {total} looks typical of an AI.", "{n} passages of {total} look typical of an AI.", { n: formatNumber(ai), total: formatNumber(counted.length) }) : "";
     verdictNote.textContent =
-      (overall === "ai"
+      overall === "ai"
         ? t("The text follows the model's expectations closely, as AI-written text usually does.")
-        : overall === "human"
-          ? t("The text makes the kind of unexpected word choices people usually make.")
-          : t("Neither clearly predictable nor clearly surprising: a mixed or edited text, or simply a plain style.")) + passagesNote;
+        : overall === "unsure"
+          ? t("The text is rather predictable for the model. AI text often is, but so is formal or very plain writing.")
+          : t("That doesn't prove a person wrote it: this small model misses many AI texts, edited ones above all.");
   }
-
-  view.replaceChildren(
-    ...list.map((p) => {
-      const span = el("span", `passage p-${p.level}`);
-      if (p.level !== "short") span.append(el("span", "sr-only", `[${LEVEL_NAMES[p.level]}] `));
-      span.title = p.level === "short" ? t("Too short to tell") : LEVEL_NAMES[p.level];
-      // An empty piece is a character split between tokens: the next piece holds it.
-      for (const tk of p.tokens) if (tk.text) span.append(el("span", tk.stats ? `w${band(tk.stats.rank)}` : "", tk.text));
-      return span;
-    }),
-  );
+  // pieces[i] may be "" when a character is split across tokens: the next piece holds it.
+  // The first token has no statistics: nothing comes before it.
+  view.replaceChildren(...pieces.flatMap((text, i) => (text ? [el("span", i ? `w${band(stats[i - 1].rank)}` : "", text)] : [])));
   cut.hidden = !wasCut;
   cut.textContent = t("Only the first {n} words or so were checked: a long text takes a lot of memory.", { n: formatNumber(Math.round(MAX_TOKENS * 0.72)) });
   verdict.focus();
 }
-
-words.addEventListener("change", () => {
-  view.classList.toggle("words", words.checked);
-  $("legend-words").hidden = !words.checked;
-  $("legend-passages").hidden = words.checked;
-  view.setAttribute("aria-label", words.checked ? t("Your text, word by word") : t("Your text, passage by passage"));
-});
 
 let running = false;
 btnCheck.addEventListener("click", async () => {
@@ -330,7 +255,5 @@ async function refreshHint(): Promise<void> {
   ].filter(Boolean).join(" ");
 }
 
-rememberControls("ai-check", [words]);
-words.dispatchEvent(new Event("change"));
 changed();
 void refreshHint();

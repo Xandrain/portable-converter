@@ -700,12 +700,11 @@ export const FR_PAGES = {
   "Coverage": "Couverture",
 
   // ---------------------------------------------------------------- text/ai-check
-  "Written by an AI? Check a text passage by passage, without sending it · haineaux.com": "Écrit par une IA ? Vérifier un texte passage par passage, sans l’envoyer · haineaux.com",
-  "Paste a text and see, passage by passage and word by word, how predictable it is for a language model: a clue of AI writing, never a proof. Runs in your browser: the text is never sent anywhere.": "Collez un texte et voyez, passage par passage et mot par mot, à quel point il est prévisible pour un modèle de langue : un indice d’écriture par IA, jamais une preuve. Fonctionne dans votre navigateur : le texte n’est jamais envoyé nulle part.",
+  "Written by an AI? Check a text word by word, without sending it · haineaux.com": "Écrit par une IA ? Vérifier un texte mot par mot, sans l’envoyer · haineaux.com",
+  "Paste a text and see, word by word, how predictable it is for a language model: a clue of AI writing, never a proof. Runs in your browser: the text is never sent anywhere.": "Collez un texte et voyez, mot par mot, à quel point il est prévisible pour un modèle de langue : un indice d’écriture par IA, jamais une preuve. Fonctionne dans votre navigateur : le texte n’est jamais envoyé nulle part.",
   "Paste a text of at least a paragraph, in English, French or German.": "Collez un texte d’au moins un paragraphe, en français, en anglais ou en allemand.",
   "The text never leaves this device.": "Le texte ne quitte jamais cet appareil.",
   "Check the text": "Vérifier le texte",
-  "Passage by passage": "Passage par passage",
   "Word by word": "Mot par mot",
   "The word the model expected": "Le mot attendu par le modèle",
   "In its top 10": "Dans ses 10 premiers choix",

@@ -17,3 +17,7 @@ Journal des changements du site qui touchent, ou pourraient toucher, l'applicati
 ## Nettoyer un texte, décembre 2026 (branche `claude/project-thread-0nltui`)
 
 **Code partagé modifié : aucun.** Outil web seulement (`web/src/text/`). L'app n'a pas d'équivalent ; la logique de `web/src/text/clean.ts` pourrait être portée telle quelle si on voulait un jour la même fonction.
+
+## Écrit par une IA ?, décembre 2026 (branche `claude/project-thread-g2di7y`)
+
+**Code partagé modifié : aucun.** Outil web seulement (`web/src/text/`, `web/shared/aicheck.mjs`). L'app n'a pas d'équivalent.

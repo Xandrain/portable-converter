@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <!--#head-->
-    <title>Written by an AI? Check a text passage by passage, without sending it · haineaux.com</title>
-    <meta name="description" content="Paste a text and see, passage by passage and word by word, how predictable it is for a language model: a clue of AI writing, never a proof. Runs in your browser: the text is never sent anywhere." />
+    <title>Written by an AI? Check a text word by word, without sending it · haineaux.com</title>
+    <meta name="description" content="Paste a text and see, word by word, how predictable it is for a language model: a clue of AI writing, never a proof. Runs in your browser: the text is never sent anywhere." />
     <link rel="canonical" href="https://haineaux.com/tools/text/ai-check/" />
   </head>
   <body>
@@ -38,18 +38,14 @@
           <section id="result" class="check-result" aria-labelledby="h-verdict" hidden>
             <h2 id="h-verdict" class="verdict" tabindex="-1"></h2>
             <ol id="scale" class="scale" aria-hidden="true">
-              <li data-level="human">Rather human</li>
-              <li data-level="unsure">Can't tell</li>
+              <li data-level="human">No clear sign</li>
+              <li data-level="unsure">A few signs</li>
               <li data-level="ai">Typical of an AI</li>
             </ol>
             <p id="verdict-note" class="note"></p>
-            <div class="row between view-head">
-              <h3 class="text-label">Passage by passage</h3>
-              <label class="check"><input id="chk-words" type="checkbox" /> Word by word</label>
-            </div>
-            <p id="legend-passages" class="legend"><span class="key p-ai">Typical of an AI</span> <span class="key p-unsure">Can't tell</span> <span class="key p-human">Rather human</span></p>
-            <p id="legend-words" class="legend" hidden><span class="key w0">The word the model expected</span> <span class="key w1">In its top 10</span> <span class="key w2">Top 100</span> <span class="key w3">Surprising</span></p>
-            <div id="view" class="check-view" tabindex="0" aria-label="Your text, passage by passage"></div>
+            <h3 class="text-label view-head">Word by word</h3>
+            <p id="legend-words" class="legend"><span class="key w0">The word the model expected</span> <span class="key w1">In its top 10</span> <span class="key w2">Top 100</span> <span class="key w3">Surprising</span></p>
+            <div id="view" class="check-view" tabindex="0" aria-label="Your text, word by word"></div>
             <p id="cut" class="note" hidden></p>
           </section>
 

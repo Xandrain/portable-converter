@@ -178,6 +178,19 @@ const PAGE_CASES = [
     const out = await p.inputValue("#out");
     return out === 'Bonjour\u00A0! "Oui"' ? "" : `clean text: ${JSON.stringify(out)}`;
   }],
+  ["ai check", "text/ai-check/", async (p) => {
+    await p.fill("#txt", "A short text to send elsewhere.");
+    if (await p.isDisabled("#btn-check")) return "check button disabled";
+    // The online detectors: a warning first, the link only on the second tap.
+    await p.click("#btn-pangram");
+    if (await p.isHidden("#warn")) return "no warning";
+    if ((await p.getAttribute("#btn-go", "href")) !== "https://www.pangram.com/") return "pangram link";
+    await p.click("#btn-cancel");
+    if (!(await p.isHidden("#warn"))) return "warning stays";
+    await p.click("#btn-gptzero");
+    return (await p.getAttribute("#btn-go", "href")) === "https://gptzero.me/" ? "" : "gptzero link";
+  }],
+  ["ai check fr", "fr/text/ai-check/", async (p) => (/^Écrit par une IA\s?\?$/u.test((await p.textContent("h1")) ?? "") ? "" : "title")],
   ["easy read", "accessibility/easy-read/", async (p) => {
     await p.fill("#txt", "La maison est petite.");
     await p.check("#chk-syllables");

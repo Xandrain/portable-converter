@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Written by an AI? Check a text passage by passage, without sending it · haineaux.com</title>
+    <meta name="description" content="Paste a text and see, passage by passage and word by word, how predictable it is for a language model: a clue of AI writing, never a proof. Runs in your browser: the text is never sent anywhere." />
+    <link rel="canonical" href="https://haineaux.com/tools/text/ai-check/" />
+  </head>
+  <body>
+    <!--#sitebar group="text" page="Written by an AI?"-->
+    <header class="wrap intro">
+      <h1>Written by an AI?</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="text-box" aria-label="Text">
+            <div class="row between text-head">
+              <label for="txt" class="text-label">Your text</label>
+              <span class="row">
+                <button id="btn-paste" type="button">Paste</button>
+                <button id="btn-file" type="button" title="Or drop it on the page">Open a file…</button>
+                <button id="btn-clear" type="button" class="link" hidden>Clear</button>
+              </span>
+            </div>
+            <textarea id="txt" class="text-input check-input" rows="9" spellcheck="false" autocomplete="off" placeholder="Paste a text of at least a paragraph, in English, French or German."></textarea>
+            <input id="pick-file" type="file" accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf" hidden />
+          </section>
+          <p class="drop-note">The text never leaves this device.</p>
+          <div class="action-buttons check-actions">
+            <button id="btn-check" type="button" class="primary" disabled>Check the text</button>
+          </div>
+          <progress id="progress" max="1" value="0" hidden></progress>
+          <p id="status" class="note" aria-live="polite"></p>
+
+          <section id="result" class="check-result" aria-labelledby="h-verdict" hidden>
+            <h2 id="h-verdict" class="verdict" tabindex="-1"></h2>
+            <ol id="scale" class="scale" aria-hidden="true">
+              <li data-level="human">Rather human</li>
+              <li data-level="unsure">Can't tell</li>
+              <li data-level="ai">Typical of an AI</li>
+            </ol>
+            <p id="verdict-note" class="note"></p>
+            <div class="row between view-head">
+              <h3 class="text-label">Passage by passage</h3>
+              <label class="check"><input id="chk-words" type="checkbox" /> Word by word</label>
+            </div>
+            <p id="legend-passages" class="legend"><span class="key p-ai">Typical of an AI</span> <span class="key p-unsure">Can't tell</span> <span class="key p-human">Rather human</span></p>
+            <p id="legend-words" class="legend" hidden><span class="key w0">The word the model expected</span> <span class="key w1">In its top 10</span> <span class="key w2">Top 100</span> <span class="key w3">Surprising</span></p>
+            <div id="view" class="check-view" tabindex="0" aria-label="Your text, passage by passage"></div>
+            <p id="cut" class="note" hidden></p>
+          </section>
+
+          <section class="limits" aria-labelledby="h-limits">
+            <h2 id="h-limits">Read this before you trust the result</h2>
+            <p>This is a clue, not a proof. The tool measures how predictable each word is for a small language model: AI text tends to pick the expected word, people less often. Formal or very simple writing, lists, translations and texts by non-native speakers can look predictable too, and an edited AI text can look human. Short texts (under about 150 words) give little to go on.</p>
+            <p>Never accuse someone on this result alone. Talk with them, look at their drafts and their usual way of writing.</p>
+          </section>
+        </div>
+
+        <aside class="controls" aria-label="Second opinion">
+          <section class="group" aria-labelledby="h-second">
+            <h2 id="h-second">Second opinion</h2>
+            <p class="hint">Two online detectors, more accurate than this one in studies. They are not part of this site.</p>
+            <div class="action-buttons second-buttons">
+              <button id="btn-pangram" type="button" data-service="pangram">Check with Pangram</button>
+              <button id="btn-gptzero" type="button" data-service="gptzero">Check with GPTZero</button>
+            </div>
+            <div id="warn" class="warn" role="alertdialog" aria-labelledby="warn-title" aria-describedby="warn-text" hidden>
+              <p id="warn-title" class="warn-title"></p>
+              <div id="warn-text">
+                <p id="warn-send"></p>
+                <p>Don't paste personal or confidential text there, or someone else's text without their consent.</p>
+                <p>Their score is a clue too: never accuse anyone on it alone.</p>
+              </div>
+              <div class="action-buttons">
+                <a id="btn-go" class="button primary" href="#" target="_blank" rel="noopener noreferrer"></a>
+                <button id="btn-cancel" type="button" class="link">Cancel</button>
+              </div>
+            </div>
+            <p id="go-note" class="note" aria-live="polite"></p>
+          </section>
+          <section class="group" aria-labelledby="h-model">
+            <h2 id="h-model">Model</h2>
+            <p id="engine-hint" class="hint">The model is downloaded once (520 MB), then works offline.</p>
+          </section>
+          <p class="credit">Runs on Qwen2.5-0.5B-Instruct by Alibaba Cloud (Apache-2.0) with Transformers.js (Apache-2.0). Method: <a href="https://arxiv.org/abs/2310.05130" target="_blank" rel="noopener">Fast-DetectGPT</a>. <a href="/tools/licenses/">Licenses</a></p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/text/aiCheck.ts"></script>
+  </body>
+</html>

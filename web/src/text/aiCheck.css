@@ -1,0 +1,56 @@
+/* Written by an AI? (/tools/text/ai-check/). Shared base: site.css, style.css, tool.css, access.css, text.css. */
+
+.check-input { min-height: 11em; }
+.check-actions { margin-top: 14px; }
+.check-actions .primary { min-height: 44px; font-size: 1rem; padding-inline: 22px; }
+#progress { width: 100%; margin-top: 12px; }
+
+.check-result { margin-top: 22px; }
+.verdict { margin: 0 0 10px; font-family: var(--font-head); font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.verdict:focus { outline: none; }
+
+/* Three steps, the reached one filled: a level, not a percentage. */
+.scale { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 0; }
+.scale li { margin: 0; padding: 6px 8px; border: 1px solid var(--line-strong); font-size: 0.85rem; text-align: center; color: var(--muted); }
+.scale li:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.scale li:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.scale li.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+.view-head { margin-top: 22px; align-items: center; flex-wrap: wrap; gap: 8px; }
+.view-head h3 { margin: 0; font-size: 1.05rem; }
+.view-head .check { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+
+.legend { margin: 6px 0 8px; font-size: 0.86rem; color: var(--muted); line-height: 1.9; }
+.legend .key { display: inline-block; margin-right: 10px; padding: 0 6px; border-radius: 3px; color: var(--ink); }
+
+/* The text: passages tinted by level, or words shaded by how expected they were. */
+.check-view {
+  max-height: 60vh; overflow-y: auto; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere;
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); font-size: 1.02rem; line-height: 1.75;
+}
+.check-view:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.passage { padding: 2px 0; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.p-ai, .legend .p-ai { background: color-mix(in oklch, var(--accent) 28%, transparent); }
+.p-unsure, .legend .p-unsure { background: color-mix(in oklch, var(--accent) 10%, transparent); text-decoration: underline dotted color-mix(in oklch, var(--accent) 70%, transparent); text-underline-offset: 4px; }
+.p-human, .legend .p-human { background: transparent; border: 1px solid var(--line); }
+.check-view .p-human { border: 0; }
+
+.check-view.words .passage { background: transparent; text-decoration: none; }
+.check-view.words .w0, .legend .w0 { background: color-mix(in oklch, var(--accent) 34%, transparent); }
+.check-view.words .w1, .legend .w1 { background: color-mix(in oklch, var(--accent) 16%, transparent); }
+.check-view.words .w2, .legend .w2 { background: transparent; }
+.check-view.words .w3, .legend .w3 { background: transparent; text-decoration: underline 2px var(--ink); text-underline-offset: 3px; }
+.legend .w2 { border: 1px solid var(--line); }
+
+.limits { margin-top: 30px; max-width: 68ch; }
+.limits h2 { font-size: 1.05rem; margin: 0 0 6px; }
+.limits p { margin: 0 0 10px; color: var(--ink); }
+
+/* Second opinion: a warning, then a second tap. */
+.second-buttons { flex-direction: column; align-items: stretch; }
+.second-buttons button { min-height: 44px; }
+.warn { margin: 10px 0 4px; padding: 12px 14px; border: 1px solid var(--error); border-radius: var(--radius); background: var(--surface); }
+.warn-title { margin: 0 0 6px; font-weight: 700; }
+.warn p { margin: 0 0 8px; font-size: 0.92rem; line-height: 1.45; }
+.warn .action-buttons { flex-wrap: wrap; gap: 10px; align-items: center; }
+.warn a.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }

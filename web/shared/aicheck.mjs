@@ -8,10 +8,21 @@
 // generated text follows the model's own expectations (high scores).
 
 /** Qwen2.5-0.5B-Instruct (Apache-2.0, Alibaba Cloud; ONNX export by onnx-community), 8-bit. */
-export const AICHECK_MODEL = { repo: "onnx-community/Qwen2.5-0.5B-Instruct", revision: "main" };
+export const AICHECK_MODEL = { repo: "onnx-community/Qwen2.5-0.5B-Instruct", revision: "22942cb7d7ba4cc81bb4673549ca4d4614469b5e" };
+
+/**
+ * Files of the model on R2. The 8-bit weights (512 MB) are over the 300 MiB that Wrangler
+ * uploads at once: CI splits them (cloudflare/split-onnx.py) into the graph and
+ * AICHECK_WEIGHT_PARTS weight files, which Transformers.js joins again.
+ */
+export const AICHECK_FILES = ["config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json"];
+export const AICHECK_ONNX = "onnx/model_quantized.onnx";
+export const AICHECK_WEIGHT_PARTS = 2;
+/** Download size, for the page: the 8-bit model and the tokenizer. */
+export const AICHECK_BYTES = 520_000_000;
 
 /** Tokens scored per model pass, and tokens of context carried over from the previous pass. */
-export const CHUNK = 192;
+export const CHUNK = 128;
 export const OVERLAP = 32;
 
 /**

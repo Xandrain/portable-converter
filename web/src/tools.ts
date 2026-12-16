@@ -207,6 +207,15 @@ export const TOOLS: Tool[] = [
     keywords: ["clean", "cleaner", "text", "paste", "plain text", "invisible", "hidden", "zero width", "zero-width", "zwsp", "unicode", "characters", "whitespace", "non-breaking space", "nbsp", "watermark", "chatgpt", "ai", "homoglyph", "look-alike", "fancy text", "bold text", "smart quotes", "em dash", "markdown", "strip", "sanitize"],
   },
   {
+    id: "ai-check",
+    group: "text",
+    name: t("Written by an AI?"),
+    description: t("A clue of AI writing, passage by passage, on this device."),
+    path: href("/tools/text/ai-check/"),
+    accepts: ["txt", "md", "pdf"],
+    keywords: ["ai", "ai detector", "ai checker", "detect", "detector", "chatgpt", "gpt", "claude", "gemini", "written by ai", "generated", "ai generated", "machine generated", "llm", "plagiarism", "essay", "homework", "gptzero", "zerogpt", "pangram", "turnitin", "perplexity", "burstiness", "fast-detectgpt", "binoculars"],
+  },
+  {
     id: "video-to-gif",
     group: "media",
     name: t("Turn a video into a GIF"),
@@ -356,6 +365,7 @@ const KEYWORDS_FR: Record<string, string[]> = {
   "improvisation-profile": ["improvisation", "clavier", "analyse", "analyser", "musicotherapie", "densite", "nuances", "pulsation", "tonalite", "dissonance", "seance", "duo"],
   songbook: ["chanson", "chansons", "chants", "carnet", "recueil", "paroles", "accords", "melodie", "gros caracteres", "chorale", "groupe", "transposer"],
   "clean-text": ["nettoyer", "nettoyage", "texte", "coller", "texte brut", "caracteres invisibles", "invisible", "cache", "espace insecable", "espaces", "filigrane", "chatgpt", "ia", "lettres", "guillemets", "tiret", "markdown", "assainir"],
+  "ai-check": ["ia", "intelligence artificielle", "detecteur", "detecter", "detection", "ecrit par une ia", "genere", "texte genere", "chatgpt", "redaction", "devoir", "copie", "plagiat", "ki", "ki-detektor", "erkennen"],
   transcribe: ["transcrire", "transcription", "parole en texte", "sous-titres", "sous titres", "srt", "vtt", "dictee", "interview", "entretien", "texte", "ia"],
 };
 for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []));

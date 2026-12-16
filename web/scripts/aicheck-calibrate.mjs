@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { AutoModelForCausalLM, AutoTokenizer, Tensor } from "@huggingface/transformers";
 import { AICHECK_MODEL, MIN_TOKENS, THRESHOLDS, passageScore, passes, tokenStats } from "../shared/aicheck.mjs";
 
-const PER_SOURCE = Number(process.argv[2] ?? 25);
+const PER_SOURCE = Number(process.argv[2] ?? 20);
 const MAX_TOKENS = 320;
 
 /** Human texts, all written before ChatGPT (late 2022). */
@@ -68,6 +68,9 @@ function ais() {
   return ["en", "fr", "de"].flatMap((lang) => json[lang].map((text) => ({ lang, kind: "claude", label: "ai", text })));
 }
 
+const info = await (await fetch(`https://huggingface.co/api/models/${AICHECK_MODEL.repo}/revision/${AICHECK_MODEL.revision}`)).json();
+console.log(`model ${AICHECK_MODEL.repo} at ${info.sha}`);
+
 const tokenizer = await AutoTokenizer.from_pretrained(AICHECK_MODEL.repo, { revision: AICHECK_MODEL.revision });
 const model = await AutoModelForCausalLM.from_pretrained(AICHECK_MODEL.repo, { revision: AICHECK_MODEL.revision, dtype: "q8" });
 const vocab = model.config.vocab_size;
@@ -106,14 +109,25 @@ const q = (xs, f) => {
 };
 const f2 = (x) => (Number.isFinite(x) ? x.toFixed(2) : "-");
 
+/** Other criteria, to compare: each is "higher = more AI-like". */
+const CRITERIA = {
+  fastdetect: (st) => passageScore(st),
+  clippedZ: (st) => st.reduce((n, x) => n + Math.max(-3, Math.min(3, (x.lp - x.mu) / Math.sqrt(x.variance))), 0) / st.length,
+  logProb: (st) => st.reduce((n, x) => n + x.lp, 0) / st.length,
+  binocularsOne: (st) => -(st.reduce((n, x) => n + x.lp, 0) / st.reduce((n, x) => n + x.mu, 0)),
+  top10: (st) => st.filter((x) => x.rank < 10).length / st.length,
+  top1: (st) => st.filter((x) => x.rank < 1).length / st.length,
+};
+
 const texts = [...(await humans()), ...ais()];
 const results = [];
 for (const t of texts) {
   const { stats } = await analyse(t.text);
   if (stats.length < MIN_TOKENS) continue;
-  results.push({ ...t, tokens: stats.length, score: passageScore(stats), windows: windows(stats) });
+  const c = Object.fromEntries(Object.entries(CRITERIA).map(([k, f]) => [k, f(stats)]));
+  results.push({ ...t, tokens: stats.length, score: passageScore(stats), windows: windows(stats), criteria: c, stats: stats.map((x) => [+x.lp.toFixed(3), +x.mu.toFixed(3), +x.variance.toFixed(3), x.rank]) });
 }
-writeFileSync("aicheck-results.json", JSON.stringify(results, null, 1));
+writeFileSync("aicheck-results.json", JSON.stringify(results));
 
 console.log(`\nThresholds: human < ${THRESHOLDS.human} <= unsure < ${THRESHOLDS.ai} <= ai\n`);
 console.log("group                n    min    p10    p50    p90    max   %ai  %unsure  | windows p50 p90 max %ai");
@@ -127,8 +141,15 @@ for (const g of groups) {
     `${g.padEnd(20)} ${String(rs.length).padStart(2)} ${[q(s, 0), q(s, 0.1), q(s, 0.5), q(s, 0.9), q(s, 1)].map((x) => f2(x).padStart(6)).join(" ")} ${pct(s, (x) => x >= THRESHOLDS.ai)} ${pct(s, (x) => x >= THRESHOLDS.human && x < THRESHOLDS.ai)}     | ${[q(w, 0.5), q(w, 0.9), q(w, 1)].map((x) => f2(x).padStart(5)).join(" ")} ${pct(w, (x) => x >= THRESHOLDS.ai)}`,
   );
 }
-for (const lang of ["en", "fr", "de"]) {
-  const pos = results.filter((r) => r.lang === lang && r.label === "ai").map((r) => r.score);
-  const neg = results.filter((r) => r.lang === lang && r.label === "human").map((r) => r.score);
-  console.log(`AUROC ${lang}: ${f2(auroc(pos, neg))}  (human max ${f2(q(neg, 1))}, AI min ${f2(q(pos, 0))})`);
+console.log("\nAUROC by criterion (AI vs human), per language and per human source:");
+for (const k of Object.keys(CRITERIA)) {
+  const row = [];
+  for (const lang of ["en", "fr", "de"]) {
+    const pos = results.filter((r) => r.lang === lang && r.label === "ai").map((r) => r.criteria[k]);
+    row.push(`${lang} ${f2(auroc(pos, results.filter((r) => r.lang === lang && r.label === "human").map((r) => r.criteria[k])))}`);
+    for (const kind of [...new Set(results.filter((r) => r.lang === lang && r.label === "human").map((r) => r.kind))]) {
+      row.push(`${lang}/${kind} ${f2(auroc(pos, results.filter((r) => r.lang === lang && r.kind === kind).map((r) => r.criteria[k])))}`);
+    }
+  }
+  console.log(`${k.padEnd(14)} ${row.join("  ")}`);
 }

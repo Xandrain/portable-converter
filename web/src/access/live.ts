@@ -9,7 +9,7 @@ import "./access.css";
 import { WHISPER } from "../../shared/whisper.mjs";
 import { formatSize, isCached } from "../toolkit/tool";
 import type { AsrMessage, AsrRequest } from "../tools/asr.worker";
-import { cleanCaption, Resampler, Segmenter, type Job } from "./segmenter";
+import { cleanCaption, Resampler, Segmenter, takeNext, type Job } from "./segmenter";
 import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
 import { registerServiceWorker } from "../sw";
@@ -38,6 +38,8 @@ const btnFull = $<HTMLButtonElement>("btn-full");
 const btnSave = $<HTMLButtonElement>("btn-save");
 const btnClear = $<HTMLButtonElement>("btn-clear");
 
+/** A transcription slower than this (ms) means no drafts: only finished phrases. */
+const SLOW_MS = 1500;
 const SIZES: Record<string, number> = { base: 105_000_000, small: 280_000_000 };
 const BCP47: Record<string, string> = { fr: "fr-FR", de: "de-DE", en: "en-US", lb: "lb-LU", nl: "nl-NL", es: "es-ES", it: "it-IT", pt: "pt-PT" };
 
@@ -134,15 +136,18 @@ async function startWhisper(): Promise<Session> {
   const queue: Job[] = [];
   let stopped = false;
 
+  // How long Whisper took last time. On a slow device (a phone, without many threads)
+  // a draft would hold up the finished phrases: drafts stop, phrases come first.
+  let cost = 0;
   const pump = async () => {
     if (busy) return;
-    // A finished phrase goes first; of the drafts, only the newest matters.
-    const job = queue.find((j) => j.kind === "final") ?? queue.at(-1);
+    const job = takeNext(queue, cost < SLOW_MS);
     if (!job) return;
-    queue.splice(0, queue.indexOf(job) + 1);
     busy = true;
     try {
+      const began = performance.now();
       const text = cleanCaption(await transcribe(job.audio));
+      if (!status.dataset.loading) cost = performance.now() - began;
       if (job.kind === "final") addLine(text);
       else if (!stopped) setDraft(text);
     } catch (error) {

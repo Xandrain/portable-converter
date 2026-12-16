@@ -23,6 +23,42 @@ export interface Job {
   audio: Float32Array;
 }
 
+/**
+ * The next job to transcribe from the waiting ones. Whisper costs about the same for one
+ * second of sound as for thirty (it always reads a 30 s window), so finished phrases that
+ * have piled up go together in one job: a slow phone catches up instead of falling
+ * further behind. Drafts only run when `drafts` is true (a fast enough device); the
+ * newest one is the only one worth running. Takes the job and what it replaces out of
+ * `queue`.
+ */
+export function takeNext(queue: Job[], drafts: boolean, maxSeconds = 28): Job | null {
+  const finals = queue.filter((j) => j.kind === "final");
+  if (finals.length) {
+    const taken: Job[] = [];
+    let samples = 0;
+    const gap = Math.round(RATE * 0.2);
+    for (const f of finals) {
+      if (taken.length && samples + gap + f.audio.length > maxSeconds * RATE) break;
+      samples += (taken.length ? gap : 0) + f.audio.length;
+      taken.push(f);
+    }
+    const last = queue.indexOf(taken.at(-1)!);
+    // Drafts older than the last phrase taken are out of date.
+    for (let i = last; i >= 0; i--) if (queue[i].kind === "draft" || taken.includes(queue[i])) queue.splice(i, 1);
+    if (taken.length === 1) return taken[0];
+    const audio = new Float32Array(samples);
+    let at = 0;
+    for (const t of taken) {
+      audio.set(t.audio, at);
+      at += t.audio.length + gap;
+    }
+    return { kind: "final", audio };
+  }
+  const draft = queue.at(-1);
+  queue.length = 0;
+  return drafts && draft ? draft : null;
+}
+
 export class Segmenter {
   private buffer = new Float32Array(RATE * 30);
   private length = 0;

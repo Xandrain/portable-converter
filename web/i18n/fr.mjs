@@ -565,7 +565,7 @@ export const FR = {
   "If Safari never asks: iPhone Settings › Apps › Safari › Microphone › Ask.": "Si Safari ne demande jamais : Réglages de l’iPhone › Apps › Safari › Microphone › Demander.",
   "Open iPhone Settings › Apps › {browser}, turn Microphone on, then come back and press Start.": "Ouvrez Réglages de l’iPhone › Apps › {browser}, activez Microphone, puis revenez et appuyez sur Démarrer.",
   "Tap the icon to the left of the address, then Permissions › Microphone › Allow, and press Start.": "Touchez l’icône à gauche de l’adresse, puis Autorisations › Micro › Autoriser, et appuyez sur Démarrer.",
-  "If {browser} never asks: Android Settings › Apps › {browser} › Permissions › Microphone › Allow.": "Si {browser} ne demande jamais : Paramètres Android › Applications › {browser} › Autorisations › Micro › Autoriser.",
+  "If {browser} never asks: Android Settings › Apps › {browser} › Permissions › Microphone › Allow only while using the app. “Ask every time” can keep the question from showing.": "Si {browser} ne demande jamais : Paramètres Android › Applications › {browser} › Autorisations › Micro › Autoriser seulement si l’appli est en cours d’utilisation. « Demander à chaque fois » peut empêcher la question d’apparaître.",
   "On a Mac or Windows, the system's privacy settings must also let the browser use the microphone.": "Sur Mac ou Windows, les réglages de confidentialité du système doivent aussi laisser le navigateur utiliser le micro.",
   "Full screen": "Plein écran",
   "Share…": "Partager…",

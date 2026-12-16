@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanCaption, RATE, Resampler, Segmenter, type Job } from "../src/access/segmenter";
+import { cleanCaption, RATE, Resampler, Segmenter, takeNext, type Job } from "../src/access/segmenter";
 
 /** Quiet noise, or a tone in syllables of 180 ms standing in for a voice. */
 const sound = (seconds: number, loud: boolean) => {
@@ -60,5 +60,28 @@ describe("live captions segmenter", () => {
     const out = r.push(new Float32Array(48000).fill(0.5));
     expect(out.length).toBe(16000);
     expect(out[100]).toBeCloseTo(0.5);
+  });
+});
+
+describe("takeNext", () => {
+  const job = (kind: "draft" | "final", seconds: number, value = 0.1): Job => ({ kind, audio: new Float32Array(Math.round(seconds * RATE)).fill(value) });
+  it("joins the finished phrases that piled up", () => {
+    const queue = [job("final", 3), job("draft", 1), job("final", 4), job("draft", 2)];
+    const next = takeNext(queue, true)!;
+    expect(next.kind).toBe("final");
+    expect(next.audio.length).toBe(Math.round(7.2 * RATE));
+    expect(queue.map((j) => j.kind)).toEqual(["draft"]);
+  });
+  it("keeps under the 30 s window", () => {
+    const queue = [job("final", 14), job("final", 14), job("final", 5)];
+    expect(takeNext(queue, true)!.audio.length).toBe(Math.round(14 * RATE));
+    expect(queue.length).toBe(2);
+  });
+  it("runs only the newest draft, and none on a slow device", () => {
+    const a = job("draft", 1), b = job("draft", 2);
+    expect(takeNext([a, b], true)).toBe(b);
+    const queue = [job("draft", 1)];
+    expect(takeNext(queue, false)).toBeNull();
+    expect(queue.length).toBe(0);
   });
 });

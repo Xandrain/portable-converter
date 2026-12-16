@@ -74,7 +74,7 @@ export function micAdvice(name: string, state: string, d: Device): string {
     return (
       ask +
       (state === "prompt" ? "" : t("Tap the icon to the left of the address, then Permissions › Microphone › Allow, and press Start.") + " ") +
-      t("If {browser} never asks: Android Settings › Apps › {browser} › Permissions › Microphone › Allow.", { browser: d.browser })
+      t("If {browser} never asks: Android Settings › Apps › {browser} › Permissions › Microphone › Allow only while using the app. “Ask every time” can keep the question from showing.", { browser: d.browser })
     );
   }
   return (

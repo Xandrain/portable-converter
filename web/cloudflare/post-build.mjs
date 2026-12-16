@@ -39,7 +39,7 @@ write(
 );
 
 // Pages of the single-purpose tools: <group>/<tool>/index.html.
-const TOOL_PAGES = ["images", "pdf", "media", "music", "accessibility"].flatMap((group) => {
+const TOOL_PAGES = ["images", "pdf", "text", "media", "music", "accessibility"].flatMap((group) => {
   try {
     // A group may have its own page (music/index.html) besides its tools' folders.
     const entries = readdirSync(here(DIST + group), { withFileTypes: true });

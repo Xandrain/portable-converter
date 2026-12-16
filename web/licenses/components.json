@@ -676,6 +676,23 @@
       "source": "https://github.com/DaltonLens/libDaltonLens"
     },
     {
+      "name": "Unicode Character Database and confusables",
+      "detail": "lists of hidden characters and look-alike letters, written by hand and checked against Unicode 17 data",
+      "href": "https://www.unicode.org/reports/tr39/",
+      "packages": [],
+      "usedBy": [
+        "Clean a text"
+      ],
+      "licenses": [
+        {
+          "label": "Unicode-3.0",
+          "file": "unicode-3.0.txt",
+          "from": "licenses/texts/unicode-3.0.txt"
+        }
+      ],
+      "source": "https://www.unicode.org/Public/security/latest/"
+    },
+    {
       "name": "background-removal",
       "detail": "IMG.LY background-removal with the ISNet model (DIS, Xuebin Qin) as packaged by IMG.LY, on onnxruntime-web (Microsoft), with lodash, ndarray and zod",
       "href": "https://github.com/imgly/background-removal-js",

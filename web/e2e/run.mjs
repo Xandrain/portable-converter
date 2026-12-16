@@ -161,6 +161,23 @@ const PAGE_CASES = [
     const ratio = await p.textContent("#ratio");
     return /4[.,]4/.test(ratio ?? "") ? "" : `ratio ${ratio}`;
   }],
+  ["clean text", "text/clean/", async (p) => {
+    await p.fill("#txt", "He\u200Bllo\u00A0w\u043Erld \u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u{E0041}");
+    await p.waitForFunction(() => !document.getElementById("result").hidden);
+    const out = await p.inputValue("#out");
+    if (out !== "Hello world \u{1F468}\u200D\u{1F469}\u200D\u{1F467}") return `clean text: ${JSON.stringify(out)}`;
+    if ((await p.locator("#found-list li").count()) < 4) return "found list";
+    await p.click("#where summary");
+    if ((await p.locator("#marked .chip").count()) !== 5) return "marks";
+    return "";
+  }],
+  ["clean text fr", "fr/text/clean/", async (p) => {
+    await p.fill("#txt", "Bonjour\u00A0! \u201COui\u201D");
+    await p.check("#chk-keep-nbsp");
+    await p.check("#chk-typography");
+    const out = await p.inputValue("#out");
+    return out === 'Bonjour\u00A0! "Oui"' ? "" : `clean text: ${JSON.stringify(out)}`;
+  }],
   ["easy read", "accessibility/easy-read/", async (p) => {
     await p.fill("#txt", "La maison est petite.");
     await p.check("#chk-syllables");

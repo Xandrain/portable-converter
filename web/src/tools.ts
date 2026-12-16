@@ -7,7 +7,7 @@ import { pairTitle, webPairs, type Pair } from "../shared/pairs.mjs";
 import { FORMATS } from "./spec";
 import { href, LANG, t } from "./i18n";
 
-export type GroupId = "converters" | "images" | "pdf" | "media" | "music" | "accessibility";
+export type GroupId = "converters" | "images" | "pdf" | "text" | "media" | "music" | "accessibility";
 
 export interface Group {
   id: GroupId;
@@ -20,6 +20,7 @@ export const GROUPS: Group[] = [
   { id: "converters", name: t("Converters"), path: href("/tools/converters/") },
   { id: "images", name: t("Images"), path: href("/tools/images/") },
   { id: "pdf", name: "PDF", path: href("/tools/pdf/") },
+  { id: "text", name: t("Text"), path: href("/tools/text/") },
   { id: "media", name: t("Audio and video"), path: href("/tools/media/") },
   { id: "music", name: t("Music"), path: href("/tools/music/") },
   { id: "accessibility", name: t("Accessibility"), path: href("/tools/accessibility/") },
@@ -197,6 +198,15 @@ export const TOOLS: Tool[] = [
     keywords: ["unlock", "decrypt", "remove password", "password", "unprotect", "restrictions", "print", "copy"],
   },
   {
+    id: "clean-text",
+    group: "text",
+    name: t("Clean a text"),
+    description: t("Hidden characters, odd spaces and styled letters out, in one paste."),
+    path: href("/tools/text/clean/"),
+    accepts: ["txt", "md"],
+    keywords: ["clean", "cleaner", "text", "paste", "plain text", "invisible", "hidden", "zero width", "zero-width", "zwsp", "unicode", "characters", "whitespace", "non-breaking space", "nbsp", "watermark", "chatgpt", "ai", "homoglyph", "look-alike", "fancy text", "bold text", "smart quotes", "em dash", "markdown", "strip", "sanitize"],
+  },
+  {
     id: "video-to-gif",
     group: "media",
     name: t("Turn a video into a GIF"),
@@ -345,6 +355,7 @@ const KEYWORDS_FR: Record<string, string[]> = {
   "audio-to-score": ["transcrire", "transcription", "audio en midi", "audio en partition", "mp3 en midi", "notes", "melodie", "enregistrement", "partition"],
   "improvisation-profile": ["improvisation", "clavier", "analyse", "analyser", "musicotherapie", "densite", "nuances", "pulsation", "tonalite", "dissonance", "seance", "duo"],
   songbook: ["chanson", "chansons", "chants", "carnet", "recueil", "paroles", "accords", "melodie", "gros caracteres", "chorale", "groupe", "transposer"],
+  "clean-text": ["nettoyer", "nettoyage", "texte", "coller", "texte brut", "caracteres invisibles", "invisible", "cache", "espace insecable", "espaces", "filigrane", "chatgpt", "ia", "lettres", "guillemets", "tiret", "markdown", "assainir"],
   transcribe: ["transcrire", "transcription", "parole en texte", "sous-titres", "sous titres", "srt", "vtt", "dictee", "interview", "entretien", "texte", "ia"],
 };
 for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []));

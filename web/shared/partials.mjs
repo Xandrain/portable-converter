@@ -20,7 +20,7 @@ function pagePath(file) {
   return "/tools/" + rel.replace(/(^|\/)index\.html$/, "$1");
 }
 
-const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", media: "Audio and video", music: "Music", accessibility: "Accessibility" };
+const GROUPS = { converters: "Converters", images: "Images", pdf: "PDF", text: "Text", media: "Audio and video", music: "Music", accessibility: "Accessibility" };
 
 /** Groups with a page of their own (/tools/music/), rather than a part of the hub. */
 const OWN_PAGE = ["music", "accessibility"];

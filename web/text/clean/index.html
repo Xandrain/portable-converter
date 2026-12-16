@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--#head-->
+    <title>Clean a text: remove hidden characters, odd spaces and styled letters · haineaux.com</title>
+    <meta name="description" content="Paste a text and see what it hides: zero-width characters, hidden tag text, odd spaces, look-alike and styled letters. Get a clean copy in one tap. Free, in your browser: the text is never sent anywhere." />
+    <link rel="canonical" href="https://haineaux.com/tools/text/clean/" />
+  </head>
+  <body>
+    <!--#sitebar group="text" page="Clean a text"-->
+    <header class="wrap intro">
+      <h1>Clean a text</h1>
+    </header>
+
+    <main class="wrap">
+      <div class="workspace">
+        <div class="input">
+          <section id="drop" class="text-box" aria-label="Text">
+            <div class="row between text-head">
+              <label for="txt" class="text-label">Your text</label>
+              <span class="row">
+                <button id="btn-paste" type="button">Paste</button>
+                <button id="btn-file" type="button" title="Or drop it on the page">Open a file…</button>
+                <button id="btn-clear" type="button" class="link" hidden>Clear</button>
+              </span>
+            </div>
+            <textarea id="txt" class="text-input clean-input" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a text here: from a chatbot, a PDF, a web page or an email."></textarea>
+            <input id="pick-file" type="file" accept=".txt,.md,.markdown,.csv,.srt,.vtt,.html,.htm,.json,text/*" hidden />
+          </section>
+          <p class="drop-note">The text never leaves this device.</p>
+
+          <p id="summary" class="clean-summary" aria-live="polite"></p>
+
+          <section id="found" class="clean-found" aria-labelledby="h-found" hidden>
+            <h2 id="h-found">What was in it</h2>
+            <div id="hidden-text" class="hidden-text" hidden></div>
+            <ul id="found-list" class="found-list"></ul>
+            <details id="where" class="where">
+              <summary>Show where they were</summary>
+              <div id="marked" class="marked" tabindex="0" aria-label="Your text, with the characters found shown in boxes"></div>
+            </details>
+          </section>
+
+          <section id="result" class="clean-result" aria-labelledby="h-result" hidden>
+            <div class="row between text-head">
+              <h2 id="h-result" class="text-label">Clean text</h2>
+            </div>
+            <textarea id="out" class="text-input clean-output" rows="9" spellcheck="false" aria-labelledby="h-result"></textarea>
+            <div class="action-buttons clean-actions">
+              <button id="btn-copy" type="button" class="primary">Copy the clean text</button>
+            </div>
+            <div class="action-buttons clean-actions">
+              <a id="btn-download" class="button" download="clean-text.txt" href="#">Download (.txt)</a>
+              <button id="btn-share" type="button" hidden>Share…</button>
+            </div>
+            <p id="copied" class="note" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <aside class="controls" aria-label="Settings">
+          <section class="group" aria-labelledby="h-remove">
+            <h2 id="h-remove">Clean</h2>
+            <label class="check"><input id="chk-invisible" type="checkbox" checked /> Invisible characters and control codes</label>
+            <p class="hint">What emoji and languages such as Arabic, Hebrew or Hindi need stays.</p>
+            <label class="check"><input id="chk-spaces" type="checkbox" checked /> Special spaces and line breaks become plain ones</label>
+            <label class="check sub"><input id="chk-keep-nbsp" type="checkbox" /> Keep no-break spaces (French punctuation)</label>
+            <label class="check"><input id="chk-plain" type="checkbox" checked /> Styled and look-alike letters become plain letters</label>
+            <p class="hint">𝐁𝐨𝐥𝐝, ｗｉｄｅ or ﬁ, and a Cyrillic а inside a French or English word.</p>
+          </section>
+          <section class="group" aria-labelledby="h-also">
+            <h2 id="h-also">Also</h2>
+            <label class="check"><input id="chk-tidy" type="checkbox" checked /> Extra spaces and blank lines</label>
+            <label class="check"><input id="chk-typography" type="checkbox" /> Curly quotes, long dashes and … become plain ones</label>
+            <label class="check"><input id="chk-markdown" type="checkbox" /> Markdown marks (**bold**, # titles)</label>
+            <label class="check"><input id="chk-join" type="checkbox" /> Join lines cut inside paragraphs (text from a PDF)</label>
+          </section>
+          <p class="credit">Character lists written by hand and checked against Unicode 17 and seven open-source lists. <a href="https://github.com/Xandrain/portable-converter/blob/main/docs/clean-text-coverage.md" target="_blank" rel="noopener">Coverage</a> · <a href="/tools/licenses/">Licenses</a></p>
+        </aside>
+      </div>
+    </main>
+    <!--#footer-->
+    <script type="module" src="/src/text/cleanPage.ts"></script>
+  </body>
+</html>

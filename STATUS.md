@@ -17,7 +17,7 @@ Ce fichier est mis à jour à chaque étape.
 | Outils d'accessibilité | Page `/tools/access/` (bouton « Accessibility tools » du hub) : lecture à voix haute, lecture facilitée (dys), daltonisme et contraste, texte alternatif d'image, plus l'incrustation des sous-titres dans une vidéo. Sur la branche `claude/project-thread-kbi0ve` | En attente de ton accord pour la mise en ligne |
 | Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions | En ligne depuis le 10 déc., avec les 1 300 Lieder OpenScore ouvrables dans la visionneuse |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
-| Nettoyer un texte | Nouveau groupe « Text » du hub, outil `/tools/text/clean/` (EN et FR) : caractères cachés, espaces bizarres, lettres stylisées ou sosies retirés, texte caché révélé. Sur la branche `claude/project-thread-0nltui` | En attente de ton accord pour la mise en ligne |
+| Nettoyer un texte | Nouveau groupe « Text » du hub, outil `/tools/text/clean/` (EN et FR) : caractères cachés, espaces bizarres, lettres stylisées ou sosies retirés, texte caché révélé | En ligne depuis le 16 déc. (main 7ee424d) |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
 
 ## Application Windows
@@ -269,7 +269,7 @@ Demande d'Alexandre : les sous-titres en direct affichaient « The microphone is
 - **Vérifié** : COOP/COEP et SharedArrayBuffer existent sur Safari iPhone depuis iOS 15.2 ; WebCodecs déjà testé avant usage (repli FFmpeg) ; aucun survol ni glisser obligatoire (organiser un PDF a ses flèches).
 - **Tests** : 121 tests unitaires (dont 2 nouveaux pour le micro), e2e 40 cas OK sur bureau, Pixel 7, iPhone 15 et iPhone SE (`DEVICE="Pixel 7" npm run e2e`). WebKit n'est pas installé dans cet environnement : Safari réel non testé, seule son identité est simulée dans Chromium.
 
-## Nettoyer un texte (branche `claude/project-thread-0nltui`, 16 déc.)
+## Nettoyer un texte (en ligne depuis le 16 déc., commit 7ee424d)
 
 Demande d'Alexandre : refaire un outil comme cleanpaste.site, sans rien envoyer à un serveur. L'audit a montré que cleanpaste.site envoie chaque texte collé à son serveur (Supabase), le fait réécrire par ChatGPT pour l'option « statistical watermarks », et garde le texte des comptes connectés. Ici, tout se passe dans la page.
 
@@ -284,7 +284,7 @@ Demande d'Alexandre : refaire un outil comme cleanpaste.site, sans rien envoyer 
 
 ## Historique
 
-- **16 déc. 2026** : outil « Nettoyer un texte » (groupe Text) préparé sur la branche `claude/project-thread-0nltui`, en attente de mise en ligne.
+- **16 déc. 2026** : outil « Nettoyer un texte » (nouveau groupe Text) mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com.
 - **16 déc. 2026** : sous-titres en direct retirés du site à la demande d'Alexandre (retard de 16 s sur Pixel 7 Pro, inutilisable) : page EN/FR, code, textes, tests et autorisation micro supprimés ; la page Accessibilité commence par la transcription de fichiers.
 - **11 déc. 2026** : sous-titres en direct : message du micro adapté au téléphone (iPhone, Android, navigateur intégré), plein écran de secours sur iPhone. Audit mobile de toutes les pages /tools et corrections, mis en ligne avec l’accord d’Alexandre (main f899e38).
 - **10 déc. 2026** : outils d'accessibilité (sous-titres en direct, lecture à voix haute, lecture facilitée, daltonisme, texte alternatif, sous-titres incrustés) préparés sur une branche, en attente de mise en ligne. outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Lieder : le MuseScore 3.2 d'Ubuntu ne lisait que la moitié des chants, la CI utilise donc l'AppImage officielle de MuseScore 3.6.2 (choix d'Alexandre) ; 1 300 chants sur 1 300 convertis (27 Mo sur R2) et bouton « Open in the score viewer » mis en ligne. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.

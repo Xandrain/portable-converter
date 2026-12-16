@@ -149,9 +149,8 @@ for (const [name, path, files, setup, expect] of CASES) {
 // Pages that do not take files through #pick-files: they load with no foreign request
 // and no CSP violation, and the tools that need no model do their work.
 const PAGE_CASES = [
-  ["access hub", "accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
-  ["access hub fr", "fr/accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 6 ? "" : "tools missing")],
-  ["live captions", "accessibility/live-captions/", async (p) => ((await p.locator("#btn-start").isEnabled()) ? "" : "start disabled")],
+  ["access hub", "accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
+  ["access hub fr", "fr/accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
   ["read aloud", "accessibility/read-aloud/", async (p) => ((await p.locator("#cmb-voice option").count()) >= 4 ? "" : "no voices")],
   ["alt text", "accessibility/alt-text/", null],
   ["color vision", "accessibility/color-vision/", async (p) => {

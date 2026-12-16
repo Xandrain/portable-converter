@@ -3,7 +3,7 @@
 Suivi de l'avancement de Universal Converter (application Windows portable et version web).
 Ce fichier est mis à jour à chaque étape.
 
-**Dernière mise à jour : 11 décembre 2026**
+**Dernière mise à jour : 16 décembre 2026**
 
 ## En bref
 
@@ -14,7 +14,7 @@ Ce fichier est mis à jour à chaque étape.
 | Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étapes 1 à 5 faites |
 | Site en français | Menu de langue en haut de chaque page (drapeau + EN/FR, même style que « Mode nuit »), tout le site traduit sous `/tools/fr/` | Fait le 9 déc., en attente de ta relecture |
 | Recherche de partitions | Nouvel outil `/tools/music/sheet-music/` (groupe Musique) : IMSLP, Mutopia et OpenScore en une recherche, chaque œuvre une fois. Sur la branche `claude/project-thread-khq13v` | En attente de ton accord pour la mise en ligne |
-| Outils d'accessibilité | Page `/tools/access/` (bouton « Accessibility tools » du hub) : sous-titres en direct, lecture à voix haute, lecture facilitée (dys), daltonisme et contraste, texte alternatif d'image, plus l'incrustation des sous-titres dans une vidéo. Sur la branche `claude/project-thread-kbi0ve` | En attente de ton accord pour la mise en ligne |
+| Outils d'accessibilité | Page `/tools/access/` (bouton « Accessibility tools » du hub) : lecture à voix haute, lecture facilitée (dys), daltonisme et contraste, texte alternatif d'image, plus l'incrustation des sous-titres dans une vidéo. Sur la branche `claude/project-thread-kbi0ve` | En attente de ton accord pour la mise en ligne |
 | Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions | En ligne depuis le 10 déc., avec les 1 300 Lieder OpenScore ouvrables dans la visionneuse |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
@@ -66,7 +66,7 @@ Demandés le 10 déc. après l'audit des outils inclusifs ([rapport](https://cla
 | Outil | Adresse | Moteur |
 |---|---|---|
 | Page du groupe | `/tools/access/` (le hub montre un seul bouton « Accessibility tools ») ; la transcription de fichiers y est aussi listée | |
-| Sous-titres en direct | `/tools/access/live-captions/` : micro, phrases découpées aux pauses (VAD maison), brouillon toutes les secondes ; FR, DE, EN, LB, NL, ES, IT, PT ; taille du texte, affichage à l'envers pour la personne en face, plein écran, écran gardé allumé, export TXT | Whisper base ou small (déjà sur R2) avec Transformers.js. Option « Built into Chrome » seulement si Chrome sait reconnaître **sur l'appareil** (`processLocally`, Chrome 139+) ; jamais le mode cloud |
+| ~~Sous-titres en direct~~ | **Retiré le 16 déc.** à la demande d'Alexandre : encore 16 s de retard sur Pixel 7 Pro après correction, inutilisable. Page, code (micro, découpage des phrases, worklet), textes FR, tests et autorisation micro supprimés ; tout le site est revenu à `microphone=()`. Whisper reste pour la transcription de fichiers | |
 | Lecture à voix haute | `/tools/access/read-aloud/` : texte collé, TXT, Markdown ou PDF ; phrase surlignée, clic sur une phrase pour lire à partir d'elle, vitesse, pause ; export WAV ; voix de l'appareil en option | Piper (voix FR siwis, DE thorsten, EN ljspeech, LB marylux, ~63 Mo chacune sur R2) + espeak-ng en WASM (18 Mo, servi par le site) |
 | Lecture facilitée | `/tools/access/easy-read/` : police (Atkinson, OpenDyslexic…), taille, espacement des lettres, mots et lignes, largeur, couleurs de fond, guide de lecture, syllabes françaises en deux couleurs, impression ; « Listen to it » envoie le texte à la lecture à voix haute | Code maison ; OpenDyslexic (OFL) |
 | Daltonisme et contraste | `/tools/access/color-vision/` : image vue en protanopie, deutéranopie, tritanopie, achromatopsie (complète ou partielle) ; contraste WCAG 2.2 de deux couleurs (prises dans l'image au clic), y compris le pire cas avec daltonisme ; export PNG ou ZIP | Matrices de libDaltonLens (domaine public) |
@@ -74,7 +74,7 @@ Demandés le 10 déc. après l'audit des outils inclusifs ([rapport](https://cla
 | Sous-titres incrustés | Dans `/tools/media/transcribe/`, nouveau format « Video with the subtitles in the picture (MP4) » (plus le SRT) | FFmpeg.wasm (libass) avec Atkinson Hyperlegible Next |
 
 - **Changement par rapport à l'audit** : les sous-titres en direct utilisent Whisper (déjà hébergé, couvre FR, DE, EN et LB) au lieu de sherpa-onnx (pas de modèle LB, et un moteur de plus à héberger).
-- **Micro** : la politique `Permissions-Policy` reste `microphone=()` partout, sauf sur les pages des sous-titres en direct (`microphone=(self)`).
+- **Micro** : `Permissions-Policy` est `microphone=()` partout depuis le retrait des sous-titres en direct (16 déc.).
 - **Voix luxembourgeoise** : les enregistrements marylux sont sous licence CC BY-NC-SA 4.0 (pas d'usage commercial). C'est indiqué sur la page et dans les licences.
 - **Modèles** : Piper et Florence-2 ne sont envoyés sur R2 qu'au déploiement de `main` ; ils n'ont donc pas pu être essayés ici (Hugging Face est bloqué dans cet environnement). Le phonétiseur, l'incrustation, le daltonisme et la lecture facilitée ont été vérifiés dans Chromium.
 - **Tests** : 119 tests unitaires (dont découpage de la parole, daltonisme, syllabes), 7 nouveaux cas e2e (pages EN et FR, aucune requête externe, aucune violation CSP).
@@ -238,7 +238,9 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 - Règle WAF de limitation de débit sur `/tools/engines/` : créée par Alexandre le 9 décembre.
 - HTTP vers HTTPS (10 déc.) : pas de redirection dans le Worker. Elle obligeait le Worker à passer sur chaque requête `/tools` (quota gratuit de 100 000 par jour), Alexandre a choisi de garder `/tools` tel quel. Le code reste sur la branche `claude/project-thread-5cxo44`. Le réglage « Always Use HTTPS » de la zone reste au choix du propriétaire du domaine.
 
-## Mobile (fil « Make all tools fully mobile-friendly », 10-11 déc.)
+## Mobile (fil « Make all tools fully mobile-friendly », 10-16 déc.)
+
+> 16 déc. : l'outil sous-titres en direct a été **retiré** (retard de 16 s sur téléphone jugé inutilisable). Ce qui suit à son sujet est l'historique ; les autres corrections mobiles restent en ligne.
 
 Demande d'Alexandre : les sous-titres en direct affichaient « The microphone is blocked… » sur téléphone, sans réglage visible ; rendre toute la partie /tools compatible mobile.
 
@@ -268,6 +270,7 @@ Demande d'Alexandre : les sous-titres en direct affichaient « The microphone is
 
 ## Historique
 
+- **16 déc. 2026** : sous-titres en direct retirés du site à la demande d'Alexandre (retard de 16 s sur Pixel 7 Pro, inutilisable) : page EN/FR, code, textes, tests et autorisation micro supprimés ; la page Accessibilité commence par la transcription de fichiers.
 - **11 déc. 2026** : sous-titres en direct : message du micro adapté au téléphone (iPhone, Android, navigateur intégré), plein écran de secours sur iPhone. Audit mobile de toutes les pages /tools et corrections, mis en ligne avec l’accord d’Alexandre (main f899e38).
 - **10 déc. 2026** : outils d'accessibilité (sous-titres en direct, lecture à voix haute, lecture facilitée, daltonisme, texte alternatif, sous-titres incrustés) préparés sur une branche, en attente de mise en ligne. outils musicaux (visionneuse, enregistrement vers partition, profil d'improvisation, carnet de chants) mis en ligne avec l'accord d'Alexandre. Lieder : le MuseScore 3.2 d'Ubuntu ne lisait que la moitié des chants, la CI utilise donc l'AppImage officielle de MuseScore 3.6.2 (choix d'Alexandre) ; 1 300 chants sur 1 300 convertis (27 Mo sur R2) et bouton « Open in the score viewer » mis en ligne. redirection HTTP vers HTTPS dans le Worker préparée puis écartée (quota). Lien vers la note de passation du site racine ajouté. Outil de recherche de partitions (IMSLP, Mutopia, OpenScore) mis en ligne avec l'accord d'Alexandre, index mis à jour chaque lundi.
 - **9 déc. 2026**

@@ -40,13 +40,6 @@ export const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), browsing-topics=()",
 };
 
-/**
- * Pages that may use the microphone, and only on this site (live captions): every other
- * page keeps microphone=().
- */
-export const MIC_PATHS = ["/tools/accessibility/live-captions/*", "/tools/fr/accessibility/live-captions/*"];
-export const PERMISSIONS_MIC = SECURITY_HEADERS["Permissions-Policy"].replace("microphone=()", "microphone=(self)");
-
 /** Scripts that get CSP_EVAL instead. A worker's policy is the one sent with its own script. */
 export const EVAL_PATHS = [
   "/tools/pyodide/*",

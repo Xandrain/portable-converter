@@ -5,7 +5,5 @@ __SECURITY__
 
 __EVAL__
 
-__MIC__
-
 /tools/assets/*
   Cache-Control: public, max-age=31536000, immutable

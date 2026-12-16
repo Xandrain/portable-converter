@@ -4,7 +4,7 @@ import { expandPartials } from "./shared/partials.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { ENGINES_PATH, largeFiles } from "./cloudflare/large-files.mjs";
-import { CSP_EVAL, EVAL_PATHS, MIC_PATHS, PERMISSIONS_MIC, SECURITY_HEADERS } from "./cloudflare/security-headers.mjs";
+import { CSP_EVAL, EVAL_PATHS, SECURITY_HEADERS } from "./cloudflare/security-headers.mjs";
 import { buildIndex } from "./shared/sheetmusic.mjs";
 import { createHash } from "node:crypto";
 
@@ -34,7 +34,6 @@ function localEngines(): Plugin {
 function securityHeaders(): Plugin {
   const pattern = (p: string) => new RegExp("^" + p.replace(/[.]/g, "\\.").replace(/\*/g, ".*") + "$");
   const loose = EVAL_PATHS.map(pattern);
-  const mic = MIC_PATHS.map(pattern);
   return {
     name: "security-headers",
     configurePreviewServer(server) {
@@ -42,7 +41,6 @@ function securityHeaders(): Plugin {
         const path = (req.url ?? "").split("?")[0];
         for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
         if (loose.some((r) => r.test(path))) res.setHeader("Content-Security-Policy", CSP_EVAL);
-        if (mic.some((r) => r.test(path))) res.setHeader("Permissions-Policy", PERMISSIONS_MIC);
         next();
       });
     },

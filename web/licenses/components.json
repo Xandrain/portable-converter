@@ -564,7 +564,6 @@
       ],
       "usedBy": [
         "Transcribe audio and video",
-        "Live captions",
         "Describe an image"
       ],
       "licenses": [

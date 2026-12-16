@@ -66,7 +66,7 @@ const ACCESS_TOOLS: Tool = {
   id: "access-tools",
   group: "accessibility",
   name: t("Accessibility tools"),
-  description: t("Live captions, reading aloud, easier reading, colour blindness, image descriptions."),
+  description: t("Transcription, reading aloud, easier reading, colour blindness, image descriptions."),
   path: href("/tools/accessibility/"),
   accepts: [],
   keywords: [],

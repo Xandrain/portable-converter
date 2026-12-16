@@ -232,15 +232,6 @@ export const TOOLS: Tool[] = [
     keywords: ["transcribe", "transcription", "speech to text", "subtitles", "captions", "srt", "vtt", "whisper", "dictation", "interview", "podcast", "text", "ai"],
   },
   {
-    id: "live-captions",
-    group: "accessibility",
-    name: t("Live captions"),
-    description: t("What is said around you, written on the screen as it is spoken."),
-    path: href("/tools/accessibility/live-captions/"),
-    accepts: [],
-    keywords: ["captions", "live", "subtitles", "deaf", "hard of hearing", "hearing", "speech to text", "dictation", "transcription", "microphone", "conversation", "sourd", "malentendant", "sous-titres", "taub", "schwerhörig", "untertitel", "accessibility"],
-  },
-  {
     id: "read-aloud",
     group: "accessibility",
     name: t("Read a text aloud"),

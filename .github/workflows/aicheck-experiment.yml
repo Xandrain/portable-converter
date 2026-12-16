@@ -21,4 +21,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install "transformers>=4.45"
-      - run: python experiment.py 30
+      - run: PAIR=qwen0.5 python experiment.py 30

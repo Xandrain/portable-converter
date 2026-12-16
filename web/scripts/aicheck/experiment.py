@@ -93,7 +93,11 @@ PAIRS = [
     ("qwen0.5", "Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-0.5B-Instruct"),
     ("qwen1.5", "Qwen/Qwen2.5-1.5B", "Qwen/Qwen2.5-1.5B-Instruct"),
 ]
+import os
+ONLY = os.environ.get("PAIR")
 for label, base, inst in PAIRS:
+    if ONLY and label != ONLY:
+        continue
     tok, ob = load(base)
     _, pf = load(inst)
     res = {"single-instruct": [], "single-base": [], "pair": []}

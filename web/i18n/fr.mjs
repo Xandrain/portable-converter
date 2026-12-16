@@ -661,6 +661,7 @@ export const FR = {
   "Chooses a form of the character before it.": "Choisit une forme du caractère qui le précède.",
   "What was there is lost.": "Ce qui était là est perdu.",
   "Only its font knows what it is.": "Seule sa police sait ce que c’est.",
+  "Half of a broken character (an emoji or rare sign cut in two)": "Moitié d’un caractère cassé (emoji ou signe rare coupé en deux)",
   "Replacement character (�): the text was damaged before it was copied": "Caractère de remplacement (�) : le texte était abîmé avant d’être copié",
   "Private-use character (shows as a box, or an icon of one font)": "Caractère à usage privé (s’affiche comme un carré, ou comme une icône d’une police)",
   "Lines drawn through or under letters": "Traits barrant ou soulignant les lettres",

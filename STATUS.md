@@ -296,6 +296,7 @@ Demande d'Alexandre : après l'[audit des détecteurs](https://claude.ai/artifac
 
 ## Historique
 
+- **16 déc. 2026** : « Nettoyer un texte » revérifié après la remarque sur U+000A : le retour à la ligne (touche Entrée) et la tabulation restent intouchés comme voulu ; scan de tous les caractères de contrôle, de format, d'espacement, privés et non-caractères de Unicode 17 : seul oubli, les moitiés d'emoji cassées (U+D800–U+DFFF), désormais signalées et retirées.
 - **16 déc. 2026** : outil « Écrit par une IA ? » (groupe Text) mis en ligne avec l'accord d'Alexandre.
 - **16 déc. 2026** : outil « Nettoyer un texte » (nouveau groupe Text) mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com.
 - **16 déc. 2026** : sous-titres en direct retirés du site à la demande d'Alexandre (retard de 16 s sur Pixel 7 Pro, inutilisable) : page EN/FR, code, textes, tests et autorisation micro supprimés ; la page Accessibilité commence par la transcription de fichiers.

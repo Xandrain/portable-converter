@@ -379,7 +379,7 @@ export function knownAction(cp: number): string | undefined {
   if (LINES.has(cp)) return "line";
   if (TYPOGRAPHY.has(cp)) return "typography";
   if (LETTERLIKE.has(cp) || LINE_MARKS.has(cp) || ch(cp) in SMALL_CAPS || ch(cp) in LOOKALIKES) return "plain";
-  if (cp === 0xfffd) return "damaged";
+  if (cp === 0xfffd || (cp >= 0xd800 && cp <= 0xdfff)) return "damaged";
   if (PREPENDED.has(cp)) return "visible";
   if ((cp >= 0xe000 && cp <= 0xf8ff) || cp >= 0xf0000) return "private";
   if (styledToPlain(cp) !== undefined) return "plain";
@@ -560,6 +560,12 @@ export function clean(input: string, options: Options = DEFAULTS): Result {
       continue;
     }
 
+    if (cp >= 0xd800 && cp <= 0xdfff) {
+      // Half of a character outside the basic range (an emoji cut in two): it can't be copied as it is.
+      report.add("surrogate", "damaged", "U+D800–U+DFFF", t("Half of a broken character (an emoji or rare sign cut in two)"), "removed");
+      report.mark(start, end, "surrogate", "½", "removed");
+      continue;
+    }
     if (cp === 0xfffd) {
       report.add("U+FFFD", "damaged", "U+FFFD", t("Replacement character (�): the text was damaged before it was copied"), "kept", t("What was there is lost."));
       report.mark(start, end, "U+FFFD", "�", "kept");

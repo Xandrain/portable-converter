@@ -127,6 +127,15 @@ describe("clean text", () => {
     expect(astral.marks[0]).toMatchObject({ start: 3, end: 5 });
   });
 
+  it("leaves line feeds and tabs alone, removes half of a cut emoji", () => {
+    const s = "a\nb\tc";
+    expect(run(s).text).toBe(s);
+    expect(run(s).findings).toEqual([]);
+    const cut = run("ok \uD83D done");
+    expect(cut.text).toBe("ok done");
+    expect(cut.findings[0]).toMatchObject({ key: "surrogate", removed: 1 });
+  });
+
   it("has a French name for every character it reports", () => {
     expect(entryNames().filter((n) => !(n in FR))).toEqual([]);
   });

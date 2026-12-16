@@ -20,4 +20,4 @@ Journal des changements du site qui touchent, ou pourraient toucher, l'applicati
 
 ## Écrit par une IA ?, décembre 2026 (branche `claude/project-thread-g2di7y`)
 
-**Code partagé modifié : aucun.** Outil web seulement (`web/src/text/`, `web/shared/aicheck.mjs`). L'app n'a pas d'équivalent.
+**Code partagé modifié : aucun.** Page web de liens seulement (`web/src/text/aiCheck.ts`). L'app n'a pas d'équivalent.

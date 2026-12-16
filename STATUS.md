@@ -18,7 +18,7 @@ Ce fichier est mis à jour à chaque étape.
 | Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions | En ligne depuis le 10 déc., avec les 1 300 Lieder OpenScore ouvrables dans la visionneuse |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 | Nettoyer un texte | Nouveau groupe « Text » du hub, outil `/tools/text/clean/` (EN et FR) : caractères cachés, espaces bizarres, lettres stylisées ou sosies retirés, texte caché révélé | En ligne depuis le 16 déc. (main 7ee424d) |
-| Écrit par une IA ? | Outil `/tools/text/ai-check/` (EN et FR) : analyse sur l'appareil, verdict en 3 niveaux sans pourcentage, mots colorés, plus deux boutons Pangram et GPTZero derrière un avertissement | En ligne depuis le 16 déc. |
+| Écrit par une IA ? | Page `/tools/text/ai-check/` (EN et FR) : deux boutons vers Pangram et GPTZero, chacun derrière un avertissement (le texte quitte l'appareil) et un second clic. Plus d'analyse sur l'appareil | En ligne depuis le 16 déc. |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
 
 ## Application Windows
@@ -285,18 +285,15 @@ Demande d'Alexandre : refaire un outil comme cleanpaste.site, sans rien envoyer 
 
 ## Écrit par une IA ? (en ligne depuis le 16 déc.)
 
-Demande d'Alexandre : après l'[audit des détecteurs](https://claude.ai/artifact/DAWSePJELUqVJomQo7gNNF), une seule page qui réunit une analyse locale et deux boutons vers des détecteurs en ligne, avec un avertissement et un second clic avant de partir, sans pourcentage.
+Demande d'Alexandre : après l'[audit des détecteurs](https://claude.ai/artifact/DAWSePJELUqVJomQo7gNNF), une page avec deux boutons vers des détecteurs en ligne, un avertissement et un second clic avant de partir.
 
-- **Page** `/tools/text/ai-check/` (et `/tools/fr/text/ai-check/`), groupe « Text ». On colle ou ouvre un texte (txt, md, pdf). Un petit modèle de langue (Qwen2.5-0.5B-Instruct, 8 bits, 520 Mo téléchargés une fois depuis R2, puis hors ligne) mesure à quel point chaque mot est attendu (méthode Fast-DetectGPT). Résultat : « Typique d'une IA », « Quelques signes » ou « Aucun signe net », plus le texte avec chaque mot coloré selon son rang (style GLTR). Jusqu'à ~740 mots sur ordinateur, ~370 sur téléphone.
-- **Deuxième avis** : boutons Pangram et GPTZero. Un clic ouvre un avertissement (le texte quitte l'appareil, lien vers leur politique de confidentialité, pas de texte personnel ou d'autrui sans accord, leur score n'est pas une preuve) ; le second clic copie le texte et ouvre le site.
-- **Calibrage** (`web/scripts/aicheck-calibrate.mjs`, GitHub Actions) sur 207 textes humains (Wikipédia, critiques de films, presse, en anglais, français et allemand) et 45 textes IA : seuils par langue. Aucun texte humain classé « Typique d'une IA », 13 textes IA sur 45 l'ont été (7 en anglais, 3 en français, 3 en allemand), 6 textes humains sur 207 ont « Quelques signes ». Donc : rarement une fausse accusation, mais beaucoup de textes IA passent, ce que la page dit.
-- **Choix d'Alexandre (16 déc.)** : un seul modèle et un verdict global. Deux modèles (Binoculars) repéraient environ 1 texte IA sur 2, mais pour ~1 Go à télécharger, trop lourd pour un téléphone. Le verdict passage par passage a été retiré : trop de passages humains ressortaient.
-- **Serveur** : le fichier du modèle (512 Mo) dépasse la limite d'envoi vers R2 ; la mise en ligne le découpe en 3 fichiers (`web/cloudflare/split-onnx.py`, étape ajoutée dans `web.yml`).
-- **Tests** : 131 tests unitaires, e2e EN et FR OK sur bureau et Pixel 7 ; analyse réelle vérifiée sur bureau (8 à 18 s), Pixel 7 et iPhone 15 en émulation (~11 s), aucune requête hors du site. Safari réel et vrai téléphone non testés (mémoire à surveiller).
+- **Page** `/tools/text/ai-check/` (et `/tools/fr/text/ai-check/`), groupe « Text » : Pangram (le moins de fausses accusations dans l'étude de l'université de Chicago, 2025) et GPTZero. Le premier clic affiche l'avertissement (le texte part sur leurs serveurs, lien vers leur politique de confidentialité, pas de texte personnel ou d'autrui sans accord, leur score n'est pas une preuve), le second ouvre leur site. Puis les limites de tout détecteur.
+- **Analyse locale retirée le jour même** : une première version faisait tourner un petit modèle (Qwen2.5-0.5B, 520 Mo) dans le navigateur. Calibrée sur 252 textes, elle ne repérait que 13 textes IA sur 45, et un essai d'Alexandre sur un texte noté 71 % IA par un détecteur commercial n'a rien donné. Code, modèle (supprimé de R2 au déploiement), licence et calibrage retirés ; l'historique Git les garde (commit 3a5e683).
+- **Tests** : e2e EN et FR OK sur bureau, Pixel 7 et iPhone 15.
 
 ## Historique
 
-- **16 déc. 2026** : outil « Écrit par une IA ? » (groupe Text) mis en ligne avec l'accord d'Alexandre.
+- **16 déc. 2026** : outil « Écrit par une IA ? » (groupe Text) mis en ligne avec l'accord d'Alexandre, puis réduit à une page de redirection vers Pangram et GPTZero (analyse locale trop faible).
 - **16 déc. 2026** : outil « Nettoyer un texte » (nouveau groupe Text) mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com.
 - **16 déc. 2026** : sous-titres en direct retirés du site à la demande d'Alexandre (retard de 16 s sur Pixel 7 Pro, inutilisable) : page EN/FR, code, textes, tests et autorisation micro supprimés ; la page Accessibilité commence par la transcription de fichiers.
 - **11 déc. 2026** : sous-titres en direct : message du micro adapté au téléphone (iPhone, Android, navigateur intégré), plein écran de secours sur iPhone. Audit mobile de toutes les pages /tools et corrections, mis en ligne avec l’accord d’Alexandre (main f899e38).

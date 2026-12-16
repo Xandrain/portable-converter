@@ -556,16 +556,15 @@
       "source": "https://github.com/googlefonts/atkinson-hyperlegible-next"
     },
     {
-      "name": "Transformers.js, Whisper, Florence-2 and Qwen2.5",
-      "detail": "Transformers.js (Hugging Face) with its tokenizers and Jinja templates, onnxruntime-web (Microsoft), the Whisper base and small models (OpenAI), the Florence-2 base model (Microsoft) and the Qwen2.5-0.5B-Instruct model (Alibaba Cloud), as exported to ONNX by onnx-community",
+      "name": "Transformers.js, Whisper and Florence-2",
+      "detail": "Transformers.js (Hugging Face) with its tokenizers and Jinja templates, onnxruntime-web (Microsoft), the Whisper base and small models (OpenAI) and the Florence-2 base model (Microsoft), as exported to ONNX by onnx-community",
       "href": "https://github.com/huggingface/transformers.js",
       "packages": [
         "@huggingface/transformers"
       ],
       "usedBy": [
         "Transcribe audio and video",
-        "Describe an image",
-        "Written by an AI?"
+        "Describe an image"
       ],
       "licenses": [
         {
@@ -602,11 +601,6 @@
           "label": "MIT (Florence-2 model)",
           "file": "florence-2-mit.txt",
           "from": "licenses/texts/florence-2-mit.txt"
-        },
-        {
-          "label": "Apache-2.0 (Qwen2.5 model)",
-          "file": "qwen2.5-apache-2.0.txt",
-          "from": "licenses/texts/qwen2.5-apache-2.0.txt"
         }
       ],
       "source": "https://github.com/huggingface/transformers.js"

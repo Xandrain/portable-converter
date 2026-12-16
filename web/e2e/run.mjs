@@ -179,8 +179,6 @@ const PAGE_CASES = [
     return out === 'Bonjour\u00A0! "Oui"' ? "" : `clean text: ${JSON.stringify(out)}`;
   }],
   ["ai check", "text/ai-check/", async (p) => {
-    await p.fill("#txt", "A short text to send elsewhere.");
-    if (await p.isDisabled("#btn-check")) return "check button disabled";
     // The online detectors: a warning first, the link only on the second tap.
     await p.click("#btn-pangram");
     if (await p.isHidden("#warn")) return "no warning";

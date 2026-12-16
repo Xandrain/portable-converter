@@ -1,7 +1,7 @@
 // Upload the large engine files to R2 when they are not there yet (keys are versioned,
 // so an existing key never changes). Run from web/ by .github/workflows/web.yml.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,23 +30,6 @@ async function present(key) {
   return true;
 }
 
-/** Models split by cloudflare/split-onnx.py: source URL -> folder with the graph and weight files. */
-const splits = new Map();
-async function splitPart(f) {
-  if (!splits.has(f.url)) {
-    const dir = mkdtempSync(join(tmpdir(), "split-"));
-    const response = await fetch(f.url);
-    if (!response.ok) throw new Error(`${f.url}: HTTP ${response.status}`);
-    const name = f.url.split("/").pop();
-    writeFileSync(join(dir, name), Buffer.from(await response.arrayBuffer()));
-    execFileSync("python3", [fileURLToPath(new URL("split-onnx.py", import.meta.url)), join(dir, name), join(dir, "out")], { stdio: "inherit" });
-    splits.set(f.url, join(dir, "out"));
-  }
-  const file = join(splits.get(f.url), f.split);
-  if (!existsSync(file)) throw new Error(`${f.split} was not made from ${f.url}: the number of weight files changed`);
-  return file;
-}
-
 for (const f of largeFiles()) {
   const object = `${BUCKET}/${f.key}`;
   try {
@@ -56,10 +39,6 @@ for (const f of largeFiles()) {
     console.log(`uploading: ${f.key}`);
     if (f.file) {
       wrangler("r2", "object", "put", object, "--file", fileURLToPath(f.file), "--content-type", f.type);
-      continue;
-    }
-    if (f.split) {
-      wrangler("r2", "object", "put", object, "--file", await splitPart(f), "--content-type", f.type);
       continue;
     }
     // Not in npm: download it (models, from a fixed revision).
@@ -76,4 +55,23 @@ for (const f of largeFiles()) {
   }
 }
 
-for (const dir of splits.values()) rmSync(join(dir, ".."), { recursive: true, force: true });
+/**
+ * Keys of tools taken off the site, deleted from R2 when still there. A key can leave this
+ * list once a deploy has run with it.
+ */
+const QWEN = "models/onnx-community/Qwen2.5-0.5B-Instruct/22942cb7d7ba4cc81bb4673549ca4d4614469b5e/";
+const REMOVED = [
+  // Written by an AI?: local analysis dropped on 2026-12-16, the page only links to online detectors.
+  ...["config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx", "onnx/model_quantized.onnx_data", "onnx/model_quantized.onnx_data_1"].map((f) => QWEN + f),
+];
+for (const key of REMOVED) {
+  let there = true;
+  try {
+    there = await present(key);
+  } catch {
+    there = false;
+  }
+  if (!there) continue;
+  console.log(`deleting: ${key}`);
+  wrangler("r2", "object", "delete", `${BUCKET}/${key}`);
+}

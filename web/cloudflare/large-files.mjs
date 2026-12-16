@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { WHISPER } from "../shared/whisper.mjs";
 import { VOICES, voiceFile } from "../shared/piper.mjs";
 import { FLORENCE, FLORENCE_FILES } from "../shared/florence.mjs";
-import { AICHECK_FILES, AICHECK_MODEL, AICHECK_ONNX, AICHECK_WEIGHT_PARTS } from "../shared/aicheck.mjs";
 
 export { WHISPER, FLORENCE };
 
@@ -27,8 +26,7 @@ const WHISPER_FILES = [
 
 /**
  * key (versioned, so cached forever) -> local file (or `url` to download it from, for
- * files that are not in an npm package), served type. `split`: one part of an ONNX model
- * that cloudflare/split-onnx.py cuts from `url` (the graph or one of its weight files).
+ * files that are not in an npm package), served type
  */
 export function largeFiles() {
   const ffmpeg = version("@ffmpeg/core");
@@ -84,20 +82,6 @@ export function largeFiles() {
       key: `models/${FLORENCE.repo}/${FLORENCE.revision}/${path}`,
       url: `https://huggingface.co/${FLORENCE.repo}/resolve/${FLORENCE.revision}/${path}`,
       type: path.endsWith(".json") || path.endsWith(".txt") ? "application/json" : "application/octet-stream",
-    })),
-    // Qwen2.5-0.5B-Instruct ("Written by an AI?"), 8-bit, split for R2.
-    ...AICHECK_FILES.map((path) => ({
-      id: `${AICHECK_MODEL.repo}/${path}`,
-      key: `models/${AICHECK_MODEL.repo}/${AICHECK_MODEL.revision}/${path}`,
-      url: `https://huggingface.co/${AICHECK_MODEL.repo}/resolve/${AICHECK_MODEL.revision}/${path}`,
-      type: "application/json",
-    })),
-    ...["", ...Array.from({ length: AICHECK_WEIGHT_PARTS }, (_, i) => (i === 0 ? "_data" : `_data_${i}`))].map((suffix) => ({
-      id: `${AICHECK_MODEL.repo}/${AICHECK_ONNX}${suffix}`,
-      key: `models/${AICHECK_MODEL.repo}/${AICHECK_MODEL.revision}/${AICHECK_ONNX}${suffix}`,
-      url: `https://huggingface.co/${AICHECK_MODEL.repo}/resolve/${AICHECK_MODEL.revision}/${AICHECK_ONNX}`,
-      split: AICHECK_ONNX.split("/").pop() + suffix,
-      type: "application/octet-stream",
     })),
   ];
 }

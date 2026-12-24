@@ -4,7 +4,7 @@ import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { stem } from "../output";
 import { needsPassword, notKept, pageRanges, QpdfError, qpdfEngine, runQpdf } from "./qpdf";
 import { t, tn } from "../i18n";
-import { Told } from "../errors";
+import { BadSetting, Told } from "../errors";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = document.querySelector("main")!.dataset.tool;
@@ -15,15 +15,16 @@ const passwordError = (message: string) => (err: Error): never => {
 };
 
 function merge(): void {
-  mountTool({
+  const tool = mountTool({
     id: "merge-pdf",
     accepts: ["pdf"],
     zipName: "merged.zip",
     reorderable: true,
     engine: qpdfEngine,
-    settings: () => ({}),
+    settings: () => {
+      if (tool.entries().length < 2) throw new BadSetting(t("Add at least two PDFs."));
+    },
     async runAll(files, _s, progress): Promise<ToolOutput[]> {
-      if (files.length < 2) throw new Told(t("Add at least two PDFs."));
       progress(null);
       const { pdfs, lost } = await runQpdf(files, { merge: true });
       return [{ name: `${stem(files[0].name)} (merged).pdf`, blob: pdfs[0], note: notKept(lost) }];
@@ -47,23 +48,23 @@ function split(): void {
     zipName: "split.zip",
     engine: qpdfEngine,
     totals: false,
-    settings: () => ({ mode: modeOf(), ranges: ranges.value }),
-    async run(file, s, progress): Promise<ToolOutput[]> {
+    settings: () => {
+      const mode = modeOf();
+      const parsed = mode === "every" ? "" : pageRanges(ranges.value);
+      rangesError.hidden = parsed !== null;
+      if (parsed === null) throw new BadSetting(t("Type pages like 1-3, 5, 8-."), ranges);
+      return { mode, parts: mode === "extract" ? [parsed] : parsed.split(",") };
+    },
+    async run(file, { mode, parts }, progress): Promise<ToolOutput[]> {
       progress(null);
       const base = stem(file.name);
-      if (s.mode === "every") {
+      if (mode === "every") {
         const { pdfs, lost } = await runQpdf([file], { each: true }, progress);
         const note = notKept(lost) ?? tn(pdfs.length, "{n} file, one per page", "{n} files, one per page");
         return pdfs.map((blob, i) => ({ name: `${base} - ${t("page {n}", { n: i + 1 })}.pdf`, blob, note }));
       }
-      const parsed = pageRanges(s.ranges);
-      if (!parsed) {
-        rangesError.hidden = false;
-        throw new Told(t("Type pages like 1-3, 5, 8-."));
-      }
-      const parts = s.mode === "extract" ? [parsed] : parsed.split(",");
       const { pdfs, lost } = await runQpdf([file], { take: parts }, progress);
-      const note = notKept(lost) ?? (s.mode === "extract" ? undefined : tn(parts.length, "{n} file", "{n} files"));
+      const note = notKept(lost) ?? (mode === "extract" ? undefined : tn(parts.length, "{n} file", "{n} files"));
       return pdfs.map((blob, i) => ({ name: `${base} - ${t("pages {range}", { range: parts[i].replace(/z/g, t("end")) })}.pdf`, blob, note }));
     },
   });
@@ -83,15 +84,12 @@ function protect(): void {
     engine: qpdfEngine,
     totals: false,
     settings: () => {
-      error.hidden = true;
-      return { password: password.value, confirm: confirm.value, print: print.checked, copy: copy.checked, edit: edit.checked };
+      error.textContent = !password.value ? t("Type a password.") : password.value !== confirm.value ? t("The two passwords are different.") : "";
+      error.hidden = !error.textContent;
+      if (error.textContent) throw new BadSetting(error.textContent, password.value ? confirm : password);
+      return { password: password.value, print: print.checked, copy: copy.checked, edit: edit.checked };
     },
     async run(file, s): Promise<ToolOutput[]> {
-      if (!s.password || s.password !== s.confirm) {
-        error.textContent = s.password ? t("The two passwords are different.") : t("Type a password.");
-        error.hidden = false;
-        throw new Told(error.textContent);
-      }
       // The owner password (to change the permissions) is random: nobody needs it.
       const owner = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
       const args = [

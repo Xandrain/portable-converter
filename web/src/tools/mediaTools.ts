@@ -7,30 +7,35 @@ import { extensionOf, isCached, mountTool, type ToolOutput } from "../toolkit/to
 
 declare const __FFMPEG_WASM__: string;
 import { correctFilter, encoderArgs, measureFilter, parseMeasured, TARGETS } from "./loudnorm";
-import { formatNumber, t } from "../i18n";
-import { Told } from "../errors";
+import { formatNumber, t, timeText } from "../i18n";
+import { BadSetting, lengthText, Told } from "../errors";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = document.querySelector("main")!.dataset.tool;
 
-const END_AFTER_START = t("The end must come after the start.");
-
 function readTimes(): { start: number | null; end: number | null } {
   const error = $("time-error");
-  error.hidden = true;
-  try {
-    const start = parseTime($<HTMLInputElement>("time-start").value);
-    const end = parseTime($<HTMLInputElement>("time-end").value);
-    if (start !== null && end !== null && end <= start) throw new Told(END_AFTER_START);
-    return { start, end };
-  } catch (err) {
-    error.textContent = err instanceof Error && err.message === END_AFTER_START ? err.message : t("Type times like 90, 1:30 or 1:02:03.5.");
+  const wrong = (field: HTMLInputElement, message: string) => {
+    error.textContent = message;
     error.hidden = false;
-    throw new Told(error.textContent);
-  }
+    return new BadSetting(message, field);
+  };
+  error.hidden = true;
+  const [start, end] = ["time-start", "time-end"].map((id) => {
+    const field = $<HTMLInputElement>(id);
+    try {
+      return parseTime(field.value);
+    } catch {
+      throw wrong(field, t("Type times like 90, 1:30 or 1:02:03.5."));
+    }
+  });
+  if (start === null && end === null) throw wrong($("time-start"), t("Type a start or an end time."));
+  if (start !== null && end !== null && end <= start) throw wrong($("time-end"), t("The end must come after the start."));
+  return { start, end };
 }
 
-export const formatTime = (s: number) => {
+/** In the names of the files. */
+const formatTime = (s: number) => {
   const m = Math.floor(s / 60);
   const sec = s - m * 60;
   return `${m}:${sec.toFixed(1).padStart(4, "0")}`;
@@ -48,7 +53,6 @@ function trim(): void {
     zipName: "trimmed.zip",
     settings: () => ({ ...readTimes(), exact: exact.checked }),
     async run(file, s, progress, signal): Promise<ToolOutput[]> {
-      if (s.start === null && s.end === null) throw new Told(t("Type a start or an end time."));
       const mb = await import("mediabunny");
       const ext = extensionOf(file.name);
       const format = (
@@ -73,7 +77,7 @@ function trim(): void {
         const duration = await input.computeDuration();
         const start = s.start ?? 0;
         const end = Math.min(s.end ?? duration, duration);
-        if (start >= duration) throw new Told(t("The file is only {duration} long.", { duration: formatTime(duration) }));
+        if (start >= duration) throw new Told(lengthText(duration));
         const target = new mb.BufferTarget();
         const conversion = await mb.Conversion.init({
           input,
@@ -89,7 +93,9 @@ function trim(): void {
         signal.addEventListener("abort", () => void conversion.cancel(), { once: true });
         await conversion.execute();
         const blob = new Blob([target.buffer!], { type: format.mimeType });
-        return [{ name: `${stem(file.name)} (${formatTime(start)}-${formatTime(end)}).${ext}`, blob, note: t("{duration} kept", { duration: formatTime(end - start) }) }];
+        const kept = t("{duration} kept", { duration: timeText(end - start) });
+        const note = s.end !== null && s.end >= duration + 0.1 ? `${kept}. ${lengthText(duration)}` : kept;
+        return [{ name: `${stem(file.name)} (${formatTime(start)}-${formatTime(end)}).${ext}`, blob, note }];
       } finally {
         input.dispose?.();
       }

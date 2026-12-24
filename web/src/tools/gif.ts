@@ -5,8 +5,8 @@ import { stem } from "../output";
 import { parseTime } from "../settings";
 import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { GifMessage, GifRequest } from "./gif.worker";
-import { formatNumber, t, translateMessage } from "../i18n";
-import { Told } from "../errors";
+import { formatNumber, t } from "../i18n";
+import { BadSetting, lengthText, Told } from "../errors";
 import { Runner } from "../worker";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -17,13 +17,17 @@ const quality = $<HTMLSelectElement>("cmb-quality");
 function times() {
   const error = $("time-error");
   error.hidden = true;
-  try {
-    return { start: parseTime($<HTMLInputElement>("time-start").value), end: parseTime($<HTMLInputElement>("time-end").value) };
-  } catch {
-    error.textContent = t("Type times like 5, 0:05 or 1:02.5.");
-    error.hidden = false;
-    throw new Told(error.textContent);
-  }
+  const [start, end] = ["time-start", "time-end"].map((id) => {
+    const field = $<HTMLInputElement>(id);
+    try {
+      return parseTime(field.value);
+    } catch {
+      error.textContent = t("Type times like 5, 0:05 or 1:02.5.");
+      error.hidden = false;
+      throw new BadSetting(error.textContent, field);
+    }
+  });
+  return { start, end };
 }
 
 const maker = new Runner<GifRequest, GifMessage>(
@@ -40,7 +44,7 @@ mountTool({
   settings: () => ({ ...times(), width: Number(width.value), fps: Number(fps.value), quality: Number(quality.value) }),
   run(file, s, progress, signal): Promise<ToolOutput[]> {
     const read = (m: GifMessage): ToolOutput[] | undefined => {
-      if (m.kind === "error") throw new Error(m.vars ? t(m.error, m.vars) : translateMessage(m.error));
+      if (m.kind === "error") throw m.vars?.duration ? new Told(lengthText(m.vars.duration)) : m.vars ? new Told(t(m.error, m.vars)) : new Error(m.error);
       if (m.kind === "done") {
         const blob = new Blob([m.data as BlobPart], { type: "image/gif" });
         return [{ name: `${stem(file.name)}.gif`, blob, note: t("{frames} frames, {seconds} s, {size}", { frames: m.frames, seconds: formatNumber(m.seconds, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), size: formatSize(blob.size) }) }];

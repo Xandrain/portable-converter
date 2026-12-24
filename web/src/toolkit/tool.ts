@@ -9,7 +9,7 @@ import "./tool.css";
 import { fromFileList, type InputFile } from "../files";
 import { dropAnywhere } from "../drop";
 import { Eta } from "../eta";
-import { FileErrors, friendlyError } from "../errors";
+import { BadSetting, FileErrors, friendlyError } from "../errors";
 import { heavyNote, largeFileNote, unsupportedBrowser } from "../limits";
 import { CAN_PICK_FOLDER } from "../device";
 import { shareBeside } from "../share";
@@ -266,6 +266,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       settings = spec.settings();
     } catch (err) {
       ui.summary.textContent = friendlyError(err).text;
+      if (err instanceof BadSetting) err.field?.focus();
       return;
     }
     resetResults();

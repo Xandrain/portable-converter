@@ -38,6 +38,7 @@ self.onmessage = async (event: MessageEvent<GifRequest>) => {
     const duration = await input.computeDuration();
     const start = Math.max(0, r.start ?? 0);
     const end = Math.min(r.end ?? duration, duration);
+    if (start >= duration) throw new GifError("This file is {duration} long.", { duration });
     if (end <= start) throw new Error("Nothing to keep between this start and end.");
     const count = Math.max(2, Math.round((end - start) * r.fps));
     if (count > MAX_FRAMES) {

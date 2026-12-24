@@ -1,13 +1,14 @@
 // OCR (pdf/ocr/): tesseract.js (Apache-2.0) reads the text of scans and photos.
 // - A PDF keeps its pages as they are: each page is rendered by PDF.js, read, and an
 //   invisible text layer is laid over the original page with qpdf (--overlay).
-// - Images become a PDF with the picture and the text layer.
+// - Images become a PDF with the picture and the text layer, one page per page of a TIFF.
 // - Or just the text, as a .txt file.
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { createWorker, OEM, type Worker as Tesseract } from "tesseract.js";
 import { stem } from "../output";
 import { extensionOf, isCached, mountTool, type Progress, type ToolOutput } from "../toolkit/tool";
 import { pdfBlob, runQpdf } from "./qpdf";
+import { isTiff, pagesOfTiff, tiffPages } from "./tiff";
 import { LANG, t, tn } from "../i18n";
 import { Told } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
@@ -42,6 +43,7 @@ function reader(langs: string[]): Promise<Tesseract> {
       logger: (m: { status: string; progress: number }) => {
         if (m.status === "recognizing text") report(m.progress);
       },
+      errorHandler: () => {}, // the promise of the job says it already
     } as never);
     tesseract = { langs: key, worker };
     worker.catch(() => (tesseract = null));
@@ -75,6 +77,13 @@ async function renderPages(file: File, each: (png: Blob, index: number, count: n
   await doc.cleanup();
 }
 
+/** PDFs of one page put together. */
+async function bound(pages: Blob[]): Promise<Blob> {
+  if (pages.length === 1) return pages[0];
+  const { pdfs } = await runQpdf(pages, { args: ["/in/0.pdf", "--pages", ...pages.flatMap((_, i) => [`/in/${i}.pdf`, "1"]), "--", "/out/x.pdf"] });
+  return pdfs[0];
+}
+
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 mountTool({
@@ -94,27 +103,30 @@ mountTool({
     await worker.setParameters({ user_defined_dpi: String(DPI) });
     const base = stem(file.name);
     const texts: string[] = [];
-    if (extensionOf(file.name) !== "pdf") {
-      report = progress;
-      const { data } = await worker.recognize(file, { pdfTitle: base }, { text: true, pdf: s.output === "pdf" });
-      const note = tn(words(data.text), "{n} word found", "{n} words found");
-      if (s.output === "txt") return [{ name: `${base}.txt`, blob: new Blob([data.text], { type: "text/plain" }), note }];
-      return [{ name: `${base}.pdf`, blob: pdfBlob(new Uint8Array(data.pdf!)), note }];
-    }
-    const layers: Uint8Array[] = [];
-    await renderPages(file, async (png, i, count) => {
-      report = (f) => progress((i + (f ?? 0)) / count);
-      const { data } = await worker.recognize(png, { pdfTextOnly: true, pdfTitle: base }, { text: true, pdf: s.output === "pdf" });
+    const pages: Blob[] = [];
+    const read = async (picture: Blob, index: number, count: number, more = {}) => {
+      report = (f) => progress((index + (f ?? 0)) / count);
+      const { data } = await worker.recognize(picture, { pdfTitle: base, ...more }, { text: true, pdf: s.output === "pdf" });
       texts.push(data.text);
-      if (data.pdf) layers.push(new Uint8Array(data.pdf));
-    });
-    const note = `${tn(texts.length, "{n} page", "{n} pages")}, ${tn(words(texts.join(" ")), "{n} word found", "{n} words found")}`;
-    if (s.output === "txt") {
-      return [{ name: `${base}.txt`, blob: new Blob([texts.join("\n\f\n")], { type: "text/plain" }), note }];
+      if (data.pdf) pages.push(pdfBlob(new Uint8Array(data.pdf)));
+    };
+    const isPdf = extensionOf(file.name) === "pdf";
+    if (isPdf) await renderPages(file, (png, index, count) => read(png, index, count, { pdfTextOnly: true }));
+    else {
+      const tiff = isTiff(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
+      // Tesseract reads one picture by itself. ImageMagick, a large download, is for the TIFFs of
+      // several pages, and for those that Tesseract refuses.
+      if (!tiff) await read(file, 0, 1);
+      else if (pagesOfTiff(await file.arrayBuffer()).join() === "0") await read(file, 0, 1).catch(() => {});
+      if (!texts.length) for await (const { picture, index, count } of tiffPages(file, "TIFF")) await read(new Blob([picture as BlobPart]), index, count);
     }
-    // The text layers of every page in one PDF, laid over the original pages.
-    const text = await runQpdf(layers.map(pdfBlob), { args: ["--empty", "--pages", ...layers.flatMap((_, i) => [`/in/${i}.pdf`, "1"]), "--", "/out/text.pdf"] });
-    const { pdfs } = await runQpdf([file, text.pdfs[0]], { args: ["/in/0.pdf", "--overlay", "/in/1.pdf", "--", "/out/x.pdf"] });
+    const found = tn(words(texts.join(" ")), "{n} word found", "{n} words found");
+    const note = isPdf || texts.length > 1 ? `${tn(texts.length, "{n} page", "{n} pages")}, ${found}` : found;
+    if (s.output === "txt") return [{ name: `${base}.txt`, blob: new Blob([texts.join("\n\f\n")], { type: "text/plain" }), note }];
+    const whole = await bound(pages);
+    if (!isPdf) return [{ name: `${base}.pdf`, blob: whole, note }];
+    // The text layers of every page, laid over the original pages.
+    const { pdfs } = await runQpdf([file, whole], { args: ["/in/0.pdf", "--overlay", "/in/1.pdf", "--", "/out/x.pdf"] });
     return [{ name: `${base} (searchable).pdf`, blob: pdfs[0], note }];
   },
 });

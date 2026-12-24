@@ -236,6 +236,17 @@ const PAGE_CASES = [
     const { rows, bytes } = await runTool(p, "pdf/from-images/", [FX("photo-gps.jpg"), FX("corrupt.jpg"), FX("scan-3-pages.tiff")]);
     return !bytes && !rows[0] && rows[1] && !rows[2] ? "" : rows.join("|");
   }],
+  ["ocr tiff", "pdf/ocr/", async (p) => {
+    let magick = 0;
+    p.on("request", (r) => (magick += /magick.*\.wasm/.test(r.url())));
+    await runTool(p, "pdf/ocr/", [FX("scan.png")]);
+    if (magick) return "ImageMagick loaded for a PNG";
+    const pdf = await runTool(p, "pdf/ocr/", [FX("scan-3-pages.tiff")]);
+    if (!pdf.bytes || !/^3 pages, 9 words found/.test(pdf.rows[0])) return `pdf: ${pdf.rows}`;
+    const text = await runTool(p, "pdf/ocr/", [FX("scan-3-pages.tiff")], () => p.selectOption("#cmb-output", "txt"));
+    const read = Buffer.from(text.bytes ?? []).toString();
+    return /First sheet.*\f.*Second sheet.*\f.*Third sheet/s.test(read) ? "" : `text: ${read}`;
+  }],
   ["access hub", "accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
   ["access hub fr", "fr/accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
   ["read aloud", "accessibility/read-aloud/", async (p) => ((await p.locator("#cmb-voice option").count()) >= 4 ? "" : "no voices")],

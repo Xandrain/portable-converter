@@ -4,6 +4,7 @@
 import { env, LogitsProcessor, LogitsProcessorList, pipeline, softmax, Tensor, type AutomaticSpeechRecognitionPipeline } from "@huggingface/transformers";
 import { WHISPER } from "../../shared/whisper.mjs";
 import type { Look } from "./speech";
+import { reason } from "../download";
 
 declare const __MODELS__: string;
 declare const __ASR_BASE__: string;
@@ -119,6 +120,6 @@ self.onmessage = async (event: MessageEvent<AsrRequest>) => {
     const chunks = out.chunks?.length ? out.chunks.map((c) => ({ start: c.timestamp[0], end: c.timestamp[1], text: c.text })) : [{ start: 0, end: null, text: out.text }];
     post({ kind: "done", words: { chunks, likelihood: likelihood.mean } });
   } catch (error) {
-    post({ kind: "error", error: error instanceof Error ? error.message : String(error) });
+    post({ kind: "error", error: await reason(error) });
   }
 };

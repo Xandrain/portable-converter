@@ -1,1 +1,1 @@
-export declare const WHISPER: Record<"base" | "small", { repo: string; revision: string }>;
+export declare const WHISPER: Record<"base" | "small" | "lb", { repo: string; revision: string }>;

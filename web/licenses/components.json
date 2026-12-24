@@ -736,6 +736,28 @@
       "source": "https://github.com/huggingface/transformers.js"
     },
     {
+      "name": "LuxASR (Whisper for Luxembourgish)",
+      "detail": "speech recognition model whisper-base-v1-luxembourgish by the LuxASR team of the University of Luxembourg (Department of Humanities), trained from Whisper base (OpenAI), as exported to 8-bit ONNX by Valnivo-labs, nothing else changed",
+      "href": "https://luxasr.uni.lu/",
+      "packages": [],
+      "usedBy": [
+        "Transcribe audio and video"
+      ],
+      "licenses": [
+        {
+          "label": "OpenMDW-1.0",
+          "file": "openmdw-1.0.txt",
+          "from": "licenses/texts/openmdw-1.0.txt"
+        },
+        {
+          "label": "MIT (Whisper models)",
+          "file": "whisper-mit.txt",
+          "from": "licenses/texts/whisper-mit.txt"
+        }
+      ],
+      "source": "https://huggingface.co/Valnivo-labs/whisper-base-lb-onnx/tree/b42579ef4c55733d3c50c75d2c4f925165873403"
+    },
+    {
       "name": "Piper voices",
       "detail": "speech synthesis models of the Piper project (Michael Hansen, Open Home Foundation), with the espeak-ng phonemizer compiled to WebAssembly by Diffusion Studio (piper-wasm), on onnxruntime-web",
       "href": "https://github.com/rhasspy/piper",

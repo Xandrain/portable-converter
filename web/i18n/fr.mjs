@@ -655,6 +655,9 @@ export const FR = {
   "Transformers.js, Whisper and Florence-2": "Transformers.js, Whisper et Florence-2",
   "Transformers.js (Hugging Face) with its tokenizers and Jinja templates, onnxruntime-web (Microsoft), the Whisper base and small models (OpenAI) and the Florence-2 base model (Microsoft), as exported to ONNX by onnx-community": "Transformers.js (Hugging Face) avec ses tokenizers et ses modèles Jinja, onnxruntime-web (Microsoft), les modèles Whisper base et small (OpenAI) et le modèle Florence-2 base (Microsoft), exportés en ONNX par onnx-community",
   "MIT (Florence-2 model)": "MIT (modèle Florence-2)",
+  "LuxASR (Whisper for Luxembourgish)": "LuxASR (Whisper pour le luxembourgeois)",
+  "speech recognition model whisper-base-v1-luxembourgish by the LuxASR team of the University of Luxembourg (Department of Humanities), trained from Whisper base (OpenAI), as exported to 8-bit ONNX by Valnivo-labs, nothing else changed":
+    "modèle de reconnaissance vocale whisper-base-v1-luxembourgish de l’équipe LuxASR de l’Université du Luxembourg (Département des sciences humaines), entraîné à partir de Whisper base (OpenAI), exporté en ONNX 8 bits par Valnivo-labs, sans autre changement",
   "Piper voices": "Voix Piper",
   "speech synthesis models of the Piper project (Michael Hansen, Open Home Foundation), with the espeak-ng phonemizer compiled to WebAssembly by Diffusion Studio (piper-wasm), on onnxruntime-web": "modèles de synthèse vocale du projet Piper (Michael Hansen, Open Home Foundation), avec le phonétiseur espeak-ng compilé en WebAssembly par Diffusion Studio (piper-wasm), sur onnxruntime-web",
   "voices: CC BY 4.0, CC0, public domain, CC BY-NC-SA 4.0": "voix : CC BY 4.0, CC0, domaine public, CC BY-NC-SA 4.0",

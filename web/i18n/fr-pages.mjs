@@ -110,6 +110,7 @@ export const FR_PAGES = {
   "1000 px max": "1000 px max.",
   "2000 px max": "2000 px max.",
   "800 px max": "800 px max.",
+  "Location, camera, date and copyright are removed from the result.": "Lieu, appareil, date et copyright sont retirés du résultat.",
   "Compress": "Compresser",
   "Runs on MozJPEG, libwebp, libavif and OxiPNG through jSquash (Apache-2.0).":
     "Fonctionne avec MozJPEG, libwebp, libavif et OxiPNG via jSquash (Apache-2.0).",

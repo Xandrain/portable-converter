@@ -42,8 +42,12 @@ img.resize((160, 100)).save(second, "JPEG", quality=80, exif=exif.tobytes())
 video = b"\0\0\0\x18ftypmp42\0\0\0\0mp42isom" + b"\0\0\0\x2amoov\0\0\0\x22udta\0\0\0\x1a\xa9xyz\0\x0e\x15\xc7+49.60+6.13/"
 open(p("motion.jpg"), "wb").write(data + second.getvalue() + video)
 open(p("cut.jpg"), "wb").write(data[: len(data) * 2 // 3])
-img.save(p("light-gps.jpg"), quality=10, exif=exif.tobytes())
-img.save(p("light-gps.avif"), quality=10, exif=exif.tobytes())
+# Fine stripes: heavier at any higher quality.
+stripes = img.copy()
+for x in range(0, 320, 3):
+    ImageDraw.Draw(stripes).line((x, 0, x + 40, 200), fill=(200, 90, x % 256))
+stripes.save(p("light-gps.jpg"), quality=5, optimize=True, progressive=True, exif=exif.tobytes())
+stripes.save(p("light-gps.avif"), quality=5, exif=exif.tobytes())
 
 # Animations of 6 frames, and a TIFF of 3 pages with a smaller copy of the first.
 frames = []

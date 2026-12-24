@@ -400,6 +400,7 @@ export const FR = {
   "MPL-2.0, with the licenses of its third-party libraries and fonts": "MPL-2.0, avec les licences de ses bibliothèques et polices tierces",
   "pdf2docx, PyMuPDF and MuPDF (Artifex), python-docx, lxml with libxml2 and libxslt, NumPy, OpenCV, fontTools, typing_extensions, CPython and Pyodide, packaged by BentoPDF (pymupdf-wasm)":
     "pdf2docx, PyMuPDF et MuPDF (Artifex), python-docx, lxml avec libxml2 et libxslt, NumPy, OpenCV, fontTools, typing_extensions, CPython et Pyodide, empaquetés par BentoPDF (pymupdf-wasm)",
+  "pdf2docx on PyMuPDF, in Pyodide": "pdf2docx sur PyMuPDF, dans Pyodide",
   "MIT and others (libxml2, libxslt in lxml)": "MIT et autres (libxml2, libxslt dans lxml)",
   "third-party notices (OpenCV)": "mentions tierces (OpenCV)",
   "Merge, split, organize, protect and unlock PDFs": "Fusionner, diviser, organiser, protéger et déverrouiller des PDF",
@@ -419,6 +420,7 @@ export const FR = {
   "Converters: runs Pandoc in the browser": "Convertisseurs : fait tourner Pandoc dans le navigateur",
   "Converters: zip downloads": "Convertisseurs : téléchargements en zip",
   "Fonts of every page": "Polices de toutes les pages",
+  "Archivo and Atkinson Hyperlegible Next": "Archivo et Atkinson Hyperlegible Next",
   "third-party notices (onnxruntime)": "mentions tierces (onnxruntime)",
   "MIT (Whisper models)": "MIT (modèles Whisper)",
   "IMG.LY background-removal with the ISNet model (DIS, Xuebin Qin) as packaged by IMG.LY, on onnxruntime-web (Microsoft), with lodash, ndarray and zod":

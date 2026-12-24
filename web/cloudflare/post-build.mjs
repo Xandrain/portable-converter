@@ -240,7 +240,7 @@ function licensesHtml(lang) {
   const rows = manifest.components
     .map((c) => {
       const version = c.packages.length ? c.packages.map((p) => pkg(p).version).filter((v, i, a) => a.indexOf(v) === i).join(", ") : "";
-      const name = `<a href="${esc(c.href)}" target="_blank" rel="noopener">${esc(c.name)}</a>${c.detail ? ` (${esc(tr(c.detail, lang))})` : ""}`;
+      const name = `<a href="${esc(c.href)}" target="_blank" rel="noopener">${esc(tr(c.name, lang))}</a>${c.detail ? ` (${esc(tr(c.detail, lang))})` : ""}`;
       const licenses = c.licenses.map((t) => `<a href="${esc(file(t.file))}">${esc(tr(t.label, lang))}</a>`).join(c.licenseJoin === "or" ? T.or : ", ");
       const link = (href, label) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
       const source = [link(c.source, T.source), ...(c.sourceParts ?? []).map((p) => link(p.href, p.label))].join("<br />");

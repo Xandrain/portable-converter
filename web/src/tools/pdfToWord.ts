@@ -29,7 +29,7 @@ mountTool({
         const m = e.data;
         if (m.kind === "status") status.textContent = translateMessage(m.text);
         else if (m.kind === "progress") progress(m.value);
-        else if (m.kind === "error") reject(new Error(translateMessage(m.error)));
+        else if (m.kind === "error") reject(new Error(m.error));
         else {
           const blob = new Blob([m.data as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
           resolve([{ name: `${stem(file.name)}.docx`, blob, note: tn(m.pages, "{n} page", "{n} pages") }]);

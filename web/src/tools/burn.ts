@@ -3,6 +3,7 @@
 // no font provider in FFmpeg.wasm, libass finds the font by its full name only.
 import { ffmpeg } from "../engines/media";
 import { t } from "../i18n";
+import { Told } from "../errors";
 
 const FONT_URL = "/tools/fonts/ttf/atkinson-hyperlegible-next-semibold.ttf";
 
@@ -25,7 +26,7 @@ export async function burnSubtitles(file: File, srt: string, onProgress: (fracti
   try {
     const style = "FontName=Atkinson Hyperlegible Next SemiBold,FontSize=20,Bold=0,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=0,MarginV=24";
     const code = await ff.exec(["-hide_banner", "-loglevel", "error", "-i", `${dir}/${file.name}`, "-vf", `subtitles=${sub}:fontsdir=${fonts}:force_style='${style}'`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]);
-    if (code !== 0) throw new Error(t("FFmpeg could not write the subtitles into this video."));
+    if (code !== 0) throw new Told(t("FFmpeg could not write the subtitles into this video."));
     const data = (await ff.readFile(out)) as Uint8Array;
     return new Blob([new Uint8Array(data)], { type: "video/mp4" });
   } finally {

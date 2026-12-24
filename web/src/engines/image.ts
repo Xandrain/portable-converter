@@ -7,6 +7,7 @@ import { outputExtension } from "../formats";
 import { stem } from "../output";
 import { t } from "../i18n";
 import { MOBILE } from "../device";
+import { Told } from "../errors";
 
 class MagickWorker {
   private readonly worker = new Worker(new URL("./magick.worker.ts", import.meta.url), { type: "module" });
@@ -21,8 +22,8 @@ class MagickWorker {
       if ("error" in event.data) job.reject(new ConversionError(`ImageMagick: ${event.data.error}`));
       else job.resolve(event.data.data);
     };
-    this.worker.onerror = (event) => {
-      for (const job of this.pending.values()) job.reject(new ConversionError(event.message || t("The image engine stopped.")));
+    this.worker.onerror = () => {
+      for (const job of this.pending.values()) job.reject(new Told(t("The image engine stopped.")));
       this.pending.clear();
     };
   }

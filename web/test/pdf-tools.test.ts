@@ -21,7 +21,7 @@ describe("organize", () => {
   const p = (source: number, rotate = 0, deleted = false) => ({ source, rotate, deleted });
   it("keeps the order, drops deleted pages, numbers rotations in the new order", () => {
     expect(organizeArgs([p(3), p(1, 90), p(2, 0, true), p(4, 180), p(5, 90)], "in.pdf", "out.pdf")).toEqual([
-      "--empty", "--pages", "in.pdf", "3,1,4,5", "--", "--rotate=+90:2,4", "--rotate=+180:3", "out.pdf",
+      "in.pdf", "--pages", ".", "3,1,4,5", "--", "--rotate=+90:2,4", "--rotate=+180:3", "out.pdf",
     ]);
   });
   it("refuses an empty document and sees when nothing changed", () => {

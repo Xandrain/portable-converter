@@ -3,8 +3,9 @@ import wasmUrl from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
 import { isCached } from "../toolkit/tool";
 import type { QpdfRequest, QpdfResult } from "./qpdf.worker";
 import { t } from "../i18n";
+import { Told } from "../errors";
 
-export class QpdfError extends Error {
+export class QpdfError extends Told {
   constructor(
     message: string,
     readonly code: number,

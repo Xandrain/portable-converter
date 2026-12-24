@@ -6,6 +6,7 @@ import { parseTime } from "../settings";
 import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { GifMessage, GifRequest } from "./gif.worker";
 import { formatNumber, t, translateMessage } from "../i18n";
+import { Told } from "../errors";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const width = $<HTMLSelectElement>("cmb-width");
@@ -20,7 +21,7 @@ function times() {
   } catch {
     error.textContent = t("Type times like 5, 0:05 or 1:02.5.");
     error.hidden = false;
-    throw new Error(error.textContent);
+    throw new Told(error.textContent);
   }
 }
 

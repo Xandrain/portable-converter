@@ -7,6 +7,8 @@ import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { organizeArgs, unchanged, type PageState } from "./organizePlan";
 import { pdfBlob, qpdfEngine, runQpdf } from "./qpdf";
 import { t, tn } from "../i18n";
+import { Told } from "../errors";
+import { PDF_RESOURCES } from "../pdfjs";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const grid = $<HTMLOListElement>("pages");
@@ -65,7 +67,7 @@ async function load(file: File | undefined): Promise<void> {
   lib.GlobalWorkerOptions.workerSrc = workerUrl;
   let doc;
   try {
-    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_RESOURCES }).promise;
   } catch (err) {
     pagesNote.textContent =
       err instanceof lib.PasswordException ? t("This PDF has a password: unlock it first.") : t("This PDF cannot be read.");
@@ -146,8 +148,8 @@ tool = mountTool({
     void load(current);
   },
   async run(file, pages, progress): Promise<ToolOutput[]> {
-    if (!pages.length) throw new Error(t("Wait for the pages to show."));
-    if (unchanged(pages)) throw new Error(t("Nothing changed yet: turn, move or delete pages first."));
+    if (!pages.length) throw new Told(t("Wait for the pages to show."));
+    if (unchanged(pages)) throw new Told(t("Nothing changed yet: turn, move or delete pages first."));
     progress(null);
     const [out] = await runQpdf({ inputs: [{ name: "0.pdf", data: file }], args: organizeArgs(pages, "/in/0.pdf", "/out/x.pdf") });
     return [{ name: `${stem(file.name)} (organized).pdf`, blob: pdfBlob(out.data), note: `${pages.filter((p) => !p.deleted).length} pages` }];

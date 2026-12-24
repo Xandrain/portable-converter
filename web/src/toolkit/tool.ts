@@ -233,7 +233,13 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
 
   async function run(): Promise<void> {
     if (!entries.length || running) return;
-    const settings = spec.settings();
+    let settings: ReturnType<typeof spec.settings>;
+    try {
+      settings = spec.settings();
+    } catch (err) {
+      ui.summary.textContent = friendlyError(err).text;
+      return;
+    }
     resetResults();
     running = true;
     cancelled = false;

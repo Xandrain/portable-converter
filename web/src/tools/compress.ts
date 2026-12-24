@@ -2,7 +2,7 @@
 import { showCompare } from "../toolkit/compare";
 import { formatSize, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import { INPUTS, inputType, MIME, planFor, type CompressRequest, type CompressResult, type ImageOut, type Level } from "./compressPlan";
-import { t, translateMessage } from "../i18n";
+import { t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const format = $<HTMLSelectElement>("cmb-format");
@@ -17,7 +17,7 @@ function compress(file: File, req: Omit<CompressRequest, "file">): Promise<Array
   worker ??= new Worker(new URL("./compress.worker.ts", import.meta.url), { type: "module" });
   const w = worker;
   return new Promise((resolve, reject) => {
-    w.onmessage = (e: MessageEvent<CompressResult>) => (e.data.ok ? resolve(e.data.data) : reject(new Error(translateMessage(e.data.error))));
+    w.onmessage = (e: MessageEvent<CompressResult>) => (e.data.ok ? resolve(e.data.data) : reject(new Error(e.data.error)));
     w.onerror = (e) => {
       worker?.terminate();
       worker = null;

@@ -3,6 +3,7 @@
 // and the image data is copied as it is (no new compression, no quality lost).
 // JPEG: APPn and COM segments; PNG: text, time and EXIF chunks; WebP: EXIF and XMP chunks.
 import { t } from "../i18n";
+import { Told } from "../errors";
 
 export interface StripOptions {
   /** Keep the colour profile (ICC): without it, colours can shift on some screens. */
@@ -29,7 +30,7 @@ export function strip(bytes: Uint8Array, options: StripOptions): Uint8Array {
     case "webp":
       return stripWebp(bytes, options);
     default:
-      throw new Error(t("This file is not a JPEG, PNG or WebP image."));
+      throw new Told(t("This file is not a JPEG, PNG or WebP image."));
   }
 }
 
@@ -67,13 +68,22 @@ function stripJpeg(b: Uint8Array, o: StripOptions): Uint8Array {
   let at = 2;
   let wroteOrientation = false;
   while (at + 4 <= b.length) {
-    if (b[at] !== 0xff) throw new Error(t("This JPEG is damaged."));
+    if (b[at] !== 0xff) throw new Told(t("This JPEG is damaged."));
     const marker = b[at + 1];
     if (marker === 0xff) {
       at++; // fill byte
       continue;
     }
-    if (marker === 0xda || marker === 0xd9) break; // start of scan: the rest is image data
+    if (marker === 0xd9) break; // end of the picture: a second photo or a video may follow, not kept
+    if (marker === 0xda) {
+      // A scan: its header, then image data up to the next marker (progressive files have several).
+      let end = at + 2 + ((b[at + 2] << 8) | b[at + 3]);
+      while (end < b.length - 1 && !(b[end] === 0xff && b[end + 1] !== 0 && b[end + 1] !== 0xff && !(b[end + 1] >= 0xd0 && b[end + 1] <= 0xd7))) end++;
+      if (end >= b.length - 1) end = b.length; // cut short: keep what there is
+      parts.push(b.subarray(at, end));
+      at = end;
+      continue;
+    }
     const length = (b[at + 2] << 8) | b[at + 3];
     const segment = b.subarray(at, at + 2 + length);
     const isApp = marker >= 0xe0 && marker <= 0xef;
@@ -92,7 +102,7 @@ function stripJpeg(b: Uint8Array, o: StripOptions): Uint8Array {
     if (keep) parts.push(segment);
     at += 2 + length;
   }
-  parts.push(b.subarray(at));
+  parts.push(new Uint8Array([0xff, 0xd9]));
   return concat(parts);
 }
 

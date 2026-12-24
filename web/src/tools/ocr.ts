@@ -9,6 +9,8 @@ import { stem } from "../output";
 import { extensionOf, isCached, mountTool, type Progress, type ToolOutput } from "../toolkit/tool";
 import { pdfBlob, runQpdf } from "./qpdf";
 import { LANG, t, tn } from "../i18n";
+import { Told } from "../errors";
+import { PDF_RESOURCES } from "../pdfjs";
 
 declare const __OCR_BASE__: string;
 
@@ -52,9 +54,9 @@ async function renderPages(file: File, each: (png: Blob, index: number, count: n
   lib.GlobalWorkerOptions.workerSrc = workerUrl;
   let doc;
   try {
-    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_RESOURCES }).promise;
   } catch (err) {
-    throw new Error(err instanceof lib.PasswordException ? t("This PDF has a password: unlock it first.") : t("This PDF cannot be read."));
+    throw new Told(err instanceof lib.PasswordException ? t("This PDF has a password: unlock it first.") : t("This PDF cannot be read."));
   }
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
@@ -83,7 +85,7 @@ mountTool({
   engine: { size: "about 7 MB, and 1 to 3 MB per language", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },
   settings: () => {
     const langs = langBoxes.filter((b) => b.checked).map((b) => b.value);
-    if (!langs.length) throw new Error(t("Tick at least one language."));
+    if (!langs.length) throw new Told(t("Tick at least one language."));
     return { langs, output: output.value };
   },
   async run(file, s, progress): Promise<ToolOutput[]> {

@@ -5,6 +5,9 @@
 import { t, translateMessage } from "./i18n";
 import { FR } from "../i18n/fr.mjs";
 
+/** A message already written for the reader, in the page's language: shown as it is. */
+export class Told extends Error {}
+
 /** The text of anything thrown: Error, string, or an object with a message. */
 export function errorText(err: unknown): string {
   if (err instanceof Error) return err.message;
@@ -23,6 +26,7 @@ const isOurs = (text: string) => FR[text] !== undefined || Object.keys(FR).some(
 export function friendlyError(err: unknown, file?: File): { text: string; details: string } {
   const raw = errorText(err).replace("[object Object]", "").trim();
   if (file && file.size === 0) return { text: t("This file is empty."), details: "" };
+  if (err instanceof Told) return { text: raw, details: "" };
   if (raw && isOurs(raw)) return { text: translateMessage(raw), details: "" };
   if (MEMORY.test(raw)) return { text: t("Not enough memory for this file in the browser. Try a smaller file."), details: raw };
   if (!raw || DAMAGED.test(raw)) return { text: t("This file can't be read. It may be damaged."), details: raw };

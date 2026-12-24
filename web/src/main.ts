@@ -347,7 +347,7 @@ function convert(): void {
       const entry = byTask.get(job.task.id)!;
       const pct = job.state === "running" && job.progress !== null ? ` ${Math.round(job.progress * 100)}%` : "";
       if (job.state === "failed") {
-        const { text, details } = friendlyError(job.error ?? "", entry.file);
+        const { text, details } = friendlyError(job.cause ?? job.error ?? "", entry.file);
         setStatus(entry, text, job.state, details);
       } else setStatus(entry, STATE_LABELS[job.state] + pct, job.state);
       const jobs = queue!.jobs;

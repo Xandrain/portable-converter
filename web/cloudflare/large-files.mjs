@@ -56,8 +56,8 @@ export function largeFiles() {
     // onnxruntime-web of transformers.js (27 MB).
     {
       id: "asrWasm",
-      key: `onnxruntime-web/${version(ort)}/ort-wasm-simd-threaded.asyncify.wasm`,
-      file: new URL(`../node_modules/${ort}/dist/ort-wasm-simd-threaded.asyncify.wasm`, import.meta.url),
+      key: `onnxruntime-web/${version(ort)}/ort-wasm-simd-threaded.wasm`,
+      file: new URL(`../node_modules/${ort}/dist/ort-wasm-simd-threaded.wasm`, import.meta.url),
       type: "application/wasm",
     },
     ...Object.values(WHISPER).flatMap(({ repo, revision }) =>

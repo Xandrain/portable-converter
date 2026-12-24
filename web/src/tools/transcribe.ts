@@ -7,6 +7,7 @@ import type { AsrChunk, AsrMessage, AsrRequest } from "./asr.worker";
 import { cutPoints, toSrt, toText, toVtt, type Segment } from "./subtitles";
 import { burnSubtitles } from "./burn";
 import { t, tn } from "../i18n";
+import { Told } from "../errors";
 
 declare const __MODELS__: string;
 
@@ -42,7 +43,7 @@ async function decode(file: File): Promise<Float32Array> {
     const out = `${dir}.raw`;
     try {
       const code = await ff.exec(["-hide_banner", "-loglevel", "error", "-i", `${dir}/${file.name}`, "-vn", "-ac", "1", "-ar", String(RATE), "-f", "f32le", out]);
-      if (code !== 0) throw new Error(t("This file has no audio track that can be read."));
+      if (code !== 0) throw new Told(t("This file has no audio track that can be read."));
       const data = (await ff.readFile(out)) as Uint8Array;
       return new Float32Array(data.buffer, data.byteOffset, data.byteLength / 4);
     } finally {
@@ -96,12 +97,12 @@ const tool = mountTool({
   },
   settings: () => ({ model: model.value as keyof typeof WHISPER, language: language.value, format: format.value }),
   async run(file, s, progress): Promise<ToolOutput[]> {
-    if (s.format === "burn" && !VIDEO.test(file.name)) throw new Error(t("Only a video can get its subtitles in the picture. Choose SRT or VTT for a recording."));
+    if (s.format === "burn" && !VIDEO.test(file.name)) throw new Told(t("Only a video can get its subtitles in the picture. Choose SRT or VTT for a recording."));
     progress(null);
     show(t("Reading the audio…"));
     const audio = await decode(file);
     const duration = audio.length / RATE;
-    if (duration < 0.5) throw new Error(t("No sound in this file."));
+    if (duration < 0.5) throw new Told(t("No sound in this file."));
     // Long recordings go in parts of about 10 minutes, cut in a silence, for the progress bar.
     const cuts = cutPoints(audio, RATE);
     const segments: Segment[] = [];

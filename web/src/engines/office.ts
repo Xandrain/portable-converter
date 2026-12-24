@@ -10,6 +10,7 @@ import { outputExtension } from "../formats";
 import { stem } from "../output";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
+import { Told } from "../errors";
 
 declare const __OFFICE_BASE__: string;
 declare const __OFFICE_WASM__: string;
@@ -34,7 +35,7 @@ let blobs: { wasm: string; data: string } | null = null;
 
 async function unpacked(url: string, type: string): Promise<string> {
   const response = await fetch(url);
-  if (!response.ok) throw new ConversionError(t("LibreOffice could not be downloaded (HTTP {status}).", { status: response.status }));
+  if (!response.ok) throw new Told(t("LibreOffice could not be downloaded (HTTP {status}).", { status: response.status }));
   let blob = await response.blob();
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   if (head[0] === 0x1f && head[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
@@ -78,7 +79,7 @@ function office(status?: (text: string) => void): Promise<Worker> {
       if (m.type === "error") job.reject(new ConversionError(explain(m.error)));
       else job.resolve(m);
     };
-    w.onerror = (e) => fail(new ConversionError(e.message || t("LibreOffice stopped (not enough memory?).")));
+    w.onerror = () => fail(new Told(t("LibreOffice stopped (not enough memory?).")));
     worker = w;
     const base = new URL(__OFFICE_BASE__, location.href).href;
     await call(w, { type: "init", sofficeJs: `${base}soffice.js`, sofficeWasm: files.wasm, sofficeData: files.data, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false });

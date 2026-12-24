@@ -30,7 +30,7 @@ env.allowLocalModels = false;
 env.remoteHost = origin + __MODELS__;
 env.useBrowserCache = false; // the site's service worker keeps the files
 const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
-if (onnx.wasm) onnx.wasm.wasmPaths = { mjs: `${origin}${__ASR_BASE__}ort-wasm-simd-threaded.asyncify.mjs`, wasm: origin + __ASR_WASM__ };
+if (onnx.wasm) onnx.wasm.wasmPaths = { mjs: `${origin}${__ASR_BASE__}ort-wasm-simd-threaded.mjs`, wasm: origin + __ASR_WASM__ };
 
 let loaded: Promise<{ model: PreTrainedModel; processor: Florence2Processor }> | null = null;
 

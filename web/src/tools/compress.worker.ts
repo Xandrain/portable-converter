@@ -46,8 +46,7 @@ async function encode(image: ImageData, req: CompressRequest): Promise<ArrayBuff
     case "avif":
       return (await import("@jsquash/avif/encode")).default(image, { quality, speed: 6 });
     case "png": {
-      const optimise = (await import("@jsquash/oxipng/optimise")).default;
-      return optimise(image, { level: 3, interlace: false });
+      return (await import("../engines/png")).encodePng(image, 3);
     }
   }
 }

@@ -47,8 +47,7 @@ async function encodeJsquash(p: Pixels, plan: JsquashPlan): Promise<Uint8Array> 
     const encode = (await import("@jsquash/webp/encode")).default;
     out = await encode(image, { quality: plan.quality, method: plan.method });
   } else {
-    const optimise = (await import("@jsquash/oxipng/optimise")).default;
-    out = await optimise(image, { level: plan.level, interlace: false });
+    out = await (await import("./png")).encodePng(image, plan.level);
   }
   return new Uint8Array(out);
 }

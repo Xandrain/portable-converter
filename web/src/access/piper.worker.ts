@@ -5,6 +5,7 @@
 import * as ortWasm from "onnxruntime-web/wasm";
 import type { InferenceSession, Tensor } from "onnxruntime-common";
 import createPiperPhonemize from "piper-phonemize";
+import { mergeClusters, type Clusters } from "./clusters";
 
 declare const __PIPER_BASE__: string;
 declare const __BGREMOVAL_BASE__: string;
@@ -19,7 +20,7 @@ export type PiperMessage =
   | { kind: "audio"; id: number; pcm: Float32Array; rate: number }
   | { kind: "error"; id?: number; error: string };
 
-interface VoiceConfig {
+interface VoiceConfig extends Clusters {
   audio: { sample_rate: number };
   espeak: { voice: string };
   inference: { noise_scale: number; length_scale: number; noise_w: number };
@@ -118,7 +119,7 @@ async function phonemeIds(text: string, language: string): Promise<number[]> {
 async function speak(id: number, text: string, speed: number): Promise<void> {
   if (!voice) throw new Error("No voice loaded.");
   const [session, config] = await Promise.all([voice.session, voice.config]);
-  const ids = await phonemeIds(text, config.espeak.voice);
+  const ids = mergeClusters(await phonemeIds(text, config.espeak.voice), config);
   const feeds: Record<string, Tensor> = {
     input: new ort.Tensor("int64", BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
     input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]),

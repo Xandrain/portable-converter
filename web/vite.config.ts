@@ -115,6 +115,15 @@ export const TRANSFORMERS_ORT = "@huggingface/transformers/node_modules/onnxrunt
 export const ASR_BASE = `asr/${version(TRANSFORMERS_ORT)}/`;
 export const BASIC_PITCH_BASE = `basic-pitch/${version("@spotify/basic-pitch")}/`;
 export const PIPER_BASE = `piper/${version("@diffusionstudio/piper-wasm")}/`;
+export const PDFJS_BASE = `pdfjs/${version("pdfjs-dist")}/`;
+/** What pdf.js fetches beside its worker (src/pdfjs.ts): decoders, character tables, fonts. */
+function pdfjs(): Served[] {
+  return ["wasm", "cmaps", "standard_fonts"].flatMap((dir) =>
+    readdirSync(nm(`pdfjs-dist/${dir}`))
+      .filter((f) => !/^(LICENSE|quickjs)/.test(f))
+      .map((f) => ({ url: `${PDFJS_BASE}${dir}/${f}`, file: nm(`pdfjs-dist/${dir}/${f}`), type: f.endsWith(".wasm") ? "application/wasm" : f.endsWith(".js") ? "text/javascript" : "application/octet-stream" })),
+  );
+}
 /**
  * resources.json read by @imgly/background-removal: the ISNet models of
  * @imgly/background-removal-data (in 4 MB chunks, as published) and onnxruntime-web.
@@ -151,9 +160,10 @@ function servedFiles(): Served[] {
     ...OCR_LANGUAGES.map((l) => ({ url: `${OCR_BASE}lang/${l}.traineddata.gz`, file: nm(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`), type: bin })),
     ...["soffice.js", "soffice.worker.js", "browser.worker.global.js"].map((f) => ({ url: OFFICE_BASE + f, file: nm(`@bentopdf/libreoffice-wasm/assets/${f}`), type: js })),
     ...bgRemoval(),
+    ...pdfjs(),
     ...["model.json", "group1-shard1of1.bin"].map((f) => ({ url: BASIC_PITCH_BASE + f, file: nm(`@spotify/basic-pitch/model/${f}`), type: f.endsWith(".json") ? "application/json" : bin })),
     ...["piper_phonemize.wasm", "piper_phonemize.data"].map((f) => ({ url: PIPER_BASE + f, file: nm(`@diffusionstudio/piper-wasm/build/${f}`), type: f.endsWith(".wasm") ? "application/wasm" : bin })),
-    { url: ASR_BASE + "ort-wasm-simd-threaded.asyncify.mjs", file: nm(`${TRANSFORMERS_ORT}/dist/ort-wasm-simd-threaded.asyncify.mjs`), type: js },
+    { url: ASR_BASE + "ort-wasm-simd-threaded.mjs", file: nm(`${TRANSFORMERS_ORT}/dist/ort-wasm-simd-threaded.mjs`), type: js },
     ...readdirSync(pyodideAssets)
       .filter((f) => !f.startsWith("pymupdf4llm"))
       .map((f) => ({
@@ -262,7 +272,7 @@ function toolPages(): Record<string, string> {
 export default defineConfig({
   base: "/tools/",
   plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), piperGlue(), servedAssets(), dropOrtWasm(), sheetMusicIndex()],
-  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/"), __BASIC_PITCH_MODEL__: JSON.stringify(`/tools/${BASIC_PITCH_BASE}model.json`), __PIPER_BASE__: JSON.stringify(`/tools/${PIPER_BASE}`), __ENGINES__: JSON.stringify(ENGINES_PATH) },
+  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/"), __BASIC_PITCH_MODEL__: JSON.stringify(`/tools/${BASIC_PITCH_BASE}model.json`), __PIPER_BASE__: JSON.stringify(`/tools/${PIPER_BASE}`), __PDFJS_BASE__: JSON.stringify(`/tools/${PDFJS_BASE}`), __ENGINES__: JSON.stringify(ENGINES_PATH) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: {

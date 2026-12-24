@@ -2,8 +2,9 @@
 // says which tool it is with <main data-tool="...">.
 import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { stem } from "../output";
-import { pageRanges, pdfBlob, qpdfEngine, runQpdf } from "./qpdf";
+import { pageRanges, pdfBlob, QpdfError, qpdfEngine, runQpdf } from "./qpdf";
 import { t, tn } from "../i18n";
+import { Told } from "../errors";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = document.querySelector("main")!.dataset.tool;
@@ -19,13 +20,13 @@ function merge(): void {
     engine: qpdfEngine,
     settings: () => ({}),
     async runAll(files, _s, progress): Promise<ToolOutput[]> {
-      if (files.length < 2) throw new Error(t("Add at least two PDFs."));
+      if (files.length < 2) throw new Told(t("Add at least two PDFs."));
       progress(null);
       const [out] = await runQpdf({
         inputs: files.map((data, i) => ({ name: `${i}.pdf`, data })),
         args: ["--empty", "--pages", ...files.flatMap((_, i) => [IN(i), "1-z"]), "--", "/out/merged.pdf"],
       }).catch((err: Error) => {
-        throw /password/i.test(err.message) ? new Error(t("A PDF of the list has a password: unlock it first.")) : err;
+        throw err instanceof QpdfError && /invalid password/i.test(err.details) ? new Told(t("A PDF of the list has a password: unlock it first.")) : err;
       });
       return [{ name: `${stem(files[0].name)} (merged).pdf`, blob: pdfBlob(out.data) }];
     },
@@ -60,17 +61,17 @@ function split(): void {
       const parsed = pageRanges(s.ranges);
       if (!parsed) {
         rangesError.hidden = false;
-        throw new Error(t("Type pages like 1-3, 5, 8-."));
+        throw new Told(t("Type pages like 1-3, 5, 8-."));
       }
       if (s.mode === "extract") {
-        const [out] = await runQpdf({ inputs, args: ["--empty", "--pages", IN(0), parsed, "--", "/out/x.pdf"] });
+        const [out] = await runQpdf({ inputs, args: [IN(0), "--pages", ".", parsed, "--", "/out/x.pdf"] });
         return [{ name: `${base} - ${t("pages {range}", { range: parsed.replace(/z/g, t("end")) })}.pdf`, blob: pdfBlob(out.data) }];
       }
       const results: ToolOutput[] = [];
       const parts = parsed.split(",");
       for (const [i, range] of parts.entries()) {
         progress(i / parts.length);
-        const [out] = await runQpdf({ inputs, args: ["--empty", "--pages", IN(0), range, "--", "/out/x.pdf"] });
+        const [out] = await runQpdf({ inputs, args: [IN(0), "--pages", ".", range, "--", "/out/x.pdf"] });
         results.push({ name: `${base} - ${t("pages {range}", { range: range.replace(/z/g, t("end")) })}.pdf`, blob: pdfBlob(out.data), note: tn(parts.length, "{n} file", "{n} files") });
       }
       return results;
@@ -99,7 +100,7 @@ function protect(): void {
       if (!s.password || s.password !== s.confirm) {
         error.textContent = s.password ? t("The two passwords are different.") : t("Type a password.");
         error.hidden = false;
-        throw new Error(error.textContent);
+        throw new Told(error.textContent);
       }
       // The owner password (to change the permissions) is random: nobody needs it.
       const owner = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");

@@ -16,6 +16,7 @@ import { rememberControls } from "../remember";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
 import { href, t, tn, translateMessage } from "../i18n";
+import { Told } from "../errors";
 
 openPage();
 
@@ -68,7 +69,7 @@ async function decode(file: File): Promise<Float32Array> {
   const bytes = await file.arrayBuffer();
   const ctx = new OfflineAudioContext(1, 1, RATE);
   const buffer = await ctx.decodeAudioData(bytes);
-  if (buffer.duration > MAX_SECONDS) throw new Error(t("This recording is longer than 10 minutes. Trim it first."));
+  if (buffer.duration > MAX_SECONDS) throw new Told(t("This recording is longer than 10 minutes. Trim it first."));
   const mono = new Float32Array(buffer.length);
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const data = buffer.getChannelData(c);

@@ -1,7 +1,7 @@
 // Speech to text: Whisper (MIT, OpenAI; ONNX exports by onnx-community, 8-bit) with
 // transformers.js (Apache-2.0) on onnxruntime-web, in a worker. Models and runtime come
 // from this site (R2 and static files), never from Hugging Face or a CDN.
-import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from "@huggingface/transformers";
+import { env, pipeline, Tensor, type AutomaticSpeechRecognitionPipeline } from "@huggingface/transformers";
 
 declare const __MODELS__: string;
 declare const __ASR_BASE__: string;
@@ -32,7 +32,7 @@ env.allowLocalModels = false;
 env.remoteHost = origin + __MODELS__;
 env.useBrowserCache = false; // the site's service worker keeps the files
 const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
-if (onnx.wasm) onnx.wasm.wasmPaths = { mjs: `${origin}${__ASR_BASE__}ort-wasm-simd-threaded.asyncify.mjs`, wasm: origin + __ASR_WASM__ };
+if (onnx.wasm) onnx.wasm.wasmPaths = { mjs: `${origin}${__ASR_BASE__}ort-wasm-simd-threaded.mjs`, wasm: origin + __ASR_WASM__ };
 
 let current: { key: string; asr: Promise<AutomaticSpeechRecognitionPipeline> } | null = null;
 
@@ -60,17 +60,30 @@ function load(repo: string, revision: string): Promise<AutomaticSpeechRecognitio
   return asr;
 }
 
+/** The language spoken: Whisper's first step, on the first 30 seconds, scores each language. */
+async function detectLanguage(asr: AutomaticSpeechRecognitionPipeline, audio: Float32Array): Promise<string> {
+  const model = asr.model as unknown as { (inputs: object): Promise<{ logits: Tensor }>; config: { decoder_start_token_id: number }; generation_config: { lang_to_id?: Record<string, number> } };
+  const { input_features } = (await (asr.processor as unknown as (a: Float32Array) => Promise<{ input_features: Tensor }>)(audio.subarray(0, 30 * 16000)));
+  const { logits } = await model({ input_features, decoder_input_ids: new Tensor("int64", [BigInt(model.config.decoder_start_token_id)], [1, 1]) });
+  const scores = logits.data as Float32Array;
+  let best = "en";
+  let top = -Infinity;
+  for (const [token, id] of Object.entries(model.generation_config.lang_to_id ?? {})) if (scores[id] > top) (top = scores[id]), (best = token.slice(2, -2));
+  return best;
+}
+
 self.onmessage = async (event: MessageEvent<AsrRequest>) => {
   const { audio, repo, revision, language } = event.data;
   try {
     const asr = await load(repo, revision);
     post({ kind: "ready" });
+    const spoken = language || (await detectLanguage(asr, audio));
     const out = (await asr(audio, {
       chunk_length_s: 30,
       stride_length_s: 5,
       return_timestamps: true,
       task: "transcribe",
-      ...(language ? { language } : {}),
+      language: spoken,
     })) as { text: string; chunks?: { timestamp: [number, number | null]; text: string }[] };
     const chunks = out.chunks?.length ? out.chunks.map((c) => ({ start: c.timestamp[0], end: c.timestamp[1], text: c.text })) : [{ start: 0, end: null, text: out.text }];
     post({ kind: "done", chunks });

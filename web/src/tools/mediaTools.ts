@@ -8,6 +8,7 @@ import { extensionOf, isCached, mountTool, type ToolOutput } from "../toolkit/to
 declare const __FFMPEG_WASM__: string;
 import { correctFilter, encoderArgs, measureFilter, parseMeasured, TARGETS } from "./loudnorm";
 import { formatNumber, t } from "../i18n";
+import { Told } from "../errors";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = document.querySelector("main")!.dataset.tool;
@@ -20,12 +21,12 @@ function readTimes(): { start: number | null; end: number | null } {
   try {
     const start = parseTime($<HTMLInputElement>("time-start").value);
     const end = parseTime($<HTMLInputElement>("time-end").value);
-    if (start !== null && end !== null && end <= start) throw new Error(END_AFTER_START);
+    if (start !== null && end !== null && end <= start) throw new Told(END_AFTER_START);
     return { start, end };
   } catch (err) {
     error.textContent = err instanceof Error && err.message === END_AFTER_START ? err.message : t("Type times like 90, 1:30 or 1:02:03.5.");
     error.hidden = false;
-    throw new Error(error.textContent);
+    throw new Told(error.textContent);
   }
 }
 
@@ -47,7 +48,7 @@ function trim(): void {
     zipName: "trimmed.zip",
     settings: () => ({ ...readTimes(), exact: exact.checked }),
     async run(file, s, progress): Promise<ToolOutput[]> {
-      if (s.start === null && s.end === null) throw new Error(t("Type a start or an end time."));
+      if (s.start === null && s.end === null) throw new Told(t("Type a start or an end time."));
       const mb = await import("mediabunny");
       const ext = extensionOf(file.name);
       const format = (
@@ -72,7 +73,7 @@ function trim(): void {
         const duration = await input.computeDuration();
         const start = s.start ?? 0;
         const end = Math.min(s.end ?? duration, duration);
-        if (start >= duration) throw new Error(t("The file is only {duration} long.", { duration: formatTime(duration) }));
+        if (start >= duration) throw new Told(t("The file is only {duration} long.", { duration: formatTime(duration) }));
         const target = new mb.BufferTarget();
         const conversion = await mb.Conversion.init({
           input,
@@ -82,7 +83,7 @@ function trim(): void {
           copy: s.exact ? false : { mode: "preferred", boundaryPolicy: "expand", shiftTolerance: Infinity },
         });
         if (!conversion.isValid) {
-          throw new Error(t("This file cannot be cut in this browser."));
+          throw new Told(t("This file cannot be cut in this browser."));
         }
         conversion.onProgress = (p) => progress(p);
         await conversion.execute();
@@ -127,13 +128,13 @@ function normalize(): void {
         const probe = `/norm-probe${n}.json`;
         await ff.ffprobe(["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "json", inPath, "-o", probe]);
         const rate = Number(JSON.parse(new TextDecoder().decode((await ff.readFile(probe)) as Uint8Array)).streams?.[0]?.sample_rate) || null;
-        if (rate === null) throw new Error(t("This file has no sound."));
+        if (rate === null) throw new Told(t("This file has no sound."));
         log.length = 0;
-        if ((await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-i", inPath, "-vn", "-af", measureFilter(goal), "-f", "null", "/dev/null"])) !== 0) throw new Error(t("The loudness could not be measured."));
+        if ((await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-i", inPath, "-vn", "-af", measureFilter(goal), "-f", "null", "/dev/null"])) !== 0) throw new Told(t("The loudness could not be measured."));
         const measured = parseMeasured(log);
         progress(0.5);
         const code = await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-y", "-i", inPath, "-map", "0:a:0", ...(["mp4", "m4v", "mov", "mkv", "webm"].includes(ext) ? ["-map", "0:v:0?"] : []), "-af", correctFilter(goal, measured), ...encoderArgs(ext, rate), "-map_metadata", "0", outPath]);
-        if (code !== 0) throw new Error(t("FFmpeg failed: {details}", { details: log.slice(-2).join(" ") }));
+        if (code !== 0) throw new Told(t("FFmpeg failed: {details}", { details: log.slice(-2).join(" ") }));
         const data = (await ff.readFile(outPath)) as Uint8Array;
         await ff.deleteFile(outPath).catch(() => {});
         const change = goal.i - Number(measured.input_i);

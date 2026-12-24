@@ -377,7 +377,47 @@ const KEYWORDS_FR: Record<string, string[]> = {
   "ai-check": ["ia", "intelligence artificielle", "detecteur", "detecter", "detection", "ecrit par une ia", "genere", "texte genere", "chatgpt", "redaction", "devoir", "copie", "plagiat", "ki", "ki-detektor", "erkennen"],
   transcribe: ["transcrire", "transcription", "parole en texte", "sous-titres", "sous titres", "srt", "vtt", "dictee", "interview", "entretien", "texte", "ia"],
 };
-for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []));
+/** Everyday words for the same jobs, in both languages: what people type, not what tools are called. */
+const EVERYDAY: Record<string, string[]> = {
+  "compress-image": ["trop lourd", "lourd", "grand", "grosse", "diminuer", "rapetisser", "mail", "email", "smaller", "small", "shrink", "too big", "size", "web"],
+  "remove-background": ["enlever", "supprimer", "retirer", "effacer", "sans fond", "photo", "image", "png transparent", "cut out", "cutout"],
+  "image-to-svg": ["vectoriser un logo", "trace", "vector"],
+  "optimize-svg": ["leger", "lighter", "smaller"],
+  "remove-metadata": ["enlever", "retirer", "geolocalisation", "photo", "lieu", "strip", "location"],
+  "office-pdf": ["ppt", "pptx", "docx", "xlsx"],
+  "compress-pdf": ["lourd", "gros", "volumineux", "diminuer", "too big", "smaller", "shrink"],
+  "pdf-to-word": ["docx", "edit"],
+  ocr: ["scanner", "lire un scan", "photo d'un texte", "scan en texte", "scan to text"],
+  "merge-pdf": ["reunir", "rassembler", "unir", "ensemble", "plusieurs", "combine", "join"],
+  "split-pdf": ["extraire des pages", "retirer des pages", "enlever des pages", "delete pages", "remove pages"],
+  "organize-pdf": ["enlever des pages", "retirer des pages", "effacer des pages", "page", "delete pages", "remove pages", "rotate"],
+  "images-to-pdf": ["photos en pdf", "plusieurs photos", "un seul pdf", "one pdf", "scanner"],
+  "protect-pdf": ["ajouter un mot de passe", "add password"],
+  "unlock-pdf": ["debloquer", "enlever", "protege", "remove password"],
+  "video-to-gif": ["faire un gif", "creer un gif"],
+  "trim-media": ["musique", "chanson", "song", "cut", "shorten", "video", "audio", "son"],
+  "normalize-volume": ["augmenter", "monter", "baisser", "faible", "bas", "trop bas", "quiet", "louder", "increase", "audio", "video"],
+  transcribe: ["vocal", "whatsapp", "message vocal", "voice memo", "voice message", "enregistrement", "reunion", "audio en texte", "mp3 en texte", "sous-titrer", "sous-titre", "dire", "ecrire", "meeting", "subtitle", "speech to text"],
+  "read-aloud": ["synthese vocale", "ecouter", "lire un texte", "aveugle", "malvoyant", "voix", "text to speech", "tts", "listen", "blind"],
+  "easy-read": ["dyslexie", "dys", "dyslexia", "gros caracteres", "syllabes", "police", "lire", "lecture", "large print"],
+  "color-vision": ["daltonien", "daltonisme", "couleur", "couleurs", "contraste", "color blind", "contrast", "wcag"],
+  "alt-text": ["decrire", "description", "texte alternatif", "legende", "aveugle", "describe", "caption"],
+  "sheet-music": ["partition gratuite", "free sheet music", "noten"],
+  "score-viewer": ["changer la tonalite", "change key", "key"],
+  "audio-to-score": ["enregistrement en partition", "audio en partition"],
+  songbook: ["carnet de chants", "paroles et accords"],
+  "clean-text": ["enlever", "cache", "remove hidden characters"],
+  "ai-check": ["texte ecrit par chatgpt", "written by ai"],
+};
+for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []), ...(EVERYDAY[tool.id] ?? []), ...(tool.accepts === "*" ? [] : tool.accepts));
+
+/** Conversions known under another name. */
+const PAIR_WORDS: Record<string, string[]> = {
+  "heic>jpg": ["photo", "photos", "iphone", "ipad", "apple"],
+  "mp4>mp3": ["extraire", "extract", "son", "sound", "audio", "video"],
+  "mov>mp4": ["video", "iphone"],
+  "png>ico": ["favicon", "icone", "icon", "site", "website"],
+};
 
 export const PAIRS: Pair[] = webPairs(formatsJson, routesJson);
 
@@ -396,8 +436,12 @@ export interface SearchResult {
 /** Words that do not narrow a search ("jpg to png", "convert a pdf into word", "jpg en png"). */
 const STOP = new Set([
   "to", "into", "in", "a", "an", "the", "my", "file", "files", "online", "free", "2",
-  "en", "vers", "un", "une", "le", "la", "les", "l", "de", "des", "du", "d", "mon", "ma", "mes", "fichier", "fichiers", "ligne", "gratuit", "gratuitement",
+  "en", "vers", "un", "une", "le", "la", "les", "l", "de", "des", "du", "d", "mon", "ma", "mes", "fichier", "fichiers", "ligne", "gratuit", "gratuitement", "gratuite",
+  "et", "and", "ou", "or", "avec", "with", "pour", "for", "sur", "on", "dans", "from", "of", "par", "by", "au", "aux", "trop", "too", "plus", "ce", "que", "is", "this", "some", "seul", "one",
 ]);
+
+/** Verbs that say nothing about which tool: dropped when other words remain. */
+const VERBS = new Set(["convert", "converter", "conversion", "convertir", "convertisseur", "transformer", "changer", "mettre", "passer", "faire", "ouvrir", "open", "make", "turn", "change", "get", "do"]);
 
 /** Every way of typing a format: its id, its extensions, its label words ("word" for docx). */
 const FORMAT_WORDS = new Map<string, string[]>();
@@ -412,6 +456,8 @@ for (const f of FORMATS) {
   if (f.id === "agif") words.add("gif");
   FORMAT_WORDS.set(f.id, [...words]);
 }
+
+const FORMAT_IDS = new Set(FORMATS.map((f) => f.id));
 
 export function tokens(text: string): string[] {
   return text
@@ -445,7 +491,7 @@ function distance(a: string, b: string): number {
  */
 function near(query: string, word: string): boolean {
   if (word.startsWith(query)) return true;
-  if (!fuzzy || query.length < 3) return false;
+  if (!fuzzy || query.length < 3 || query[0] !== word[0] || (query.length === 3 && !FORMAT_IDS.has(word))) return false;
   const allowed = query.length >= 8 ? 2 : 1;
   return distance(query, word) <= allowed || (word.length > query.length && distance(query, word.slice(0, query.length)) <= allowed);
 }
@@ -454,52 +500,61 @@ function near(query: string, word: string): boolean {
 let fuzzy = false;
 const matches = (query: string, words: string[]) => words.some((w) => near(query, w));
 
-/**
- * Tools, then conversion pages, best matches first. At most `limit` results. Typing
- * mistakes are forgiven when the words as typed find nothing.
- */
-export function search(text: string, limit = 8): SearchResult[] {
-  fuzzy = false;
-  const exact = searchWords(text, limit);
-  if (exact.length) return exact;
-  fuzzy = true;
-  try {
-    return searchWords(text, limit);
-  } finally {
-    fuzzy = false;
-  }
+/** The words of a search, without the verbs that fit every tool ("transformer un pdf en word"). */
+function meaningful(text: string): string[] {
+  const all = tokens(text);
+  const rest = all.filter((q) => !VERBS.has(q));
+  return rest.length ? rest : all;
 }
 
-function searchWords(text: string, limit: number): SearchResult[] {
-  const query = tokens(text);
-  if (!query.length) return [];
-  const results: { score: number; result: SearchResult }[] = [];
-  for (const tool of TOOLS) {
-    const words = [...tokens(tool.name), ...tool.keywords.flatMap(tokens)];
-    if (query.every((q) => matches(q, words))) {
-      results.push({ score: 0, result: { title: tool.name, path: tool.path, detail: tool.description } });
-    }
-  }
-  for (const pair of PAIRS) {
-    const input = FORMAT_WORDS.get(pair.input)!;
-    const output = FORMAT_WORDS.get(pair.output)!;
-    const verbs = ["convert", "converter", "conversion", "convertir", "convertisseur"];
-    // Formats are read in order: the first one named is the input.
-    const formatsNamed = query.filter((q) => !matches(q, verbs));
-    let ok = true;
-    let score = 1;
-    if (formatsNamed.length === 1) {
-      ok = matches(formatsNamed[0], input) || matches(formatsNamed[0], output);
-      score = matches(formatsNamed[0], input) ? 1 : 2;
-    } else if (formatsNamed.length === 2) {
-      ok = matches(formatsNamed[0], input) && matches(formatsNamed[1], output);
-      score = -1; // "png to jpg" names a conversion exactly: before the tools
+/** Does `query` contain the words of `phrase`, side by side and in that order? "pdf en word" is not "word en pdf". */
+const inOrder = (query: string[], phrase: string[]) => phrase.length > 1 && query.some((_, i) => phrase.every((w, j) => query[i + j] === w));
 
-    } else if (formatsNamed.length > 2) {
-      ok = false;
-    }
-    if (ok && formatsNamed.length) {
-      results.push({ score, result: { title: t("Convert {pair}", { pair: pairLabel(pair.input, pair.output) }), path: href(pair.path), detail: "" } });
+/**
+ * Tools, then conversion pages, best matches first. At most `limit` results. Typing
+ * mistakes are forgiven when the words as typed find nothing; then a search that only
+ * partly matches still shows the closest tools.
+ */
+export function search(text: string, limit = 8): SearchResult[] {
+  const query = meaningful(text);
+  if (!query.length) return [];
+  for (const [typos, partly] of [[false, false], [true, false], [false, true], [true, true]]) {
+    fuzzy = typos;
+    const found = searchWords(query, limit, partly);
+    fuzzy = false;
+    if (found.length) return found;
+  }
+  return [];
+}
+
+const TOOL_WORDS = TOOLS.map((tool) => ({ tool, words: [...tokens(tool.name), ...tool.keywords.flatMap(tokens)], phrases: [tool.name, ...tool.keywords].map(tokens) }));
+
+function searchWords(query: string[], limit: number, partly: boolean): SearchResult[] {
+  const results: { score: number; result: SearchResult }[] = [];
+  // A word many tools share ("photo") says less than one few have ("fond").
+  // One nobody knows (a composer's name) is left out.
+  const weight = query.map((q) => TOOL_WORDS.filter((t) => matches(q, t.words)).length).map((n) => (n ? 1 / n : 0));
+  const total = weight.reduce((a, b) => a + b, 0) || 1;
+  for (const { tool, words, phrases } of TOOL_WORDS) {
+    const hits = query.map((q) => matches(q, words));
+    const share = weight.reduce((a, w, i) => a + (hits[i] ? w : 0), 0) / total;
+    if (partly ? share < 0.3 : !hits.every(Boolean)) continue;
+    const named = phrases.some((p) => inOrder(query, p));
+    const own = tokens(tool.name);
+    const exact = query.filter((q) => words.includes(q)).length + query.filter((q) => own.includes(q)).length / 2;
+    results.push({ score: (named ? -2 : 0) - exact / 100 - (partly ? share : 0), result: { title: tool.name, path: tool.path, detail: tool.description } });
+  }
+  if (!partly) {
+    for (const pair of PAIRS) {
+      const input = FORMAT_WORDS.get(pair.input)!;
+      const output = FORMAT_WORDS.get(pair.output)!;
+      const extra = PAIR_WORDS[`${pair.input}>${pair.output}`] ?? [];
+      let score: number | null = null;
+      // Formats are read in order: the first one named is the input.
+      if (query.length === 1) score = matches(query[0], input) ? 1 : matches(query[0], output) ? 2 : extra.includes(query[0]) ? 0.5 : null;
+      else if (query.length === 2 && matches(query[0], input) && matches(query[1], output)) score = -1; // "png to jpg" names a conversion exactly: before the tools
+      if (score === null && extra.length && query.every((q) => extra.includes(q) || matches(q, input) || matches(q, output))) score = -0.5;
+      if (score !== null) results.push({ score, result: { title: t("Convert {pair}", { pair: pairLabel(pair.input, pair.output) }), path: href(pair.path), detail: "" } });
     }
   }
   return results

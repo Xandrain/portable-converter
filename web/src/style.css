@@ -12,7 +12,8 @@
 
 /* Input on the left, output and settings on the right; stacked on narrow screens. */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; }
-@media (max-width: 880px) { .workspace { grid-template-columns: 1fr; gap: 24px; } }
+/* minmax(0, ...): on a small phone, long words in the settings do not push the page wider than the screen. */
+@media (max-width: 880px) { .workspace { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 
 /* Drop zone: the dashed border turns solid and the zone tints while a file is over it. */
 .drop {

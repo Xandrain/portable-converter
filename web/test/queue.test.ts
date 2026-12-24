@@ -1,7 +1,7 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Engine, Task } from "../src/engines/types";
 import { outputPaths } from "../src/output";
-import { JobQueue } from "../src/queue";
+import { JobQueue, summaryText } from "../src/queue";
 import { defaultSettings } from "../src/settings";
 
 function task(id: number, name: string, folder = "", output = "png"): Task {
@@ -56,4 +56,17 @@ it("names outputs after the source, without clashes", () => {
   expect(outputPaths(task(3, "a.jpg", "Trip/Day 1"), one, used)).toEqual(["Trip/Day 1/a.png"]);
   const pages = [{ name: "page-1.png", data: new Blob() }, { name: "page-2.png", data: new Blob() }];
   expect(outputPaths(task(4, "doc.pdf"), pages, used)).toEqual(["doc/page-1.png", "doc/page-2.png"]);
+});
+
+describe("the end of a conversion, in one sentence", () => {
+  const counts = (done: number, failed: number, cancelled: number) => ({ pending: 0, running: 0, done, failed, cancelled });
+  it.each([
+    [counts(3, 0, 0), "", "3 converted."],
+    [counts(0, 1, 0), "", "1 failed."],
+    [counts(3, 1, 0), "", "3 converted, 1 failed."],
+    [counts(1, 0, 2), "", "1 converted, 2 cancelled."],
+    [counts(0, 0, 2), "", "2 cancelled."],
+    [counts(2, 1, 1), "folder Photos", "2 converted (folder Photos), 1 failed, 1 cancelled."],
+    [counts(0, 2, 0), "folder Photos", "2 failed."],
+  ])("%j %s", (c, folder, text) => expect(summaryText(c, folder)).toBe(text));
 });

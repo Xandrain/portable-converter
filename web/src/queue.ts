@@ -1,7 +1,7 @@
 // Batch job queue: runs tasks with their engine, a few at a time per engine, and
 // reports each job's state and progress. Mirrors jobs.py of the desktop app.
 import { type Engine, type OutputFile, type Task } from "./engines/types";
-import { t } from "./i18n";
+import { t, tn } from "./i18n";
 import { Told } from "./errors";
 import { orCancelled } from "./worker";
 
@@ -35,6 +35,16 @@ export interface QueueEvents {
   output(job: Job, outputs: OutputFile[]): Promise<void>;
   /** Every job has finished, failed or been cancelled. */
   finished(): void;
+}
+
+/** "3 converted (folder Photos), 1 failed." Only what happened is said. `folder`: where the files went, if chosen. */
+export function summaryText({ done, failed, cancelled }: Record<JobState, number>, folder = ""): string {
+  const parts = [
+    done ? tn(done, "{n} converted", "{n} converted") + (folder && ` (${folder})`) : "",
+    failed ? tn(failed, "{n} failed", "{n} failed") : "",
+    cancelled ? tn(cancelled, "{n} cancelled", "{n} cancelled") : "",
+  ];
+  return `${parts.filter(Boolean).join(", ")}.`;
 }
 
 export class JobQueue {

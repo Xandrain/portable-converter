@@ -16,7 +16,7 @@ import { cutNote, inspect, keepsMoving, mayMove, stillNote, tooBigNote, type Fac
 import { detect, displayName, getFormat } from "./formats";
 import { ConversionMatrix, loadRules } from "./matrix";
 import { DirectorySink, outputPaths, ZipSink, type OutputSink } from "./output";
-import { JobQueue, STATE_LABELS, type Job } from "./queue";
+import { JobQueue, STATE_LABELS, type Job, summaryText } from "./queue";
 import { defaultSettings, parseTime, type ConversionSettings } from "./settings";
 import { FAMILIES, FORMATS, SETTINGS, type Setting } from "./spec";
 import formatsJson from "@spec/formats.json";
@@ -391,10 +391,7 @@ function convert(): void {
       showEta("");
       const c = queue!.counts();
       const result = await sink.close();
-      const parts = [tn(c.done, "{n} converted", "{n} converted")];
-      if (c.failed) parts.push(tn(c.failed, "{n} failed", "{n} failed"));
-      if (c.cancelled) parts.push(tn(c.cancelled, "{n} cancelled", "{n} cancelled"));
-      ui.summary.textContent = `${parts.join(", ")} (${sink.label}).`;
+      ui.summary.textContent = summaryText(c, sink.label);
       if (c.done) remember(output);
       if (result && c.done) {
         ui.download.href = result.url;

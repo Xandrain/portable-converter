@@ -11,7 +11,7 @@ export interface Download {
 }
 
 export interface OutputSink {
-  /** Short description for the UI ("folder Photos", "zip download"). */
+  /** Where the files went, for the person ("folder Photos"); "" for a download, which has its button. */
   readonly label: string;
   write(path: string, data: Blob): Promise<void>;
   /** Called once when the batch is over; returns what to download, if anything. */
@@ -55,7 +55,7 @@ function unique(stemPath: string, ext: string, used: Set<string>): string {
  * (keeping the folders of the source files).
  */
 export class ZipSink implements OutputSink {
-  readonly label = t("download");
+  readonly label = "";
   private readonly parts: Uint8Array[] = [];
   private first: { path: string; data: Blob } | null = null;
   private count = 0;

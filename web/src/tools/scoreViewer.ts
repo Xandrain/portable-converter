@@ -4,6 +4,7 @@ import "../style.css";
 import "../toolkit/tool.css";
 import "../music/music.css";
 import { $, el, oneFile, save, stemOf } from "../music/page";
+import { keyText } from "../music/theory";
 import { INTERVALS, ScoreView } from "../music/score";
 import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
@@ -40,8 +41,6 @@ transpose.querySelector('option[value=""]')!.textContent = t("Original key");
 rememberControls("score-viewer", [size, speed]);
 view.zoom = Number(size.value);
 
-const keyName = (key: string) => (key ? key.replace(/ (major|minor)$/, (_, m: string) => ` ${t(m)}`) : "–");
-
 function enable(on: boolean): void {
   for (const id of ["btn-play", "btn-print", "btn-midi", "btn-mei"]) $<HTMLButtonElement>(id).disabled = !on;
 }
@@ -57,7 +56,7 @@ async function open(name: string, data: string | ArrayBuffer): Promise<void> {
     await keepOffline();
     const { key, title } = await view.load(data, transpose.value);
     $("file-name").textContent = title || name;
-    $("key").textContent = keyName(key);
+    $("key").textContent = keyText(key) || "–";
     status.textContent = "";
     $("drop").classList.add("compact");
     enable(true);

@@ -51,7 +51,7 @@ function fillVoices(): void {
   natural.label = t("Natural voices, downloaded once");
   // The page's language first.
   const sorted = [...VOICES].sort((a, b) => Number(b.lang === LANG) - Number(a.lang === LANG));
-  for (const v of sorted) natural.append(new Option(`${LANG_NAMES[v.lang]}: ${v.name}`, `piper:${v.id}`));
+  for (const v of sorted) natural.append(new Option(t("{language}: {voice}", { language: LANG_NAMES[v.lang], voice: v.name }), `piper:${v.id}`));
   const own = document.createElement("optgroup");
   own.label = t("Voices of this device");
   own.id = "device-voices";
@@ -350,7 +350,8 @@ btnSave.addEventListener("click", async () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    show(t("Saved: {minutes} min of audio.", { minutes: Math.max(1, Math.round(length / rate / 60)) }));
+    const seconds = Math.max(1, Math.round(length / rate));
+    show(seconds < 60 ? t("Saved: {seconds} s of audio.", { seconds }) : t("Saved: {minutes} min of audio.", { minutes: Math.round(seconds / 60) }));
   } catch (error) {
     show(error instanceof Error ? error.message : String(error));
   } finally {

@@ -399,6 +399,21 @@ const PAGE_CASES = [
     if (await p.isVisible("#recent")) return "list still shown";
     return (await p.evaluate(() => localStorage.getItem("haineaux-tools-recent"))) === null ? "" : "key still there";
   }],
+  // Keys and voices have French names on the French pages.
+  ["french keys and voices", "fr/music/improvisation/", async (p) => {
+    // C major scale: note on, a quarter later note off, eight times.
+    const notes = [60, 62, 64, 65, 67, 69, 71, 72].flatMap((n) => [0, 0x90, n, 80, 96, 0x80, n, 0]);
+    const track = [...notes, 0, 0xff, 0x2f, 0];
+    const midi = Buffer.from([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length, ...track]);
+    await p.setInputFiles("#pick-file", { name: "gamme.mid", mimeType: "audio/midi", buffer: midi });
+    await p.locator("#totals", { hasText: "do majeur" }).waitFor({ timeout: 10_000 });
+    await p.goto(`${BASE}/tools/fr/music/score-viewer/`);
+    await p.setInputFiles("#pick-file", { name: "air.abc", mimeType: "", buffer: Buffer.from("X:1\nT:Air\nM:4/4\nL:1/4\nK:Eb\nEGBe|e4|") });
+    await p.locator("#key", { hasText: "mi bémol majeur" }).waitFor({ timeout: 60_000 });
+    await p.goto(`${BASE}/tools/fr/accessibility/read-aloud/`);
+    const voice = await p.locator("#cmb-voice option").first().textContent();
+    return /^Français\s:\sSiwis$/u.test(voice) ? "" : `voice: ${voice}`;
+  }],
   // Every kind of file finds its tools on the hub, also those the converter does not read,
   // and the page chosen opens the file.
   ["hub: a dropped file finds its tools", "fr/", async (p) => {

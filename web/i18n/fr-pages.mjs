@@ -239,7 +239,7 @@ export const FR_PAGES = {
 
   // ---------------------------------------------------------------- pdf/ocr
   "Copy the text of a scan (OCR), no upload · haineaux.com": "Copier le texte d’un scan (OCR), sans envoi · haineaux.com",
-  "Copy the text of a scan": "Copier le texte d’un scan",
+  "Text of a scan": "Texte d’un scan",
   "Read the text of scanned PDFs and photos in 8 languages: get a searchable PDF you can copy from, or the text alone. In your browser, nothing is uploaded.":
     "Lisez le texte de PDF scannés et de photos, en 8 langues : un PDF où chercher et copier du texte, ou le texte seul. Rien n’est envoyé en ligne.",
   "Copy the text of a scan (OCR)": "Copier le texte d’un scan (OCR)",

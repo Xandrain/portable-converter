@@ -1,4 +1,5 @@
 // Music theory shared by the music tools: key finding, note names, tempo finding.
+import { t } from "../i18n";
 import type { Note } from "./synth";
 
 // Krumhansl-Kessler key profiles (probe-tone ratings), C major and C minor.
@@ -64,6 +65,14 @@ const FLAT_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A"
 export function keyName(key: Key): string {
   const names = key.fifths < 0 ? FLAT_NAMES : SHARP_NAMES;
   return `${names[key.tonic]} ${key.mode}`;
+}
+
+/** A key as keyName writes it, in the words of the page: French has its own names for the notes ("mi bémol majeur"). */
+export function keyText(key: string): string {
+  const [, letter, sign, mode] = /^([A-G])([♯♭]?) (major|minor)$/.exec(key) ?? [];
+  if (!mode) return key;
+  const note = t("C D E F G A B").split(" ")["CDEFGAB".indexOf(letter)];
+  return `${sign === "♯" ? t("{note}♯", { note }) : sign === "♭" ? t("{note}♭", { note }) : note} ${t(mode)}`;
 }
 
 /** "C4" for 60, with sharps or flats. */

@@ -8,7 +8,7 @@ import { Midi } from "@tonejs/midi";
 import { csv, profile, totals, WINDOW, type MeasureId, type PlayedNote, type Profile } from "../music/improv";
 import { $, el, oneFile, save, stemOf } from "../music/page";
 import { audio, midiFile, play, strike, type Playback } from "../music/synth";
-import { noteName } from "../music/theory";
+import { keyText, noteName } from "../music/theory";
 import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
 import { openPage } from "../open";
@@ -166,7 +166,7 @@ function renderTotals(notes: PlayedNote[], players: (1 | 2)[]): void {
     [t("Average pitch"), (x) => (x.mean === null ? "–" : noteName(Math.round(x.mean)))],
     [t("Loudness"), (x) => n(x.loudness, 0)],
     [t("Pulse"), (x) => n(x.pulse, 2)],
-    [t("Tonality"), (x) => `${n(x.tonality, 2)} · ${x.key.replace(/ (major|minor)$/, (_, m: string) => ` ${t(m)}`)}`],
+    [t("Tonality"), (x) => `${n(x.tonality, 2)} · ${keyText(x.key)}`],
     [t("Dissonance"), (x) => pct(x.dissonance)],
   ];
   const table = $("totals");

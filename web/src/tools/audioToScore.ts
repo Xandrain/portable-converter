@@ -9,7 +9,7 @@ import { toMusicXml } from "../music/notation";
 import { $, oneFile, save, stemOf } from "../music/page";
 import { ScoreView } from "../music/score";
 import { midiFile, type Note } from "../music/synth";
-import { findKey, findTempo, keyName } from "../music/theory";
+import { findKey, findTempo, keyName, keyText } from "../music/theory";
 import { handFiles } from "../handoff";
 import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
@@ -149,7 +149,7 @@ async function write(): Promise<void> {
   try {
     await view.load(xml);
     enable(true);
-    status.textContent = `${tn(notes.length, "{n} note found", "{n} notes found", { n: notes.length })} · ${t("key of {key}", { key: keyName(key).replace(/ (major|minor)$/, (_, m: string) => ` ${t(m)}`) })}`;
+    status.textContent = `${tn(notes.length, "{n} note found", "{n} notes found", { n: notes.length })} · ${t("key of {key}", { key: keyText(keyName(key)) })}`;
   } catch {
     fail(t("The score could not be written."));
   }

@@ -13,7 +13,7 @@ export const PIPER_REVISION = "5ec43b186ef915a195d3ddbcfd9916e76c503c3f";
 export const VOICES = [
   { id: "fr_FR-siwis-medium", lang: "fr", name: "Siwis", path: "fr/fr_FR/siwis/medium", bytes: 63221984, license: "CC BY 4.0 (SIWIS French Speech Synthesis Database)" },
   { id: "de_DE-thorsten-medium", lang: "de", name: "Thorsten", path: "de/de_DE/thorsten/medium", bytes: 63221984, license: "CC0 (Thorsten-Voice dataset)" },
-  { id: "en_US-ljspeech-medium", lang: "en", name: "LJ", path: "en/en_US/ljspeech/medium", bytes: 63531379, license: "public domain (LJ Speech dataset)" },
+  { id: "en_US-ljspeech-medium", lang: "en", name: "Linda", path: "en/en_US/ljspeech/medium", bytes: 63531379, license: "public domain (LJ Speech dataset)" },
   { id: "lb_LU-marylux-medium", lang: "lb", name: "Marylux", path: "lb/lb_LU/marylux/medium", bytes: 63221984, license: "CC BY-NC-SA 4.0 (MaryLux dataset)", nonCommercial: true, revision: "a71e68ee0ba811eb9dccd018bcc7c824aaf3ac3e" },
 ];
 

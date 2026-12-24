@@ -9,7 +9,7 @@ import { cutNote, inspect } from "../inspect";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { plainPng } from "./plainPng";
 import { isTiff, readTiff } from "./tiff";
-import { FileErrors, friendlyError } from "../errors";
+import { FileErrors, friendlyError, isDownload } from "../errors";
 import { t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -101,6 +101,7 @@ mountTool({
           if ("embed" in image) await image.embed();
         }
       } catch (err) {
+        if (isDownload(err)) throw err; // the picture is not at fault
         throw new FileErrors(new Map([[i, friendlyError(err, file).text]])); // only its row is marked
       }
     }

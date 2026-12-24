@@ -5,7 +5,7 @@ import type { Task } from "./engines/types";
 import { canPickDirectories, filterInputs, fromFileList, type InputFile } from "./files";
 import { dropAnywhere } from "./drop";
 import { Eta } from "./eta";
-import { friendlyError } from "./errors";
+import { friendlyError, isDownload } from "./errors";
 import { largeFileNote, unsupportedBrowser } from "./limits";
 import { CAN_PICK_FOLDER } from "./device";
 import { shareBeside } from "./share";
@@ -369,6 +369,8 @@ function convert(): void {
   const used = new Set<string>();
   const byTask = new Map<number, Entry>();
   const eta = new Eta();
+  /** What to say by the button too: no file is at fault. */
+  let notDownloaded = "";
   queue = new JobQueue({
     // Before the engines are downloaded, so that they are kept.
     ready: () => keepOffline(),
@@ -378,6 +380,7 @@ function convert(): void {
       if (job.state === "failed") {
         const { text, details } = friendlyError(job.cause ?? job.error ?? "", entry.file);
         setStatus(entry, text, job.state, details);
+        if (isDownload(job.cause)) notDownloaded = text;
       } else setStatus(entry, STATE_LABELS[job.state] + pct, job.state);
       const jobs = queue!.jobs;
       ui.progress.value = jobs.reduce((sum, j) => sum + (j.state === "running" ? (j.progress ?? 0) : j.state === "pending" ? 0 : 1), 0) / jobs.length;
@@ -391,7 +394,7 @@ function convert(): void {
       showEta("");
       const c = queue!.counts();
       const result = await sink.close();
-      ui.summary.textContent = summaryText(c, sink.label);
+      ui.summary.textContent = [summaryText(c, sink.label), notDownloaded].filter(Boolean).join(" ");
       if (c.done) remember(output);
       if (result && c.done) {
         ui.download.href = result.url;

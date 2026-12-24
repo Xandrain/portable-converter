@@ -9,7 +9,7 @@ import "./tool.css";
 import { fromFileList, type InputFile } from "../files";
 import { dropAnywhere } from "../drop";
 import { Eta } from "../eta";
-import { BadSetting, FileErrors, friendlyError } from "../errors";
+import { BadSetting, FileErrors, friendlyError, isDownload } from "../errors";
 import { heavyNote, largeFileNote, unsupportedBrowser } from "../limits";
 import { CAN_PICK_FOLDER } from "../device";
 import { shareBeside } from "../share";
@@ -266,7 +266,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       settings = spec.settings();
     } catch (err) {
       ui.summary.textContent = friendlyError(err).text;
-      if (err instanceof BadSetting) err.field?.focus();
+      // Without scrolling: on a phone, the message by the button would leave the screen.
+      if (err instanceof BadSetting) err.field?.focus({ preventScroll: true });
       return;
     }
     resetResults();
@@ -278,6 +279,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     const used = new Set<string>();
     let done = 0;
     let failed = 0;
+    /** What to say by the button too: no file is at fault. */
+    let notDownloaded = "";
     let merged = "";
     let before = 0;
     let after = 0;
@@ -317,6 +320,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
           if (signal.aborted) entries.forEach((e) => setResult(e, t("Cancelled")));
           else {
             const { text, details } = friendlyError(err);
+            if (isDownload(err)) notDownloaded = text;
             // Only the files at fault are marked, when that is known.
             const faults = err instanceof FileErrors ? err.files : new Map(entries.map((_, i) => [i, text]));
             failed = faults.size;
@@ -349,6 +353,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             }
             failed++;
             const { text, details } = friendlyError(err, entry.file);
+            if (isDownload(err)) notDownloaded = text;
             setResult(entry, text, "state-failed", details);
           }
           ui.progress.value = (i + 1) / total;
@@ -370,6 +375,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       if (spec.runAll) parts.push(...(merged ? [merged] : []));
       else if (done) parts.push(tn(done, "{n} of {total} done.", "{n} of {total} done.", { total }));
       if (failed) parts.push(tn(failed, "{n} failed.", "{n} failed."));
+      if (notDownloaded) parts.push(notDownloaded);
       if (before && after && !spec.runAll && spec.totals !== false) parts.push(`${formatSize(before)} → ${formatSize(after)}.`);
       ui.summary.textContent = parts.join(" ") || t("Cancelled");
       ui.progress.value = 1;

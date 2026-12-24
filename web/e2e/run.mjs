@@ -260,10 +260,88 @@ async function runTool(p, path, files, setup) {
     };
   });
 }
+const TYPED = (...values) => async (p) => { for (const [id, value] of values) await p.fill(id, value); };
+const RANGES = (text) => async (p) => { await p.check('input[name="mode"][value="ranges"]'); await p.fill("#txt-ranges", text); };
+/**
+ * 16 ways to go wrong: [page, files, what the person does first, the reason in English, in French,
+ * the field that gets the focus]. With a field, no file is at fault: the reason is by the button
+ * and no row is marked. Without, it is on the row of the last file, and only there.
+ */
+const WRONG = [
+  ["pdf/unlock/", ["locked"], TYPED(["#txt-password", "no"]), "Wrong password.", "Mot de passe incorrect."],
+  ["pdf/unlock/", ["locked"], null, "This PDF has a password: type it in the settings.", "Ce PDF a un mot de passe : indiquez-le dans les réglages."],
+  ["pdf/protect/", ["one-page.pdf"], TYPED(["#txt-password", "a"], ["#txt-confirm", "b"]), "The two passwords are different.", "Les deux mots de passe sont différents.", "txt-confirm"],
+  ["pdf/protect/", ["one-page.pdf"], null, "Type a password.", "Indiquez un mot de passe.", "txt-password"],
+  ["pdf/split/", ["three-pages.pdf"], RANGES("99-120"), "Some of these pages are not in the PDF.", "Certaines de ces pages ne sont pas dans le PDF."],
+  ["pdf/split/", ["three-pages.pdf"], RANGES(""), "Type pages like 1-3, 5, 8-.", "Indiquez les pages ainsi : 1-3, 5, 8-.", "txt-ranges"],
+  ["pdf/split/", ["three-pages.pdf"], RANGES("abc"), "Type pages like 1-3, 5, 8-.", "Indiquez les pages ainsi : 1-3, 5, 8-.", "txt-ranges"],
+  ["pdf/merge/", ["one-page.pdf"], null, "Add at least two PDFs.", "Ajoutez au moins deux PDF.", ""],
+  ["pdf/merge/", ["one-page.pdf", "locked"], null, "This PDF has a password: unlock it first.", "Ce PDF a un mot de passe : déverrouillez-le d’abord."],
+  ["pdf/organize/", ["locked"], (p) => p.waitForFunction(() => /password|mot de passe/.test(document.querySelector("#pages-note").textContent)), "This PDF has a password: unlock it first.", "Ce PDF a un mot de passe : déverrouillez-le d’abord."],
+  ["pdf/to-word/", ["locked"], null, "This PDF has a password: type it in the settings.", "Ce PDF a un mot de passe : indiquez-le dans les réglages."],
+  ["pdf/ocr/", ["locked"], null, "This PDF has a password: unlock it first.", "Ce PDF a un mot de passe : déverrouillez-le d’abord."],
+  ["pdf/compress/", ["locked"], null, "This PDF has a password or restrictions: unlock it first.", "Ce PDF a un mot de passe ou des restrictions : déverrouillez-le d’abord."],
+  ["media/trim/", ["clip.webm"], null, "Type a start or an end time.", "Indiquez un début ou une fin.", "time-start"],
+  ["media/trim/", ["clip.webm"], TYPED(["#time-start", "2"], ["#time-end", "1"]), "The end must come after the start.", "La fin doit venir après le début.", "time-end"],
+  ["media/trim/", ["clip.webm"], TYPED(["#time-start", "50"], ["#time-end", "60"]), "This file is 0:03 long.", "Ce fichier dure 0:03."],
+];
+const plain = (text) => text.replaceAll("\u00A0", " ").replaceAll("\u202F", " ").trim();
+/** Each of them on the pages of this language ("" or "fr/"). */
+const wrongTurns = (lang) => async (p) => {
+  const both = TYPED(["#txt-password", "s3cret!"], ["#txt-confirm", "s3cret!"]);
+  const { bytes } = await runTool(p, "pdf/protect/", [FX("one-page.pdf")], () => both(p));
+  const locked = { name: "locked.pdf", mimeType: "application/pdf", buffer: Buffer.from(bytes) };
+  const problems = [];
+  for (const [path, files, first, en, fr, field] of WRONG) {
+    const { rows, summary } = await runTool(p, lang + path, files.map((f) => (f === "locked" ? locked : FX(f))), first && (() => first(p)));
+    const focused = await p.evaluate(() => document.activeElement.id);
+    const reason = lang ? fr : en;
+    const others = rows.slice(0, -1).join("");
+    const wanted = field === undefined ? [reason, "", lang ? "1 en échec." : "1 failed."] : ["", "", reason];
+    const got = [plain(rows.at(-1)), others, plain(summary)];
+    if (got.join("|") !== wanted.join("|") || (field && focused !== field)) problems.push(`${path} ${got.join("|")} (${focused}), expected ${wanted.join("|")}`);
+  }
+  return problems.join(" ; ");
+};
+/** Presses the button until the end of the run; the first row and the summary. */
+const press = async (p, button) => {
+  await p.click(button);
+  await p.waitForFunction(() => document.getElementById("btn-cancel").hidden && document.getElementById("summary").textContent, null, { timeout: 60_000 });
+  return plain(await p.evaluate(() => `${document.querySelector("#table tbody tr").cells[2].textContent}|${document.getElementById("summary").textContent}`));
+};
+const OFFLINE = "Cet outil n’est pas encore sur cet appareil. Connectez-vous une fois à internet : il marchera ensuite hors ligne.";
+
 const PAGE_CASES = [
   ["transcribe mute video", "media/transcribe/", async (p) => {
     const { rows } = await transcribe(p, "mute.webm");
     return rows[0] === "This file has no audio track that can be read." ? "" : rows[0];
+    }],
+  ["errors en", "pdf/", wrongTurns("")],
+  ["errors fr", "fr/pdf/", wrongTurns("fr/")],
+  // The site is on the device, not the engine of this tool; then the connection comes back.
+  ["errors offline tool", "fr/pdf/merge/", async (p) => {
+    await runTool(p, "fr/pdf/merge/", [FX("three-pages.pdf"), FX("one-page.pdf")]);
+    await p.waitForFunction(async () => (await caches.match("/tools/fr/pdf/compress/")) !== undefined, null, { timeout: 30_000 });
+    await p.context().setOffline(true);
+    const { rows, summary } = await runTool(p, "fr/pdf/compress/", [FX("three-pages.pdf")]);
+    if (plain(rows[0]) !== OFFLINE || plain(summary) !== `1 en échec. ${OFFLINE}`) return `offline: ${rows} ${summary}`;
+    await p.context().setOffline(false);
+    const again = await press(p, "#btn-run");
+    return /1 sur 1 terminé/.test(again) ? "" : `online again: ${again}`;
+  }],
+  // The connection is cut while the engine comes, then the server is down, then all is well.
+  ["errors download converter", "fr/converters/jpg-to-tiff/", async (p) => {
+    const reason = "Cet outil n’a pas pu être téléchargé. Vérifiez la connexion, puis réessayez.";
+    const answers = [(r) => r.abort(), (r) => r.fulfill({ status: 503, contentType: "text/html", body: "<!doctype html>" })];
+    await p.setInputFiles("#pick-files", FX("photo-gps.jpg"));
+    for (const answer of answers) {
+      await p.context().route(/magick.*\.wasm/, answer);
+      const said = await press(p, "#btn-convert");
+      if (said !== `${reason}|1 en échec. ${reason}`) return said;
+      await p.context().unroute(/magick.*\.wasm/, answer);
+    }
+    const again = await press(p, "#btn-convert");
+    return again === "Terminé|1 converti." ? "" : `again: ${again}`;
   }],
   ["pdf passwords", "pdf/protect/", async (p) => {
     const type = (password, ...ids) => async () => { for (const id of ids) await p.fill(id, password); };

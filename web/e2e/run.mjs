@@ -125,8 +125,10 @@ for (const [name, path, files, setup, expect] of CASES) {
     if (setup) await setup(page);
     const t0 = Date.now();
     const run = converter ? "#btn-convert" : "#btn-run";
-    if (await page.locator(run).isDisabled()) {
+    // The files join the list a moment after they are given, then the button comes on.
+    if (!(await page.waitForSelector(`${run}:not([disabled])`, { timeout: 3000 }).catch(() => null))) {
       row.outcome = "not started";
+      if (expect) row.check = "not started";
     } else {
       await page.click(run);
       await page.waitForFunction(

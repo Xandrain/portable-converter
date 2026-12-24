@@ -155,8 +155,12 @@ tool = mountTool({
   totals: false,
   engine: qpdfEngine,
   settings: () => {
-    // The connection may be back.
-    if (isDownload(unread)) void load(current);
+    if (isDownload(unread)) {
+      const error = unread;
+      // The connection may be back: the message leaves when the pages show.
+      void load(current).then(() => unread || tool?.refresh());
+      throw error;
+    }
     if (unread) return null;
     if (!cards.length) throw new Told(t("Wait for the pages to show."));
     const pages = cards.map(({ source, rotate, deleted }) => ({ source, rotate, deleted }));

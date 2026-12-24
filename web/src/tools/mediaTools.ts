@@ -2,37 +2,16 @@
 // volume (FFmpeg loudnorm). The page says which with <main data-tool="...">.
 import { ffmpeg, NOT_MEDIA } from "../engines/media";
 import { stem } from "../output";
-import { parseTime } from "../settings";
+import { readTimes } from "../toolkit/times";
 import { extensionOf, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 
 declare const __FFMPEG_WASM__: string;
 import { correctFilter, encoderArgs, measureFilter, parseMeasured, TARGETS } from "./loudnorm";
 import { formatNumber, t, timeText } from "../i18n";
-import { BadSetting, lengthText, Told } from "../errors";
+import { lengthText, Told } from "../errors";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = document.querySelector("main")!.dataset.tool;
-
-function readTimes(): { start: number | null; end: number | null } {
-  const error = $("time-error");
-  const wrong = (field: HTMLInputElement, message: string) => {
-    error.textContent = message;
-    error.hidden = false;
-    return new BadSetting(message, field);
-  };
-  error.hidden = true;
-  const [start, end] = ["time-start", "time-end"].map((id) => {
-    const field = $<HTMLInputElement>(id);
-    try {
-      return parseTime(field.value);
-    } catch {
-      throw wrong(field, t("Type times like 90, 1:30 or 1:02:03.5."));
-    }
-  });
-  if (start === null && end === null) throw wrong($("time-start"), t("Type a start or an end time."));
-  if (start !== null && end !== null && end <= start) throw wrong($("time-end"), t("The end must come after the start."));
-  return { start, end };
-}
 
 /** In the names of the files. */
 const formatTime = (s: number) => {
@@ -51,7 +30,7 @@ function trim(): void {
     id: "trim-media",
     accepts: TRIM_INPUTS,
     zipName: "trimmed.zip",
-    settings: () => ({ ...readTimes(), exact: exact.checked }),
+    settings: () => ({ ...readTimes(t("Type times like 90, 1:30 or 1:02:03.5."), t("Type a start or an end time.")), exact: exact.checked }),
     async run(file, s, progress, signal): Promise<ToolOutput[]> {
       const mb = await import("mediabunny");
       const ext = extensionOf(file.name);

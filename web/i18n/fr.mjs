@@ -273,7 +273,6 @@ export const FR = {
   "The GIF maker stopped (not enough memory? Try a smaller width).": "La création du GIF s’est arrêtée (mémoire insuffisante ? Essayez une largeur plus petite).",
   "This file has no video.": "Ce fichier n’a pas de vidéo.",
   "This browser cannot read this video.": "Ce navigateur ne sait pas lire cette vidéo.",
-  "Nothing to keep between this start and end.": "Rien à garder entre ce début et cette fin.",
   "Too long for a GIF: keep at most {seconds} seconds at {fps} frames per second (set a start and an end).":
     "Trop long pour un GIF : gardez au plus {seconds} secondes à {fps} images par seconde (indiquez un début et une fin).",
   "Not enough frames in this part of the video.": "Pas assez d’images dans ce passage de la vidéo.",

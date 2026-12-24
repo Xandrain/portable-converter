@@ -442,12 +442,12 @@ const PAGE_CASES = [
   ["unreadable answer", "converters/jpg-to-webp/", (p) => brokenWorker(p, "messageerror")],
   // Cancel ends what is running, and the same files can be converted again.
   ["cancel", "converters/webm-to-mp3/", async (p) => {
-    const over = () => p.waitForFunction(() => /converted/.test(document.querySelector("#summary").textContent), null, { timeout: 60_000 });
+    const over = () => p.waitForFunction(() => /converted|cancelled/.test(document.querySelector("#summary").textContent), null, { timeout: 60_000 });
     await p.setInputFiles("#pick-files", FX("clip.webm"));
     await p.click("#btn-convert");
     await p.click("#btn-cancel");
     await over();
-    if (!(await p.textContent("#summary")).startsWith("0 converted, 1 cancelled")) return await p.textContent("#summary");
+    if ((await p.textContent("#summary")) !== "1 cancelled.") return await p.textContent("#summary");
     await p.click("#btn-convert");
     await over();
     return (await p.textContent("#summary")).startsWith("1 converted") ? "" : await p.textContent("#summary");

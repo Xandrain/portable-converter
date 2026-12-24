@@ -63,6 +63,7 @@ const CASES = [
   ["compress jpg", "images/compress/", ["photo-gps.jpg"], null, (r) => (jpegHead(r.head) && !leaks(r.bytes).length ? "" : `metadata left: ${leaks(r.bytes)}`)],
   ["compress light jpg", "images/compress/", ["light-gps.jpg"], null, (r) => (leaks(r.bytes).length ? `metadata left: ${leaks(r.bytes)}` : says(r, /^Already as small as it gets$/))],
   ["compress light avif", "images/compress/", ["light-gps.avif"], null, (r) => (leaks(r.bytes).length ? `metadata left: ${leaks(r.bytes)}` : says(r, /^Already as small as it gets$/))],
+  ["compress motion photo", "images/compress/", ["motion.jpg"], null, (r) => says(r, /Also removed: the video of the motion photo$/)],
   ["compress cut jpg", "images/compress/", ["cut.jpg"], warned, (r) => says(r, /Incomplete photo: the end of the file is missing\.$/)],
   ["compress animated webp", "images/compress/", ["animated.webp"], warned, (r) => says(r, /^[\d.]+ K?BAnimation: only the first frame is kept\.$/)],
   ["compress png->jpg alpha", "images/compress/", ["alpha.png"], async (p) => p.selectOption("#cmb-format", "jpg"), (r) => (jpegHead(r.head) ? "" : "not jpeg")],

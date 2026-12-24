@@ -244,6 +244,13 @@ function blankAvif(b: Uint8Array): Uint8Array {
 
 export type Extra = "video" | "hdr" | "picture";
 
+/** Their names, for "Also removed: ...". */
+export const EXTRAS: Record<Extra, string> = {
+  video: t("the video of the motion photo"),
+  hdr: t("the HDR brightness map"),
+  picture: t("a second picture"),
+};
+
 /** What a phone or a camera put after the photo in the same JPEG, and strip() leaves out. */
 export function extras(b: Uint8Array): Extra[] {
   if (stripFormat(b) !== "jpg") return [];

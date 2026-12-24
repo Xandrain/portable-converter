@@ -2,9 +2,9 @@
 import { showCompare } from "../toolkit/compare";
 import { formatSize, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import { INPUTS, inputType, MIME, planFor, type CompressRequest, type CompressResult, type ImageOut, type Level } from "./compressPlan";
-import { orientationOf, strip } from "./strip";
+import { EXTRAS, extras, orientationOf, strip } from "./strip";
 import { cutNote, inspect, stillNote } from "../inspect";
-import { t } from "../i18n";
+import { list, t } from "../i18n";
 import { Runner } from "../worker";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -20,8 +20,7 @@ const encoder = new Runner<CompressRequest, CompressResult>(
 );
 
 /** The file as it is, but without its metadata, like the others; null if some would stay. */
-async function cleaned(file: File, type: string): Promise<Blob | null> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
+function cleaned(bytes: Uint8Array, type: string): Blob | null {
   try {
     return new Blob([strip(bytes, { keepProfile: true, orientation: orientationOf(bytes) }) as BlobPart], { type });
   } catch {
@@ -56,9 +55,13 @@ mountTool({
     const data = await encoder.run({ file, inputType: input, plan }, read, { signal });
     const blob = new Blob([data], { type: MIME[plan.format] });
     // Same format and size, and the original is already smaller: keep its picture data.
-    const light = plan.format === input && !s.maxSide && blob.size >= file.size ? await cleaned(file, blob.type) : null;
-    if (light) return [{ name: file.name, blob: light, unchanged: true, caution: animation ? "" : undefined }];
-    return [{ name: renamed(file.name, plan.format), blob, partial: !!animation }];
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const light = plan.format === input && !s.maxSide && blob.size >= file.size ? cleaned(bytes, blob.type) : null;
+    // Only the photo is kept: its video or HDR map is told, not the preview that many cameras add.
+    const lost = extras(bytes).filter((x) => x !== "picture").map((x) => EXTRAS[x]);
+    const caution = lost.length ? t("Also removed: {list}", { list: list(lost) }) : undefined;
+    if (light) return [{ name: file.name, blob: light, unchanged: true, caution: animation ? "" : caution }];
+    return [{ name: renamed(file.name, plan.format), blob, partial: !!animation, caution }];
   },
   finished(results) {
     const first = results.find(({ outputs: [o] }) => !o.unchanged && !o.partial);

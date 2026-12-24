@@ -2,7 +2,7 @@
 // cuts it out without re-encoding the picture, and ExifReader reads the result again.
 import ExifReader from "exifreader";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
-import { extras, notClean, orientationOf, strip, type Extra } from "./strip";
+import { EXTRAS, extras, notClean, orientationOf, strip } from "./strip";
 import { cutNote, inspect } from "../inspect";
 import { list, t } from "../i18n";
 
@@ -19,13 +19,6 @@ function read(bytes: Uint8Array): Tags {
     return {} as Tags; // no metadata block ExifReader knows
   }
 }
-
-/** What goes away with the metadata although it is a picture or a video. */
-const EXTRAS: Record<Extra, string> = {
-  video: t("the video of the motion photo"),
-  hdr: t("the HDR brightness map"),
-  picture: t("a second picture"),
-};
 
 /** What a person would recognise in the metadata: "GPS position", "camera (Canon EOS R5)"... */
 export function found(tags: Tags): string[] {

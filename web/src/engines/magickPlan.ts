@@ -65,6 +65,8 @@ export function magickPlan(output: string, s: ConversionSettings): MagickPlan {
     plan.defines.push(["WEBP", "method", String(engineValue("webp_method", s.compression))]);
   } else if (output === "tiff") {
     plan.compression = String(engineValue("tiff_compress", s.compression));
+    // For Zip, quality is its effort (40 is zlib's level 4): five times faster than 70, 7 % bigger.
+    plan.quality = s.compression === "maximum" ? 70 : 40;
   } else if (output === "pdf") {
     plan.compression = "JPEG";
   }

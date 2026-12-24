@@ -11,6 +11,7 @@ it("plans ImageMagick like the desktop adapter", () => {
   expect(magickPlan("png", { ...s, compression: "maximum" })).toMatchObject({ flatten: false, quality: null, defines: [["PNG", "compression-level", "9"]] });
   expect(magickPlan("webp", s).defines).toEqual([["WEBP", "method", "4"]]);
   expect(magickPlan("tiff", { ...s, compression: "fast" }).compression).toBe("LZW");
+  expect(magickPlan("tiff", s)).toMatchObject({ compression: "Zip", quality: 40 });
   expect(magickPlan("jpg", s).jsquash).toEqual({ codec: "jpeg", quality: 85, chromaSubsample: 2 });
   expect(magickPlan("jpg", { ...s, quality: "high" }).jsquash).toMatchObject({ quality: 95, chromaSubsample: 1 });
   expect(magickPlan("webp", s).jsquash).toEqual({ codec: "webp", quality: 85, method: 4 });

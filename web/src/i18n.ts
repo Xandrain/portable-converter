@@ -95,7 +95,7 @@ export function sizeText(en: string): string {
 /**
  * An error or status message that comes from a worker in English, in the page's
  * language: an exact key of i18n/fr.mjs, or a key ending in "{details}" whose start the
- * message has ("pdf2docx could not convert this PDF: {details}"). Anything else stays
+ * message has ("Could not read this: {details}"). Anything else stays
  * as it is (messages of the engines themselves).
  */
 export function translateMessage(message: string): string {

@@ -96,8 +96,9 @@ self.onmessage = async (event: MessageEvent<DocxRequest>) => {
       const text = String(err);
       if (text.includes("PASSWORD")) throw new Error(password ? "Wrong password." : "This PDF has a password: type it in the settings.");
       if (text.includes("NOPAGES")) throw new Error("This PDF has no pages.");
+      if (text.includes("FileDataError")) throw new Error("This PDF is too damaged to be read.");
       const last = text.trim().split("\n").filter(Boolean).pop() ?? "";
-      throw new Error(`pdf2docx could not convert this PDF: ${last.slice(0, 160)}`);
+      throw new Error(`pdf2docx: ${last.slice(0, 160)}`);
     }
     const data = py.FS.readFile("/out.docx").slice();
     for (const f of ["/in.pdf", "/out.docx"]) {

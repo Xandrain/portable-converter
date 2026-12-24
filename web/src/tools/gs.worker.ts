@@ -11,7 +11,7 @@ export interface GsRequest {
 }
 export type GsMessage =
   | { kind: "progress"; page: number; pages: number }
-  | { kind: "done"; data: Uint8Array }
+  | { kind: "done"; data: Uint8Array; damaged: boolean }
   | { kind: "error"; error: string };
 
 const post = (m: GsMessage, t: Transferable[] = []) => (self as unknown as Worker).postMessage(m, t);
@@ -43,11 +43,15 @@ self.onmessage = async (event: MessageEvent<GsRequest>) => {
   const { file, preset } = event.data;
   const log: string[] = [];
   let pages = 0;
+  let missing = false;
+  let damaged = false;
   const onText = (text: string) => {
     log.push(text);
     if (log.length > 40) log.shift();
     const total = /Processing pages \d+ through (\d+)/.exec(text);
     if (total) pages = Number(total[1]);
+    if (/page not found/i.test(text)) missing = true;
+    if (/error reading a stream/i.test(text)) damaged = true;
     const page = /^Page (\d+)/.exec(text);
     if (page && pages) post({ kind: "progress", page: Number(page[1]), pages });
   };
@@ -63,8 +67,10 @@ self.onmessage = async (event: MessageEvent<GsRequest>) => {
       code = typeof (e as { status?: number }).status === "number" ? (e as { status: number }).status : 1;
     }
     if (code !== 0) throw new Error(/password/i.test(log.join(" ")) ? "This PDF has a password: unlock it first." : `Ghostscript could not read this PDF. ${log.filter((l) => /error/i.test(l)).slice(-1)[0] ?? ""}`.trim());
+    // Ghostscript is happy with a PDF that has lost its pages, and writes an empty one.
+    if (!pages || missing) throw new Error("This PDF is too damaged to be read.");
     const data = gs.FS.readFile("/out.pdf") as Uint8Array;
-    post({ kind: "done", data }, [data.buffer as ArrayBuffer]);
+    post({ kind: "done", data, damaged }, [data.buffer as ArrayBuffer]);
   } catch (err) {
     post({ kind: "error", error: err instanceof Error ? err.message : String(err) });
   }

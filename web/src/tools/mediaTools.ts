@@ -1,6 +1,6 @@
 // Audio and video tools: trim without re-encoding (Mediabunny) and normalize the
 // volume (FFmpeg loudnorm). The page says which with <main data-tool="...">.
-import { ffmpeg } from "../engines/media";
+import { ffmpeg, NOT_MEDIA } from "../engines/media";
 import { stem } from "../output";
 import { parseTime } from "../settings";
 import { extensionOf, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
@@ -133,15 +133,17 @@ function normalize(): void {
         // ffprobe's "-v error" stays set in this FFmpeg instance: the runs below set "-loglevel info" again.
         // Sample rate of the source: loudnorm works at 192 kHz, the output goes back to it.
         const probe = `/norm-probe${n}.json`;
-        await ff.ffprobe(["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "json", inPath, "-o", probe]);
-        const rate = Number(JSON.parse(new TextDecoder().decode((await ff.readFile(probe)) as Uint8Array)).streams?.[0]?.sample_rate) || null;
+        await ff.ffprobe(["-v", "error", "-show_entries", "stream=codec_type,sample_rate", "-of", "json", inPath, "-o", probe]);
+        const streams: { codec_type: string; sample_rate?: string }[] = JSON.parse(new TextDecoder().decode((await ff.readFile(probe)) as Uint8Array)).streams ?? [];
+        if (!streams.length) throw new Error(NOT_MEDIA);
+        const rate = Number(streams.find((s) => s.codec_type === "audio")?.sample_rate) || null;
         if (rate === null) throw new Told(t("This file has no sound."));
         log.length = 0;
         if ((await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-i", inPath, "-vn", "-af", measureFilter(goal), "-f", "null", "/dev/null"])) !== 0) throw new Told(t("The loudness could not be measured."));
         const measured = parseMeasured(log);
         progress(0.5);
         const code = await ff.exec(["-hide_banner", "-nostats", "-loglevel", "info", "-y", "-i", inPath, "-map", "0:a:0", ...(["mp4", "m4v", "mov", "mkv", "webm"].includes(ext) ? ["-map", "0:v:0?"] : []), "-af", correctFilter(goal, measured), ...encoderArgs(ext, rate), "-map_metadata", "0", outPath]);
-        if (code !== 0) throw new Told(t("FFmpeg failed: {details}", { details: log.slice(-2).join(" ") }));
+        if (code !== 0) throw new Error(`FFmpeg: ${log.slice(-2).join(" ")}`);
         const data = (await ff.readFile(outPath)) as Uint8Array;
         await ff.deleteFile(outPath).catch(() => {});
         const change = goal.i - Number(measured.input_i);

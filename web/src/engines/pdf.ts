@@ -35,7 +35,7 @@ async function open(task: Task): Promise<Opened> {
     return { doc: await loading.promise, loading };
   } catch (err) {
     void loading.destroy();
-    if (err instanceof lib.PasswordException) throw new Told(t("This PDF is protected by a password."));
+    if (err instanceof lib.PasswordException) throw new Told(t("This PDF has a password: unlock it first."));
     throw unreadable(err, t("This PDF cannot be read."));
   }
 }

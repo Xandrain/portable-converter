@@ -11,7 +11,7 @@ import { stem } from "../output";
 import { buildCommand, outputDuration, parseProbe, parseProgress, trimWindow } from "./ffmpegArgs";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
-import { isDownload, Told } from "../errors";
+import { Told } from "../errors";
 
 declare const __FFMPEG_WASM__: string;
 
@@ -92,6 +92,9 @@ async function withMediabunny(task: Task, ctx: EngineContext): Promise<Blob | nu
 
 // -------------------------------------------------------------------------------- FFmpeg
 
+/** A file without any track is not a video or a sound, or its start is lost: in the words of FFmpeg. */
+export const NOT_MEDIA = "Invalid data found when processing input";
+
 let instance: Promise<FFmpeg> | null = null;
 
 async function load(): Promise<FFmpeg> {
@@ -103,8 +106,7 @@ async function load(): Promise<FFmpeg> {
     return ff;
   } catch (error) {
     instance = null;
-    if (isDownload(error)) throw error;
-    throw new Told(t("Could not load FFmpeg: {details}", { details: error instanceof Error ? error.message : String(error) }));
+    throw error;
   }
 }
 
@@ -149,14 +151,14 @@ async function withFFmpeg(task: Task, ctx: EngineContext): Promise<Blob> {
     await ff.ffprobe(["-v", "error", "-print_format", "json", "-show_format", "-show_streams", inPath, "-o", probe]);
     const info = parseProbe(new TextDecoder().decode((await ff.readFile(probe)) as Uint8Array));
     await ff.deleteFile(probe).catch(() => {});
+    if (!info.video_codec && !info.audio_codec) throw new Error(NOT_MEDIA);
     duration = outputDuration(task.settings, info);
     const input = task.inputFormat;
     const args = buildCommand(input, task.outputFormat, task.settings, info, inPath, outPath);
     ff.on("log", onLog);
     const code = await ff.exec(args);
     if (code !== 0) {
-      const last = logs.filter((l) => l && !l.includes("=")).slice(-3).join(" ");
-      throw new Told(last ? t("FFmpeg failed: {details}", { details: last }) : t("FFmpeg failed."));
+      throw new Error(`FFmpeg: ${logs.filter((l) => l && !l.includes("=")).slice(-3).join(" ")}`);
     }
     const data = (await ff.readFile(outPath)) as Uint8Array;
     return new Blob([data as BlobPart]);

@@ -60,7 +60,8 @@ export const unreadable = (err: unknown, message: string): unknown => (err insta
 /** Said when a start or an end is after the end of the file. */
 export const lengthText = (seconds: number): string => t("This file is {duration} long.", { duration: timeText(seconds) });
 
-const DAMAGED = /premature end|corrupt|damaged|no image|not a jpeg|improper|truncat|unexpected end|invalid data|moov atom|end of file|unknown format|no decode delegate|insufficient image data|bad (huffman|magic)|not recognized|unsupported (image|file)|could not (read|decode)|cannot be read|failed to (decode|read)/i;
+const DAMAGED =
+  /premature ?end|corrupt|damaged|no image|not a jpeg|improper|truncat|unexpected ?(end|eof)|invalid data|moov atom|end of file|unknown format|unrecognizable|no ?decode ?delegate|insufficient ?image ?data|bad (huffman|magic)|not recognized|unsupported (image|file)|could not (read|decode|be decoded)|cannot (decode|be read)|failed to (decode|read)|attempting to read image|terminated with exit|couldn't unpack|not a zip/i;
 const MEMORY = /out of memory|memory access out of bounds|allocation|array buffer allocation|cannot enlarge memory|RangeError/i;
 
 /** Messages written for people already (ours): kept as they are. */

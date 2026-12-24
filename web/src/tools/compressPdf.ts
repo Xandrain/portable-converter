@@ -27,8 +27,9 @@ mountTool({
       if (m.kind === "error") throw new Error(m.error);
       if (m.kind === "done") {
         const blob = new Blob([m.data as BlobPart], { type: "application/pdf" });
+        const caution = m.damaged ? t("This PDF is damaged: check the result.") : undefined;
         // Already as small as Ghostscript can make it: keep the original.
-        return blob.size >= file.size ? [{ name: file.name, blob: file, unchanged: true }] : [{ name: file.name, blob }];
+        return blob.size >= file.size ? [{ name: file.name, blob: file, unchanged: true, caution }] : [{ name: file.name, blob, caution }];
       }
       progress(m.page / m.pages);
     };

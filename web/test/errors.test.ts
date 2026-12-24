@@ -75,9 +75,22 @@ describe("an engine that was not downloaded", () => {
 });
 
 describe("other failures", () => {
+  // From files cut in two, and from text files named .jpg, .mp4, .docx...
   it.each([
-    ["Premature end of JPEG file", "This file can't be read. It may be damaged."],
-    ["TIFF cannot be read: bad magic number", "This file can't be read. It may be damaged."],
+    "Premature end of JPEG file",
+    "unexpected EOF",
+    "TIFF cannot be read: bad magic number",
+    "ImageMagick: NoDecodeDelegateForThisImageFormat `' @ error/blob.c/BlobToImage/479",
+    "ImageMagick: UnexpectedEndOfFile `' @ error/png.c/MagickPNGError/1308",
+    "Program terminated with exit(1)",
+    "The source image could not be decoded.",
+    "Error: Error attempting to read image.",
+    "Input has an unsupported or unrecognizable format.",
+    "Invalid data found when processing input",
+    "Pandoc: ERROR: couldn't unpack docx container: Did not find end of central directory signature",
+  ])("sees a damaged file in: %s", (raw) => expect(friendlyError(new Error(raw))).toEqual({ text: "This file can't be read. It may be damaged.", details: raw }));
+
+  it.each([
     ["memory access out of bounds", "Not enough memory for this file in the browser. Try a smaller file."],
     ["This PDF has no pages.", "This PDF has no pages."],
     ["unreachable executed", "This file could not be processed."],

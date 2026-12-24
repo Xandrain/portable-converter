@@ -2,6 +2,8 @@
 import { optimize, type Config } from "svgo/browser";
 import { showCompare } from "../toolkit/compare";
 import { formatSize, mountTool, type ToolOutput } from "../toolkit/tool";
+import { Told } from "../errors";
+import { t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const precision = $<HTMLSelectElement>("cmb-precision");
@@ -21,6 +23,14 @@ export function svgoConfig(s: { precision: number; keepIds: boolean }): Config {
   };
 }
 
+function optimized(text: string, path: string, s: Parameters<typeof svgoConfig>[0]): string {
+  try {
+    return optimize(text, { path, ...svgoConfig(s) }).data;
+  } catch (err) {
+    throw new Told(t("This file is not a valid SVG drawing."), { cause: err });
+  }
+}
+
 mountTool({
   id: "optimize-svg",
   accepts: ["svg"],
@@ -28,7 +38,7 @@ mountTool({
   settings: () => ({ precision: Number(precision.value), keepIds: keepIds.checked }),
   async run(file, s): Promise<ToolOutput[]> {
     const text = await file.text();
-    const { data } = optimize(text, { path: file.name, ...svgoConfig(s) });
+    const data = optimized(text, file.name, s);
     if (data.length >= text.length) return [{ name: file.name, blob: file, unchanged: true }];
     return [{ name: file.name, blob: new Blob([data], { type: "image/svg+xml" }) }];
   },

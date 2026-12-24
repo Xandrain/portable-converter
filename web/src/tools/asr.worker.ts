@@ -1,7 +1,7 @@
 // Speech to text: the models of shared/whisper.mjs (8-bit) with transformers.js (Apache-2.0)
 // on onnxruntime-web, in a worker. Models and runtime come from this site (R2 and static
 // files), never from Hugging Face or a CDN.
-import { env, pipeline, softmax, Tensor, type AutomaticSpeechRecognitionPipeline } from "@huggingface/transformers";
+import { env, LogitsProcessor, LogitsProcessorList, pipeline, softmax, Tensor, type AutomaticSpeechRecognitionPipeline } from "@huggingface/transformers";
 import { WHISPER } from "../../shared/whisper.mjs";
 import type { Look } from "./speech";
 
@@ -22,11 +22,16 @@ export interface AsrChunk {
   end: number | null;
   text: string;
 }
+export interface Words {
+  chunks: AsrChunk[];
+  /** How likely Whisper finds them: the mean log-probability of what it wrote. */
+  likelihood: number;
+}
 export type AsrMessage =
   | { kind: "download"; loaded: number; total: number }
   | { kind: "ready" }
   | { kind: "look"; look: Look }
-  | { kind: "done"; chunks: AsrChunk[] }
+  | { kind: "done"; words: Words }
   | { kind: "error"; error: string };
 
 const post = (m: AsrMessage) => (self as unknown as Worker).postMessage(m);
@@ -83,15 +88,36 @@ async function look(asr: AutomaticSpeechRecognitionPipeline, audio: Float32Array
   return { nobody, languages };
 }
 
+/** Follows the words while they are written, to know how likely they are. */
+class Likelihood extends LogitsProcessor {
+  private next?: Float32Array;
+  private sum = 0;
+  private count = 0;
+  override _call(written: bigint[][], logits: Tensor) {
+    if (this.next) {
+      this.sum += Math.log(Math.max(this.next[Number(written[0].at(-1))], 1e-9));
+      this.count++;
+    }
+    this.next = softmax(logits.data as Float32Array);
+    return logits;
+  }
+  get mean(): number {
+    return this.count ? this.sum / this.count : -Infinity;
+  }
+}
+
 self.onmessage = async (event: MessageEvent<AsrRequest>) => {
   const { audio, repo, revision, language } = event.data;
   try {
     const asr = await load(repo, revision);
     post({ kind: "ready" });
     if (!language) return post({ kind: "look", look: await look(asr, audio, repo) });
-    const out = (await asr(audio, { return_timestamps: true, task: "transcribe", language })) as { text: string; chunks?: { timestamp: [number, number | null]; text: string }[] };
+    const likelihood = new Likelihood();
+    const logits_processor = new LogitsProcessorList();
+    logits_processor.push(likelihood);
+    const out = (await asr(audio, { return_timestamps: true, task: "transcribe", language, logits_processor } as object)) as { text: string; chunks?: { timestamp: [number, number | null]; text: string }[] };
     const chunks = out.chunks?.length ? out.chunks.map((c) => ({ start: c.timestamp[0], end: c.timestamp[1], text: c.text })) : [{ start: 0, end: null, text: out.text }];
-    post({ kind: "done", chunks });
+    post({ kind: "done", words: { chunks, likelihood: likelihood.mean } });
   } catch (error) {
     post({ kind: "error", error: error instanceof Error ? error.message : String(error) });
   }

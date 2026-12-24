@@ -3,8 +3,8 @@ import { WHISPER } from "../../shared/whisper.mjs";
 import { ffmpeg } from "../engines/media";
 import { stem } from "../output";
 import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
-import type { AsrChunk, AsrMessage, AsrRequest } from "./asr.worker";
-import { findLanguage, NOBODY, pieces, type Look } from "./speech";
+import type { AsrMessage, AsrRequest, Words } from "./asr.worker";
+import { findLanguage, pieces, SHORT, speaks, type Look } from "./speech";
 import { toSrt, toText, toVtt, type Segment } from "./subtitles";
 import { burnSubtitles } from "./burn";
 import { LANG, t, tn } from "../i18n";
@@ -69,10 +69,10 @@ const newRunner = () =>
 let whisper = newRunner();
 
 /** The words of a piece in `language`, or, for "", the first look at it. */
-async function ask<Answer extends Look | AsrChunk[]>(audio: Float32Array, model: Model, language: string, status: (m: AsrMessage) => void, signal: AbortSignal): Promise<Answer> {
+async function ask<Answer extends Look | Words>(audio: Float32Array, model: Model, language: string, status: (m: AsrMessage) => void, signal: AbortSignal): Promise<Answer> {
   const read = (m: AsrMessage): Answer | undefined => {
     if (m.kind === "error") throw new Error(m.error);
-    if (m.kind === "done") return m.chunks as Answer;
+    if (m.kind === "done") return m.words as Answer;
     if (m.kind === "look") return m.look as Answer;
     status(m);
   };
@@ -132,6 +132,7 @@ const tool = mountTool({
     const duration = audio.length / RATE;
     const parts = pieces(audio, RATE);
     if (!parts.length) throw new Told(t("No sound in this file."));
+    const hesitant = parts.map(([start, end]) => s.model === "base" && end - start < SHORT * RATE);
     const minutes = Math.round(duration / 60);
     let found = "";
     let now = 0;
@@ -146,17 +147,20 @@ const tool = mountTool({
       progress(m.loaded / m.total);
       show(t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
     };
-    const hear = <Answer extends Look | AsrChunk[]>(i: number, language: string) => ask<Answer>(audio.slice(...parts[(now = i)]), s.model, language, status, signal);
+    const hear = <Answer extends Look | Words>(i: number, language: string) => ask<Answer>(audio.slice(...parts[(now = i)]), s.model, language, status, signal);
     const looks: Promise<Look>[] = [];
     const look = (i: number) => (looks[i] ??= hear<Look>(i, ""));
     show(t("Loading Whisper…"));
-    const spoken = s.language || (await findLanguage(parts.length, look));
+    const spoken = s.language || (await findLanguage(hesitant, look));
     if (spoken && !s.language) found = t("Language found: {language}.", { language: languageName(spoken) });
     const segments: Segment[] = [];
     for (let i = 0; spoken && i < parts.length; i++) {
-      if ((await look(i)).nobody > NOBODY) continue;
+      const heard = await look(i);
+      if (!speaks(heard, hesitant[i])) continue;
+      const { chunks, likelihood } = await hear<Words>(i, spoken);
+      if (!speaks(heard, hesitant[i], likelihood)) continue;
       const [start, end] = parts[i].map((sample) => sample / RATE);
-      for (const c of await hear<AsrChunk[]>(i, spoken)) {
+      for (const c of chunks) {
         // Over a noise Whisper sometimes writes "..." and nothing else.
         if (/[\p{L}\p{N}]/u.test(c.text)) segments.push({ start: start + c.start, end: Math.min(end, start + (c.end ?? end)), text: c.text });
       }

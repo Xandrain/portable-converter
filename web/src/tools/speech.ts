@@ -7,7 +7,16 @@ export interface Look {
 }
 
 /** Above this, nobody speaks: the limit of OpenAI's own program. */
-export const NOBODY = 0.6;
+const NOBODY = 0.6;
+/**
+ * A piece of a few seconds is mostly padding, and Whisper base, not the other models, hesitates
+ * over real words in it. Up to DOUBT the words it writes decide, as in OpenAI's program: their
+ * mean log-probability was measured at -1 and above for short sentences, at -1.7 and under for
+ * short noises.
+ */
+export const SHORT = 5;
+const DOUBT = 0.85;
+const LIKELY = -1.3;
 /** From this on, no other piece is looked at to know the language. */
 const SURE = 0.8;
 
@@ -58,20 +67,29 @@ export function pieces(samples: Float32Array, rate: number): [start: number, end
   return found;
 }
 
+/** Whether someone may speak in a piece and, once its words are written, whether they are real. */
+export const speaks = ({ nobody }: Look, hesitant: boolean, likelihood = 0) =>
+  nobody <= NOBODY || (hesitant && nobody <= DOUBT && likelihood > LIKELY);
+
 /**
  * One language for the whole file: the likeliest over the first pieces where someone speaks,
- * until it is sure. "" when nobody speaks.
+ * until it is sure. "" when nobody speaks. `hesitant` says over which pieces Whisper hesitates.
  */
-export async function findLanguage(count: number, look: (piece: number) => Promise<Look>): Promise<string> {
-  const sums = new Map<string, number>();
-  let best = "";
-  for (let piece = 0; piece < count && (sums.get(best) ?? 0) < SURE; piece++) {
-    const { nobody, languages } = await look(piece);
-    if (nobody > NOBODY) continue;
-    for (const [code, likelihood] of languages) {
-      sums.set(code, (sums.get(code) ?? 0) + likelihood);
-      if (sums.get(code)! > (sums.get(best) ?? 0)) best = code;
+export async function findLanguage(hesitant: boolean[], look: (piece: number) => Promise<Look>): Promise<string> {
+  const heard: Look[] = [];
+  // These pieces count only when it is sure of no other.
+  for (const likelihood of [-Infinity, 0]) {
+    const sums = new Map<string, number>();
+    let best = "";
+    for (let piece = 0; piece < hesitant.length && (sums.get(best) ?? 0) < SURE; piece++) {
+      heard[piece] ??= await look(piece);
+      if (!speaks(heard[piece], hesitant[piece], likelihood)) continue;
+      for (const [code, chance] of heard[piece].languages) {
+        sums.set(code, (sums.get(code) ?? 0) + chance);
+        if (sums.get(code)! > (sums.get(best) ?? 0)) best = code;
+      }
     }
+    if (best) return best;
   }
-  return best;
+  return "";
 }

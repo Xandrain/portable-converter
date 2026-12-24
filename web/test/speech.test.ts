@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findLanguage, pieces, type Look } from "../src/tools/speech";
+import { findLanguage, pieces, speaks, type Look } from "../src/tools/speech";
 
 const RATE = 1000;
 /** A recording: seconds of sound at a level (0 to 1), one stretch after the other. */
@@ -51,7 +51,7 @@ describe("language of a file", () => {
   const look = (nobody: number, ...languages: Look["languages"]): Look => ({ nobody, languages });
   const find = async (...looks: Look[]) => {
     let asked = 0;
-    const language = await findLanguage(looks.length, async (i) => (asked++, looks[i]));
+    const language = await findLanguage(looks.map(() => false), async (i) => (asked++, looks[i]));
     return [language, asked];
   };
   it("stops at the first piece that leaves no doubt", async () => {
@@ -63,6 +63,22 @@ describe("language of a file", () => {
   it("adds up the pieces that are not sure", async () => {
     expect(await find(look(0.4, ["pt", 0.3], ["fr", 0.28]), look(0.2, ["pt", 0.1], ["fr", 0.6]), look(0, ["en", 1]))).toEqual(["fr", 2]);
     expect(await find(look(0.5, ["pt", 0.1], ["fr", 0.4]))).toEqual(["fr", 1]);
+  });
+  it("lets the words decide over a short piece in which Whisper hesitates", () => {
+    const doubt = look(0.72);
+    expect(speaks(doubt, true)).toBe(true); // to be written first
+    expect(speaks(doubt, true, -0.97)).toBe(true);
+    expect(speaks(doubt, true, -1.69)).toBe(false);
+    expect(speaks(doubt, false)).toBe(false);
+    expect(speaks(look(0.9), true)).toBe(false);
+    expect(speaks(look(0.3), false, -3)).toBe(true);
+  });
+  it("asks the pieces in which it hesitates only when it is sure of no other", async () => {
+    const hesitant = look(0.7, ["nn", 0.13], ["fr", 0.02]);
+    const sure = look(0.05, ["fr", 0.9], ["nn", 0.01]);
+    const found = (looks: Look[]) => findLanguage(looks.map(() => true), async (i) => looks[i]);
+    expect(await found([...Array(7).fill(hesitant), sure])).toBe("fr");
+    expect(await found([hesitant])).toBe("nn");
   });
   it("finds none when nobody speaks", async () => {
     expect(await find(look(0.95, ["en", 0.03]))).toEqual(["", 1]);

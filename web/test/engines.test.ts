@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { magickPlan } from "../src/engines/magickPlan";
-import { pageName } from "../src/engines/pdf";
+import { pageName } from "../src/output";
 import { defaultSettings } from "../src/settings";
 
 const s = defaultSettings();

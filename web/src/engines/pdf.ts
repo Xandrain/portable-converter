@@ -5,7 +5,7 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { engineValue } from "../settings";
-import { stem } from "../output";
+import { pageName, stem } from "../output";
 import { runMagick } from "./image";
 import { type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
@@ -38,11 +38,6 @@ async function open(task: Task): Promise<Opened> {
     if (err instanceof lib.PasswordException) throw new Told(t("This PDF is protected by a password."));
     throw new Told(t("Cannot read this PDF: {details}", { details: err instanceof Error ? err.message : String(err) }));
   }
-}
-
-/** Page file names like pdftoppm: numbers padded to the digits of the page count. */
-export function pageName(base: string, page: number, pages: number, ext: string): string {
-  return `${base}-${String(page).padStart(String(pages).length, "0")}${ext}`;
 }
 
 async function renderPage(doc: PDFDocumentProxy, number: number, task: Task): Promise<Uint8Array> {

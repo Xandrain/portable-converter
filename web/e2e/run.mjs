@@ -95,6 +95,11 @@ const CASES = [
   ["convert gif->webp animated", "converters/gif-to-webp/", ["animated.gif"], null, (r) => (r.text.split("ANMF").length === 7 ? says(r, /^Done$/) : "not 6 frames")],
   ["convert webp->gif animated", "converters/webp-to-gif/", ["animated.webp"], null, (r) => (Buffer.from(r.bytes).toString("latin1").split("\x21\xf9\x04").length === 7 ? says(r, /^Done$/) : "not 6 frames")],
   ["convert png->webp animated", "converters/png-to-webp/", ["animated.png"], warned, (r) => says(r, /^Done\s*Animation: only the first frame is kept\.$/)],
+  ["convert tiff->pdf pages", "converters/tiff-to-pdf/", ["pages.tiff"], null, async (r) => {
+    const pages = (await (await import("@cantoo/pdf-lib")).PDFDocument.load(r.bytes)).getPageCount();
+    return pages === 3 ? "" : `${pages} pages`;
+  }],
+  ["convert tiff->jpg pages", "converters/tiff-to-jpg/", ["pages.tiff"], null, (r) => ([1, 2, 3].every((n) => r.text.includes(`pages/pages-${n}.jpg`)) && !r.text.includes("pages-4") ? "" : "wrong names")],
   ["convert webm->mp3", "converters/webm-to-mp3/", ["clip.webm"], null, (r) => (r.size > 1000 ? "" : "empty")],
   ["convert md->html", "converters/md-to-html/", ["notes.md"], null, (r) => (r.text.includes("<table") ? "" : "no table")],
   ["convert pdf->png", "converters/pdf-to-png/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) ? "" : "not zip")],
@@ -169,7 +174,7 @@ for (const [name, path, files, setup, expect] of CASES) {
         const r = { name: dl.name, size: dl.size, bytes, line, head: Buffer.from(bytes.slice(0, 8)).toString("hex"), text: Buffer.from(bytes).toString("latin1") };
         row.output = `${dl.name} (${dl.size} B)`;
         if (process.env.SAVE) writeFileSync(`${process.env.SAVE}/${name.replace(/[^\w.-]+/g, "_")}-${dl.name.replace(/[^\w.-]+/g, "_")}`, bytes);
-        if (expect) row.check = expect(r) || "ok";
+        if (expect) row.check = (await expect(r)) || "ok";
       } else {
         row.output = null;
         if (expect) row.check = "no output";

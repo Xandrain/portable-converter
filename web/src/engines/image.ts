@@ -5,7 +5,8 @@ import type { MagickRequest, MagickResponse } from "./magick.worker";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { outputExtension } from "../formats";
 import { animation, keepsMoving } from "../inspect";
-import { stem } from "../output";
+import { joinTiffs, tiffPages } from "../tiff";
+import { pageName, stem } from "../output";
 import { t } from "../i18n";
 import { MOBILE } from "../device";
 import { Told } from "../errors";
@@ -108,6 +109,27 @@ export function single(task: Task, data: Uint8Array): OutputFile[] {
   return [{ name: stem(task.file.name) + outputExtension(task.outputFormat), data: new Blob([data as BlobPart]) }];
 }
 
+/** One PDF from one-page PDFs. */
+async function joinPdfs(files: Uint8Array[]): Promise<Uint8Array> {
+  const { PDFDocument } = await import("@cantoo/pdf-lib");
+  const all = await PDFDocument.create();
+  for (const file of files) all.addPage((await all.copyPages(await PDFDocument.load(file), [0]))[0]);
+  return all.save();
+}
+
+/** The pages of a TIFF, one after the other: all decoded at once, a long scan would fill the memory. */
+async function convertPages(task: Task, data: Uint8Array, plan: MagickPlan, pages: number[], ctx: EngineContext): Promise<OutputFile[]> {
+  const files: Uint8Array[] = [];
+  for (const frame of pages) {
+    files.push(await magickPool.run(data.slice(), { ...plan, frame }, ctx.signal));
+    ctx.progress(files.length / pages.length);
+  }
+  if (plan.output === "pdf") return single(task, await joinPdfs(files));
+  if (plan.output === "tiff") return single(task, joinTiffs(files));
+  const ext = outputExtension(plan.output);
+  return files.map((file, i) => ({ name: pageName(stem(task.file.name), i + 1, pages.length, ext), data: new Blob([file as BlobPart]) }));
+}
+
 export const imageEngine: Engine = {
   id: "image",
   label: "ImageMagick",
@@ -116,6 +138,11 @@ export const imageEngine: Engine = {
     const data = new Uint8Array(await task.file.arrayBuffer());
     ctx.progress(null);
     const plan = magickPlan(task.outputFormat, task.settings);
+    if (task.inputFormat === "tiff") {
+      const pages = tiffPages(data);
+      if (pages.length > 1) return convertPages(task, data, plan, pages, ctx);
+      plan.frame = pages[0];
+    }
     const moving = animation(data);
     plan.animated = moving !== null && keepsMoving(moving, task.inputFormat, task.outputFormat);
     return single(task, await magickPool.run(data, plan, ctx.signal));

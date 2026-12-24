@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import ExifReader from "exifreader";
 import { find } from "../src/bytes";
-import { animation, inspect, isCut, keepsMoving, tiffPages } from "../src/inspect";
+import { animation, inspect, isCut, keepsMoving } from "../src/inspect";
+import { joinTiffs, tiffPages } from "../src/tiff";
 import { extras, orientationOf, orientationSegment, strip, stripFormat } from "../src/tools/strip";
 import { fitInside, inputType, planFor } from "../src/tools/compressPlan";
 import { expandPartials } from "../shared/partials.mjs";
@@ -158,10 +159,6 @@ describe("what a file holds", () => {
     expect(keepsMoving({ ...a, frames: 1000 }, "gif", "webp")).toBe(false);
   });
 
-  it("finds the pages of a TIFF, not its smaller copies", () => {
-    expect(tiffPages(fixture("pages.tiff"))).toEqual([0, 2, 3]);
-    expect(tiffPages(new Uint8Array([0x49, 0x49, 0x2a, 0, 99, 0, 0, 0]))).toEqual([0]);
-  });
 });
 
 describe("compress plan", () => {
@@ -189,5 +186,47 @@ describe("page partials", () => {
   });
   it("fails on an unknown partial", () => {
     expect(() => expandPartials("<!--#nope-->")).toThrow();
+  });
+});
+
+describe("TIFF pages", () => {
+  /** A picture of one pixel; its text, too long for a directory, is found by two of them (as with EXIF data). */
+  const page = (pixel: number, name: string) => {
+    const odd = name.length % 2;
+    const main = 10 + name.length + odd;
+    const exif = main + 2 + 12 * 6 + 4;
+    const b = new Uint8Array(exif + 2 + 12 + 4 + odd);
+    const view = new DataView(b.buffer);
+    b.set([0x49, 0x49, 42, 0, main, 0, 0, 0, pixel, 0, ...text(name)]);
+    const directory = (at: number, tags: number[][]) => {
+      view.setUint16(at, tags.length, true);
+      tags.forEach(([id, type, count, value], i) => {
+        view.setUint16(at + 2 + 12 * i, id, true);
+        view.setUint16(at + 4 + 12 * i, type, true);
+        view.setUint32(at + 6 + 12 * i, count, true);
+        view.setUint32(at + 10 + 12 * i, value, true);
+      });
+    };
+    directory(main, [[256, 3, 1, 1], [257, 3, 1, 1], [273, 4, 1, 8], [279, 4, 1, 1], [305, 2, name.length, 10], [34665, 4, 1, exif]]);
+    directory(exif, [[36867, 2, name.length, 10]]);
+    return b;
+  };
+
+  it("leaves smaller copies out, and reads what it can of a damaged file", () => {
+    expect(tiffPages(fixture("pages.tiff"))).toEqual([0, 2, 3]);
+    expect(tiffPages(new Uint8Array([0x49, 0x49, 0x2a, 0, 99, 0, 0, 0]))).toEqual([0]);
+  });
+
+  it("joins one-page files, each page keeping its pixels and its texts", () => {
+    const joined = joinTiffs([page(11, "first"), page(22, "second one"), page(33, "third")]);
+    expect(tiffPages(joined)).toEqual([0, 1, 2]);
+    const long = (at: number) => new DataView(joined.buffer).getUint32(at, true);
+    const read = (at: number) => String.fromCharCode(...joined.subarray(long(at + 8), long(at + 8) + long(at + 4)));
+    const found = [];
+    for (let at = long(4); at; at = long(at + 2 + 12 * 6)) {
+      const tag = (i: number) => at + 2 + 12 * i;
+      found.push([joined[long(tag(2) + 8)], read(tag(4)), read(long(tag(5) + 8) + 2)]);
+    }
+    expect(found).toEqual([[11, "first", "first"], [22, "second one", "second one"], [33, "third", "third"]]);
   });
 });

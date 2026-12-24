@@ -1,6 +1,7 @@
 // Web Worker running ImageMagick (magick-wasm, Apache-2.0). One image at a time.
 import {
   AlphaAction,
+  ColorType,
   CompressionMethod,
   type IMagickImage,
   ImageMagick,
@@ -68,6 +69,7 @@ function isSrgb(profile: { description: string | null } | null): boolean {
 /** Everything done to a picture before it is written. */
 function prepare(image: IMagickImage, plan: MagickPlan): void {
   image.autoOrient();
+  const { width } = image;
   if (plan.maxEdge) {
     const geometry = new MagickGeometry(plan.maxEdge, plan.maxEdge);
     geometry.greater = true; // only shrink, like "-resize NxN>"
@@ -83,7 +85,13 @@ function prepare(image: IMagickImage, plan: MagickPlan): void {
     image.alpha(AlphaAction.Off);
   }
   if (plan.quality !== null) image.quality = plan.quality;
-  if (plan.compression) image.setCompression(COMPRESSION[plan.compression]);
+  if (plan.compression) {
+    // A scan in black and white (resizing makes it grey): in a PDF, JPEG would blur it and
+    // weigh 15 times more.
+    const fax = plan.output === "pdf" && image.colorType === ColorType.Bilevel && image.width === width;
+    // In the settings: TIFF files are written without compression when only the picture has it.
+    image.settings.compression = fax ? CompressionMethod.Group4 : COMPRESSION[plan.compression];
+  }
 }
 
 function convert(data: Uint8Array, plan: MagickPlan): Uint8Array | Pixels {

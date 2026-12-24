@@ -84,37 +84,6 @@ function gifFrames(b: Uint8Array): number {
   }
 }
 
-/** Places, in a TIFF, of the pictures that are pages: smaller copies and masks are not. */
-export function tiffPages(b: Uint8Array): number[] {
-  const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  const pages: number[] = [];
-  try {
-    const little = b[0] === 0x49;
-    const big = view.getUint16(2, little) === 43; // BigTIFF: addresses of 64 bits
-    const address = (at: number) => (big ? Number(view.getBigUint64(at, little)) : view.getUint32(at, little));
-    const seen = new Set<number>();
-    for (let at = address(big ? 8 : 4), n = 0; at && !seen.has(at); n++) {
-      seen.add(at);
-      const count = big ? address(at) : view.getUint16(at, little);
-      const size = big ? 20 : 12;
-      const next = at + (big ? 8 : 2) + count * size;
-      let page = true;
-      for (let entry = next - count * size; entry < next; entry += size) {
-        const tag = view.getUint16(entry, little);
-        if (tag !== 254 && tag !== 255) continue;
-        const short = view.getUint16(entry + 2, little) === 3;
-        const value = short ? view.getUint16(entry + size - (big ? 8 : 4), little) : view.getUint32(entry + size - (big ? 8 : 4), little);
-        if (tag === 254 ? value & 5 : value === 2) page = false;
-      }
-      if (page) pages.push(n);
-      at = address(next);
-    }
-  } catch {
-    // Damaged after some pages: ImageMagick reads what it can.
-  }
-  return pages.length ? pages : [0];
-}
-
 /**
  * An animation is decoded whole, at about 8 bytes per pixel of each frame: 480 MB on a
  * computer, 190 MB on a phone. Bigger ones keep their first frame only.

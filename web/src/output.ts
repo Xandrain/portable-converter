@@ -24,9 +24,14 @@ export function stem(name: string): string {
   return dot > 0 ? name.slice(0, dot) : name;
 }
 
+/** Page file names like pdftoppm: numbers padded to the digits of the page count. */
+export function pageName(base: string, page: number, pages: number, ext: string): string {
+  return `${base}-${String(page).padStart(String(pages).length, "0")}${ext}`;
+}
+
 /**
  * Paths of a task's outputs inside the sink. A single output keeps the source's
- * folder and name with the new extension; several outputs (PDF pages) go in a
+ * folder and name with the new extension; several outputs (PDF or TIFF pages) go in a
  * folder named after the source. Names already used get " (2)", " (3)"...
  */
 export function outputPaths(task: Task, outputs: OutputFile[], used: Set<string>): string[] {

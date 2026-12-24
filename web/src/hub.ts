@@ -5,12 +5,11 @@ import "./hub.css";
 import { fromFileList, type InputFile } from "./files";
 import { dropAnywhere } from "./drop";
 import { identify } from "./sniff";
-import { detect } from "./formats";
 import { handFiles } from "./handoff";
 import { ConversionMatrix, loadRules } from "./matrix";
 import { forgetRecent, recentTools } from "./recent";
 import { openPage } from "./open";
-import { GROUPS, pairLabel, PAIRS, search, TOOLS, toolsAccepting, type Tool } from "./tools";
+import { GROUPS, kindOf, pairLabel, PAIRS, search, TOOLS, toolsAccepting, type Tool } from "./tools";
 import { formatLabel } from "../shared/pairs.mjs";
 import { href, LANG, t, tn } from "./i18n";
 
@@ -155,8 +154,8 @@ function handLink(label: string, target: string, files: InputFile[], title?: str
 async function showActions(dropped: InputFile[]): Promise<void> {
   // The name may not say what the file is (no extension, a JPEG named .png).
   const found = await identify(dropped);
-  const files = found.filter((f) => detect(f.file.name));
-  const formats = [...new Set(files.map((f) => detect(f.file.name)!.id))];
+  const files = found.filter((f) => toolsAccepting(kindOf(f.file.name)).length);
+  const formats = [...new Set(files.map((f) => kindOf(f.file.name)))];
   const what = found.length === 1 ? found[0].file.name : tn(found.length, "{n} file", "{n} files");
   actions.replaceChildren(el("h2", {}, t("What you can do with {what}", { what })));
   actions.hidden = false;
@@ -168,6 +167,7 @@ async function showActions(dropped: InputFile[]): Promise<void> {
     actions.append(el("p", { className: "note" }, tn(found.length - files.length, "{n} of them has a format no tool here opens: it is left out.", "{n} of them have a format no tool here opens: they are left out.")));
   }
   const list = el("ul", { className: "action-list" });
+  const tools = formats.map(toolsAccepting).reduce((a, b) => a.filter((t) => b.includes(t)));
   const outputs = matrix.commonOutputs(formats);
   if (outputs.length) {
     const links = el("p", { className: "inline-links" });
@@ -177,10 +177,10 @@ async function showActions(dropped: InputFile[]): Promise<void> {
       links.append(handLink(formatLabel(output, LANG), target, files, t("Convert to {format}", { format: formatLabel(output, LANG) })), " ");
     }
     list.append(el("li", {}, el("strong", {}, t("Convert to")), links));
-  } else if (formats.length > 1) {
+  } else if (formats.length > 1 && (!tools.length || formats.every((f) => matrix.outputsFor(f).length))) {
     list.append(el("li", {}, t("These files have no output format in common: drop them in separate batches.")));
   }
-  for (const tool of formats.map(toolsAccepting).reduce((a, b) => a.filter((t) => b.includes(t)))) {
+  for (const tool of tools) {
     if (tool.id === "converter") continue;
     list.append(el("li", {}, handLink(tool.name, tool.path, files), el("span", { className: "muted" }, ` ${tool.description}`)));
   }

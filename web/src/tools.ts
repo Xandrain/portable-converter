@@ -4,6 +4,7 @@
 import formatsJson from "@spec/formats.json";
 import routesJson from "@spec/routes.json";
 import { pairTitle, webPairs, type Pair } from "../shared/pairs.mjs";
+import { detect } from "./formats";
 import { FORMATS } from "./spec";
 import { href, LANG, t } from "./i18n";
 
@@ -33,7 +34,7 @@ export interface Tool {
   name: string;
   description: string;
   path: string;
-  /** Input format ids it accepts ("*" = every format the converter reads). */
+  /** Kinds of files it opens, as kindOf names them ("*" = every format the converter reads). The test tools-accept keeps this list true. */
   accepts: string[] | "*";
   /** Other words people search with. */
   keywords: string[];
@@ -59,7 +60,7 @@ export const TOOLS: Tool[] = [
     name: t("Compress an image"),
     description: t("Lighter JPEG, PNG, WebP and AVIF, with a before/after view."),
     path: href("/tools/images/compress/"),
-    accepts: ["jpg", "png", "webp"],
+    accepts: ["jpg", "png", "webp", "avif"],
     keywords: ["compress", "compression", "shrink", "reduce", "smaller", "smaller size", "lighter", "optimize", "optimise", "resize", "photo", "picture", "image", "mozjpeg", "avif", "squoosh", "tinypng"],
   },
   {
@@ -68,7 +69,7 @@ export const TOOLS: Tool[] = [
     name: t("Remove the background"),
     description: t("The subject on a transparent PNG."),
     path: href("/tools/images/remove-background/"),
-    accepts: ["jpg", "jpeg", "png", "webp", "avif", "bmp", "gif"],
+    accepts: ["jpg", "png", "webp", "avif", "bmp", "gif"],
     keywords: ["background", "remove background", "remove bg", "cut out", "cutout", "transparent", "isolate", "subject", "erase background", "png", "detourer", "ai"],
   },
   {
@@ -77,7 +78,7 @@ export const TOOLS: Tool[] = [
     name: t("Turn an image into an SVG"),
     description: t("Logos and drawings as sharp vectors."),
     path: href("/tools/images/to-svg/"),
-    accepts: ["jpg", "png", "webp", "gif", "bmp"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif"],
     keywords: ["svg", "vector", "vectorize", "vectorise", "trace", "tracing", "logo", "icon", "potrace", "vtracer", "png to svg", "jpg to svg"],
   },
   {
@@ -113,7 +114,7 @@ export const TOOLS: Tool[] = [
     name: t("Convert Office files to PDF"),
     description: t("Word, Excel, PowerPoint, ODT, RTF."),
     path: href("/tools/pdf/from-office/"),
-    accepts: ["docx", "doc", "odt", "rtf", "txt", "html", "htm", "pptx", "ppt", "odp", "xlsx", "xls", "ods", "csv"],
+    accepts: ["docx", "doc", "odt", "rtf", "txt", "html", "pptx", "ppt", "odp", "xlsx", "xls", "ods", "csv"],
     keywords: ["office", "word", "excel", "powerpoint", "docx", "xlsx", "pptx", "doc", "xls", "ppt", "odt", "ods", "odp", "rtf", "libreoffice", "openoffice", "document", "spreadsheet", "slides", "presentation", "word to pdf", "excel to pdf", "powerpoint to pdf", "print"],
   },
   {
@@ -122,7 +123,7 @@ export const TOOLS: Tool[] = [
     name: t("Convert Markdown to PDF"),
     description: t("Headings, lists, tables and links kept."),
     path: href("/tools/pdf/from-markdown/"),
-    accepts: ["md", "markdown"],
+    accepts: ["md"],
     keywords: ["markdown", "md", "readme", "notes", "markdown to pdf", "md to pdf", "pandoc"],
   },
   {
@@ -185,7 +186,7 @@ export const TOOLS: Tool[] = [
     name: t("Put images into a PDF"),
     description: t("One page per image."),
     path: href("/tools/pdf/from-images/"),
-    accepts: ["jpg", "png", "webp", "gif", "bmp", "tiff"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif", "tiff"],
     keywords: ["images", "image", "photos", "pictures", "scans", "jpg", "png", "to pdf", "make pdf", "create pdf", "combine"],
   },
   {
@@ -212,7 +213,7 @@ export const TOOLS: Tool[] = [
     name: t("Clean a text"),
     description: t("Hidden characters, odd spaces and styled letters out, in one paste."),
     path: href("/tools/text/clean/"),
-    accepts: ["txt", "md"],
+    accepts: ["txt", "md", "html", "csv", "srt", "vtt", "json"],
     keywords: ["clean", "cleaner", "text", "paste", "plain text", "invisible", "hidden", "zero width", "zero-width", "zwsp", "unicode", "characters", "whitespace", "non-breaking space", "nbsp", "watermark", "chatgpt", "ai", "homoglyph", "look-alike", "fancy text", "bold text", "smart quotes", "em dash", "markdown", "strip", "sanitize"],
   },
   {
@@ -239,7 +240,7 @@ export const TOOLS: Tool[] = [
     name: t("Trim a video or audio file"),
     description: t("Keep one part, without re-encoding."),
     path: href("/tools/media/trim/"),
-    accepts: ["mp4", "mov", "mkv", "webm", "mp3", "aac", "ogg", "flac", "wav"],
+    accepts: ["mp4", "mov", "mkv", "webm", "mp3", "aac", "ogg", "opus", "flac", "wav"],
     keywords: ["trim", "cut", "clip", "shorten", "crop", "split", "start", "end", "lossless", "without re-encoding"],
   },
   {
@@ -256,7 +257,7 @@ export const TOOLS: Tool[] = [
     name: t("Transcribe audio and video"),
     description: t("Text or subtitles, in about 100 languages."),
     path: href("/tools/media/transcribe/"),
-    accepts: ["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "mp4", "mov", "mkv", "webm", "avi"],
+    accepts: ["mp3", "wav", "aac", "flac", "ogg", "opus", "mp4", "mov", "mkv", "webm", "avi"],
     keywords: ["transcribe", "transcription", "speech to text", "subtitles", "captions", "srt", "vtt", "whisper", "dictation", "interview", "podcast", "text", "ai"],
   },
   {
@@ -274,7 +275,7 @@ export const TOOLS: Tool[] = [
     name: t("Read more easily"),
     description: t("Spacing, fonts, a reading guide and coloured syllables, for dyslexia and tired eyes."),
     path: href("/tools/accessibility/easy-read/"),
-    accepts: ["txt", "md"],
+    accepts: ["txt", "md", "pdf"],
     keywords: ["dyslexia", "dyslexic", "reading", "syllables", "opendyslexic", "spacing", "reading ruler", "low vision", "dys", "lecture", "syllabes", "legasthenie", "accessibility"],
   },
   {
@@ -283,7 +284,7 @@ export const TOOLS: Tool[] = [
     name: t("Check colours for colour blindness"),
     description: t("See an image as people with colour blindness see it, and check text contrast."),
     path: href("/tools/accessibility/color-vision/"),
-    accepts: ["jpg", "jpeg", "png", "webp", "gif", "bmp", "avif"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif"],
     keywords: ["colour blindness", "color blindness", "colorblind", "daltonism", "protanopia", "deuteranopia", "tritanopia", "contrast", "wcag", "simulator", "palette", "daltonisme", "farbenblind", "accessibility"],
   },
   {
@@ -292,7 +293,7 @@ export const TOOLS: Tool[] = [
     name: t("Describe an image"),
     description: t("A suggested alt text for a picture, to check before you publish it."),
     path: href("/tools/accessibility/alt-text/"),
-    accepts: ["jpg", "jpeg", "png", "webp", "gif", "bmp", "avif"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif"],
     keywords: ["alt text", "alternative text", "image description", "describe", "caption", "blind", "screen reader", "florence", "texte alternatif", "accessibility"],
   },
   {
@@ -310,7 +311,7 @@ export const TOOLS: Tool[] = [
     name: t("View and transpose a score"),
     description: t("MusicXML, MEI or ABC in any key, played and printed."),
     path: href("/tools/music/score-viewer/"),
-    accepts: [],
+    accepts: ["musicxml", "xml", "mxl", "mei", "abc"],
     keywords: ["score", "sheet music", "transpose", "transposition", "key", "musicxml", "mxl", "mei", "abc", "viewer", "play", "print", "verovio", "clarinet", "trumpet", "saxophone", "voice", "range"],
   },
   {
@@ -319,7 +320,7 @@ export const TOOLS: Tool[] = [
     name: t("Turn a recording into a score"),
     description: t("The notes of a recording as a score and a MIDI file."),
     path: href("/tools/music/audio-to-score/"),
-    accepts: ["mp3", "wav", "flac", "ogg", "aac"],
+    accepts: ["mp3", "wav", "flac", "ogg", "aac", "opus", "webm", "mp4", "mov"],
     keywords: ["transcribe", "transcription", "audio to midi", "audio to score", "mp3 to midi", "wav to midi", "notes", "melody", "pitch", "basic pitch", "improvisation", "recording", "sheet music"],
   },
   {
@@ -328,7 +329,7 @@ export const TOOLS: Tool[] = [
     name: t("Profile an improvisation"),
     description: t("Density, register, loudness, pulse and tonality of a MIDI improvisation, second by second."),
     path: href("/tools/music/improvisation/"),
-    accepts: [],
+    accepts: ["mid", "midi"],
     keywords: ["improvisation", "midi", "keyboard", "piano", "analysis", "analyse", "analyze", "music therapy", "density", "dynamics", "pulse", "tonality", "dissonance", "session", "duet"],
   },
   {
@@ -337,7 +338,7 @@ export const TOOLS: Tool[] = [
     name: t("Write a song book"),
     description: t("Melodies, chords and lyrics in ABC, transposed and printed large."),
     path: href("/tools/music/songbook/"),
-    accepts: [],
+    accepts: ["abc"],
     keywords: ["song", "songs", "songbook", "song book", "lyrics", "chords", "melody", "abc", "notation", "large print", "choir", "group", "lead sheet", "transpose"],
   },
 
@@ -416,7 +417,7 @@ const EVERYDAY: Record<string, string[]> = {
   "clean-text": ["enlever", "cache", "remove hidden characters"],
   "ai-check": ["texte ecrit par chatgpt", "written by ai"],
 };
-for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []), ...(EVERYDAY[tool.id] ?? []), ...(tool.accepts === "*" ? [] : tool.accepts));
+for (const tool of TOOLS) tool.keywords.push(...(KEYWORDS_FR[tool.id] ?? []), ...(EVERYDAY[tool.id] ?? []));
 
 /** Conversions known under another name. */
 const PAIR_WORDS: Record<string, string[]> = {
@@ -428,8 +429,11 @@ const PAIR_WORDS: Record<string, string[]> = {
 
 export const PAIRS: Pair[] = webPairs(formatsJson, routesJson);
 
-export function toolsAccepting(format: string): Tool[] {
-  return TOOLS.filter((t) => t.accepts === "*" || t.accepts.includes(format));
+/** What `accepts` calls a file: its format if the converter reads it ("photo.jpeg" -> "jpg"), else its extension ("song.abc" -> "abc"). */
+export const kindOf = (name: string): string => detect(name)?.id ?? /\.([^.]+)$/.exec(name)?.[1].toLowerCase() ?? "";
+
+export function toolsAccepting(kind: string): Tool[] {
+  return TOOLS.filter((t) => (t.accepts === "*" ? FORMAT_IDS.has(kind) : t.accepts.includes(kind)));
 }
 
 // ------------------------------------------------------------------ search
@@ -489,11 +493,14 @@ const split = (text: string) =>
 /** The words of a text that a search compares: no accents, no plurals, no little words. */
 export const tokens = (text: string): string[] => split(text).filter((w) => !STOP.has(w));
 
-/** The words of each tool: those of its name, its other words, those inside phrases, and its description, shown with it. */
+/** The extensions of the files a tool opens. */
+const extensions = (tool: Tool) => (tool.accepts === "*" ? [] : tool.accepts.flatMap((kind) => FORMATS.find((f) => f.id === kind)?.extensions ?? [kind]));
+
+/** The words of each tool: those of its name, its other words, those inside phrases with its files, and its description, shown with it. */
 const INDEX = TOOLS.map((tool) => {
   const [name, ...others] = [tool.name, ...tool.keywords].map(tokens);
   const phrases = others.filter((p) => p.length > 1);
-  return { tool, phrases: name.length > 1 ? [name, ...phrases] : phrases, words: [name, others.filter((p) => p.length === 1).flat(), phrases.flat()], description: tokens(tool.description) };
+  return { tool, phrases: name.length > 1 ? [name, ...phrases] : phrases, words: [name, others.filter((p) => p.length === 1).flat(), [...phrases.flat(), ...extensions(tool)]], description: tokens(tool.description) };
 });
 
 const PAIR_INDEX = PAIRS.map((pair) => ({

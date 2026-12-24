@@ -89,7 +89,7 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 mountTool({
   id: "ocr",
-  accepts: ["pdf", "jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff"],
+  accepts: ["pdf", "jpg", "jpeg", "jpe", "jfif", "png", "webp", "bmp", "gif", "tif", "tiff"],
   zipName: "ocr.zip",
   totals: false,
   engine: { size: "about 7 MB, and 1 to 3 MB per language", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },

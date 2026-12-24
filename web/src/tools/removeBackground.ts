@@ -30,7 +30,7 @@ const finder = new Runner<BgRequest, BgMessage>(
 
 const tool = mountTool({
   id: "remove-background",
-  accepts: ["jpg", "jpeg", "png", "webp", "avif", "bmp", "gif"],
+  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "avif", "bmp", "gif"],
   zipName: "no-background.zip",
   totals: false,
   engine: {

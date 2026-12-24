@@ -5,6 +5,7 @@ import "../toolkit/tool.css";
 import "../access/access.css";
 import "./text.css";
 import { dropAnywhere } from "../drop";
+import { takeFiles } from "../handoff";
 import { IOS, MOBILE } from "../device";
 import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
@@ -205,6 +206,7 @@ picker.addEventListener("change", () => {
   if (f) void openFile(f);
 });
 dropAnywhere($("drop"), (files) => files[0] && void openFile(files[0].file));
+void takeFiles(location.pathname).then((files) => files[0] && openFile(files[0].file));
 
 btnPaste.addEventListener("click", async () => {
   try {

@@ -6,6 +6,7 @@ import "../toolkit/tool.css";
 import "../music/music.css";
 import abcjs from "abcjs";
 import { dropAnywhere } from "../drop";
+import { takeFiles } from "../handoff";
 import { $, el, save } from "../music/page";
 import { notesOfMidi, play, type Playback } from "../music/synth";
 import { rememberTool } from "../recent";
@@ -239,6 +240,7 @@ picker.addEventListener("change", () => {
   picker.value = "";
 });
 dropAnywhere(paper, (files) => void importFiles(files.map((f) => f.file)));
+void takeFiles(location.pathname).then((files) => (files.length ? importFiles(files.map((f) => f.file)) : undefined));
 
 $("btn-save").addEventListener("click", () => {
   const book = songs.map((s, i) => s.abc.trim().replace(/^X:\s*\d+/m, `X:${i + 1}`)).join("\n\n") + "\n";

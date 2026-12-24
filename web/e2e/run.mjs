@@ -399,6 +399,37 @@ const PAGE_CASES = [
     if (await p.isVisible("#recent")) return "list still shown";
     return (await p.evaluate(() => localStorage.getItem("haineaux-tools-recent"))) === null ? "" : "key still there";
   }],
+  // Every kind of file finds its tools on the hub, also those the converter does not read,
+  // and the page chosen opens the file.
+  ["hub: a dropped file finds its tools", "fr/", async (p) => {
+    const SONG = "X:1\nT:Au clair de la lune\nK:G\nGGGA|B2A2|";
+    const offered = async (name, content) => {
+      await p.goto(`${BASE}/tools/fr/`);
+      await p.setInputFiles("#hub-files", typeof content === "string" ? { name, mimeType: "", buffer: Buffer.from(content) } : content);
+      await p.waitForFunction((n) => document.querySelector("#actions h2")?.textContent.includes(n), name);
+      return p.$$eval("#actions .action-list > li > a", (as) => as.map((a) => new URL(a.href).pathname.replace("/tools/fr/", "")));
+    };
+    for (const [name, content, wanted] of [
+      ["animated.avif", FX("animated.avif"), ["images/compress/", "images/remove-background/", "pdf/from-images/", "accessibility/alt-text/"]],
+      ["pages.tiff", FX("pages.tiff"), ["pdf/ocr/", "pdf/from-images/"]],
+      ["valse.musicxml", "<?xml version='1.0'?><score-partwise/>", ["music/score-viewer/"]],
+      ["piano.mid", "MThd", ["music/improvisation/"]],
+      ["chant.abc", SONG, ["music/score-viewer/", "music/songbook/"]],
+      ["film.srt", "1\n00:00:01,000 --> 00:00:02,000\nBonjour", ["text/clean/"]],
+    ]) {
+      const found = await offered(name, content);
+      const missing = wanted.filter((w) => !found.includes(w));
+      if (missing.length) return `${name}: no ${missing}, only ${found}`;
+    }
+    await offered("film.srt", "Bon\u200bjour");
+    await p.click('#actions a[href$="/text/clean/"]');
+    await p.waitForFunction(() => document.getElementById("txt")?.value.startsWith("Bon"), null, { timeout: 10_000 });
+    await offered("chant.abc", SONG);
+    await p.click('#actions a[href$="/songbook/"]');
+    await p.locator("#song-list button", { hasText: "Au clair de la lune" }).waitFor({ timeout: 10_000 });
+    await offered("inconnu.zip", "PK");
+    return (await p.textContent("#actions")).includes("Aucun outil") ? "" : "a ZIP finds a tool";
+  }],
   // Files dropped on the hub that no page took: erased by any page after 5 minutes.
   ["dropped files erased", "", async (p) => {
     const left = async (minutes, page) => {

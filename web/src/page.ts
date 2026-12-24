@@ -1,4 +1,4 @@
-// Pages without a tool (licenses): offline support only.
-import { registerServiceWorker } from "./sw";
+// Pages without a tool (licenses): only what every page does.
+import { openPage } from "./open";
 
-registerServiceWorker();
+openPage();

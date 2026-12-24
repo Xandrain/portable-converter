@@ -8,12 +8,12 @@ import { dropAnywhere } from "../drop";
 import { IOS, MOBILE } from "../device";
 import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { formatNumber, t, tn } from "../i18n";
 import { clean, type Finding, type Mark, type Options } from "./clean";
 
-registerServiceWorker();
-rememberTool(location.pathname);
+openPage();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const txt = $<HTMLTextAreaElement>("txt");
@@ -142,6 +142,8 @@ function run(): void {
     found.hidden = result.hidden = true;
     return;
   }
+  rememberTool(location.pathname);
+  void keepOffline();
   const r = clean(text, options());
   const count = r.findings.reduce((n, f) => n + f.count, 0);
   const changed = r.text !== text;

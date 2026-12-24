@@ -5,10 +5,10 @@ import "../toolkit/tool.css";
 import "../music/music.css";
 import { $, el } from "../music/page";
 import { TOOLS } from "../tools";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
 import { t } from "../i18n";
 
-registerServiceWorker();
+openPage();
 
 $("group-tools").replaceChildren(
   ...[...TOOLS.filter((tool) => tool.id === "transcribe"), ...TOOLS.filter((tool) => tool.group === "accessibility")]

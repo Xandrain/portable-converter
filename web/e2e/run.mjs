@@ -148,6 +148,22 @@ for (const [name, path, files, setup, expect] of CASES) {
 }
 // Pages that do not take files through #pick-files: they load with no foreign request
 // and no CSP violation, and the tools that need no model do their work.
+const voiceTerms = async (p, text) => {
+  await p.selectOption("#cmb-voice", "piper:lb_LU-marylux-medium");
+  if (!(await p.isVisible("#voice-terms")) || (await p.textContent("#voice-terms")) !== text) return "no terms under the Luxembourgish voice";
+  await p.selectOption("#cmb-voice", "piper:fr_FR-siwis-medium");
+  return (await p.isVisible("#voice-terms")) ? "terms under the French voice" : "";
+};
+/** What the site has stored in this browser, "" for nothing. */
+const stored = (p) =>
+  p.evaluate(async () => {
+    const found = [...(await caches.keys()), ...(await indexedDB.databases()).map((d) => d.name), ...Object.keys(localStorage)];
+    if ((await navigator.serviceWorker.getRegistrations()).length) found.push("service worker");
+    return found.join(", ");
+  });
+/** In the page: whether dropped files wait in IndexedDB; and makes them older. */
+const HANDED = `new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onupgradeneeded = () => r.result.createObjectStore("handoff"); r.onsuccess = () => { const g = r.result.transaction("handoff").objectStore("handoff").get("files"); g.onsuccess = () => { r.result.close(); resolve(Boolean(g.result)); }; }; })`;
+const AGE = `(minutes) => new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onsuccess = () => { const s = r.result.transaction("handoff", "readwrite").objectStore("handoff"); const g = s.get("files"); g.onsuccess = () => { s.put({ ...g.result, at: Date.now() - minutes * 60000 }, "files").onsuccess = () => { r.result.close(); resolve(); }; }; }; })`;
 const PAGE_CASES = [
   ["access hub", "accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
   ["access hub fr", "fr/accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
@@ -198,6 +214,67 @@ const PAGE_CASES = [
     return (await p.textContent(".pd-list a")) === "Arkivism" ? "" : "Arkivism first";
   }],
   ["public domain fr", "fr/images/public-domain/", async (p) => ((await p.textContent("h1")) === "Images du domaine public" ? "" : "title")],
+  ["read aloud terms", "accessibility/read-aloud/", (p) => voiceTerms(p, "For non-commercial use only.")],
+  ["read aloud terms fr", "fr/accessibility/read-aloud/", (p) => voiceTerms(p, "Usage non commercial uniquement.")],
+  // Looking around stores nothing in the browser.
+  ["visit stores nothing", "", async (p) => {
+    for (const path of ["", "pdf/merge/", "converters/jpg-to-png/", "accessibility/read-aloud/", "accessibility/easy-read/", "accessibility/color-vision/", "accessibility/alt-text/", "text/clean/", "text/ai-check/", "images/public-domain/", "music/songbook/", "music/sheet-music/", "licenses/"]) {
+      await p.goto(`${BASE}/tools/${path}`, { waitUntil: "networkidle" });
+      const kept = await stored(p);
+      if (kept) return `/tools/${path}: ${kept}`;
+    }
+    return "";
+  }],
+  // The first use of a tool installs the offline copy, with the engine of that first use.
+  ["offline after first use", "images/compress/", async (p) => {
+    const compress = async () => {
+      await p.setInputFiles("#pick-files", FX("photo-gps.jpg"));
+      await p.click("#btn-run");
+      await p.waitForSelector("#download:not([hidden])", { timeout: 60_000 });
+    };
+    await compress();
+    await p.waitForFunction(async () => {
+      const name = (await caches.keys()).find((k) => k.startsWith("tools-shell-"));
+      return name && (await (await caches.open(name)).match("/tools/fr/licenses/")) && (await (await caches.open(name)).match("/tools/"));
+    }, null, { timeout: 30_000 });
+    await p.context().setOffline(true);
+    await p.reload();
+    await compress();
+    await p.goto(`${BASE}/tools/`);
+    return (await p.textContent("#recent-list")) === "Compress an image" ? "" : `recent: ${await p.textContent("#recent-list")}`;
+  }],
+  ["recently used", "accessibility/alt-text/", async (p) => {
+    // Names stored by older versions lead nowhere and are dropped.
+    await p.evaluate(() => localStorage.setItem("haineaux-tools-recent", JSON.stringify(["alt-text", "/tools/pdf/merge/"])));
+    await p.goto(`${BASE}/tools/fr/accessibility/easy-read/`);
+    await p.fill("#txt", "Bonjour.");
+    await p.waitForSelector("#page:not([hidden])");
+    await p.goto(`${BASE}/tools/accessibility/color-vision/`);
+    await p.fill("#txt-fg", "#777777");
+    await p.goto(`${BASE}/tools/fr/`);
+    const list = await p.$$eval("#recent-list a", (as) => as.map((a) => a.getAttribute("href")).join(" "));
+    if (list !== "/tools/fr/accessibility/color-vision/ /tools/fr/accessibility/easy-read/ /tools/fr/pdf/merge/") return `list: ${list}`;
+    if ((await p.textContent("#recent-clear")) !== "Effacer") return "no Effacer button";
+    await p.click("#recent-clear");
+    if (await p.isVisible("#recent")) return "list still shown";
+    return (await p.evaluate(() => localStorage.getItem("haineaux-tools-recent"))) === null ? "" : "key still there";
+  }],
+  // Files dropped on the hub that no page took: erased by any page after 5 minutes.
+  ["dropped files erased", "", async (p) => {
+    const left = async (minutes, page) => {
+      await p.goto(`${BASE}/tools/`);
+      await p.setInputFiles("#hub-files", FX("one-page.pdf"));
+      await p.route("**/tools/pdf/merge/", (route) => route.fulfill({ status: 204 })); // stays on the hub
+      await p.click('#actions a[href="/tools/pdf/merge/"]');
+      await p.waitForFunction(HANDED);
+      await p.evaluate(`(${AGE})(${minutes})`);
+      await p.goto(`${BASE}/tools/${page}`, { waitUntil: "networkidle" });
+      return p.evaluate(HANDED);
+    };
+    if (!(await left(4, "licenses/"))) return "erased too early";
+    for (const page of ["licenses/", "fr/pdf/split/", "text/ai-check/", "converters/"]) if (await left(6, page)) return `still there after /tools/${page}`;
+    return "";
+  }],
   ["easy read", "accessibility/easy-read/", async (p) => {
     await p.fill("#txt", "La maison est petite.");
     await p.check("#chk-syllables");

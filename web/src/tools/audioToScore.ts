@@ -13,10 +13,11 @@ import { findKey, findTempo, keyName } from "../music/theory";
 import { handFiles } from "../handoff";
 import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { href, t, tn, translateMessage } from "../i18n";
 
-registerServiceWorker();
+openPage();
 
 const MAX_SECONDS = 600;
 const RATE = 22050;
@@ -88,6 +89,7 @@ async function open(file: File): Promise<void> {
   $("stage").replaceChildren();
   status.textContent = t("Reading the recording…");
   try {
+    await keepOffline();
     const samples = await decode(file);
     progress.value = 0;
     progress.hidden = false;

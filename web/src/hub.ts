@@ -8,13 +8,13 @@ import { identify } from "./sniff";
 import { detect } from "./formats";
 import { handFiles } from "./handoff";
 import { ConversionMatrix, loadRules } from "./matrix";
-import { recentTools } from "./recent";
-import { registerServiceWorker } from "./sw";
+import { forgetRecent, recentTools } from "./recent";
+import { openPage } from "./open";
 import { GROUPS, pairLabel, PAIRS, search, TOOLS, toolsAccepting, type Tool } from "./tools";
 import { formatLabel } from "../shared/pairs.mjs";
 import { href, LANG, t, tn } from "./i18n";
 
-registerServiceWorker();
+openPage();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) => {
@@ -99,6 +99,14 @@ function renderRecent(): void {
   $("recent-list").replaceChildren(...recent.map((t) => el("li", {}, el("a", { href: t.path }, t.title))));
   $("recent").hidden = false;
 }
+
+$("recent-clear").addEventListener("click", () => {
+  forgetRecent();
+  $("recent").hidden = true;
+  $("recent-list").replaceChildren();
+  // The button that had the focus is gone.
+  $("hub-search").focus({ preventScroll: true });
+});
 
 // ------------------------------------------------------------------ search
 

@@ -4,3 +4,11 @@ main p { max-width: 72ch; }
 table { margin: 20px 0; }
 td { vertical-align: top; }
 td.version { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Phones: one block per component (the roles in the page keep it a table for screen readers). */
+@media (max-width: 720px) {
+  table, tbody, tr, td { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  td { border: 0; padding: 3px 0; overflow-wrap: anywhere; }
+  td:empty { display: none; }
+}

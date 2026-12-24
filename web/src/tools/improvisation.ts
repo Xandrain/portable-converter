@@ -11,11 +11,12 @@ import { audio, midiFile, play, strike, type Playback } from "../music/synth";
 import { noteName } from "../music/theory";
 import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { formatNumber, t, tn } from "../i18n";
 import { IOS } from "../device";
 
-registerServiceWorker();
+openPage();
 
 /** A note as it came, before it is given to a player. */
 interface RawNote {
@@ -180,6 +181,7 @@ function renderTotals(notes: PlayedNote[], players: (1 | 2)[]): void {
 
 async function readFile(file: File): Promise<void> {
   stopPlayback();
+  void keepOffline();
   try {
     const midi = new Midi(new Uint8Array(await file.arrayBuffer()));
     raw = midi.tracks.flatMap((track, i) =>
@@ -263,6 +265,7 @@ recordButton.addEventListener("click", () => {
   if (recording) return stopRecording();
   stopPlayback();
   raw = [];
+  void keepOffline();
   source = t("Improvisation");
   recording = true;
   started = performance.now() / 1000;

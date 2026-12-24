@@ -5,7 +5,7 @@ import "../style.css";
 import "../toolkit/tool.css";
 import "./publicDomain.css";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
 
-registerServiceWorker();
-rememberTool(location.pathname);
+openPage();
+for (const link of document.querySelectorAll(".pd-list a")) link.addEventListener("click", () => rememberTool(location.pathname));

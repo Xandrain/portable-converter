@@ -7,11 +7,12 @@ import "./sheetMusic.css";
 import indexUrl from "virtual:sheet-music-index";
 import { elsewhere, linkUrl, type Link } from "../../shared/sheetmusic.mjs";
 import type { Hit } from "./sheetMusicSearch";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { handFiles } from "../handoff";
 import { href, LANG, t, tn } from "../i18n";
 
-registerServiceWorker();
+openPage();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) => {
@@ -140,6 +141,7 @@ function search(): void {
   history.replaceState(null, "", url);
   if (!ready) return;
   if (!query.trim() && !viewable.checked) return render([], 0, "");
+  void keepOffline([indexUrl]);
   worker.postMessage({ type: "search", id: ++asked, query, limit, viewable: viewable.checked });
 }
 

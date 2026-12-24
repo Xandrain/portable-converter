@@ -11,7 +11,8 @@ import { formatSize, isCached } from "../toolkit/tool";
 import { dropAnywhere } from "../drop";
 import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { takeFiles } from "../handoff";
 import { LANG, t } from "../i18n";
 import { newAudioContext } from "../audio";
@@ -20,14 +21,14 @@ import type { PiperMessage, PiperRequest } from "./piper.worker";
 
 declare const __ENGINES__: string;
 
-registerServiceWorker();
-rememberTool("read-aloud");
+openPage();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const txt = $<HTMLTextAreaElement>("txt");
 const reader = $("reader");
 const voiceMenu = $<HTMLSelectElement>("cmb-voice");
 const speedMenu = $<HTMLSelectElement>("cmb-speed");
+const voiceTerms = $("voice-terms");
 const voiceHint = $("voice-hint");
 const voiceLicense = $("voice-license");
 const status = $("status");
@@ -81,6 +82,7 @@ const voiceLang = () => piperVoice()?.lang ?? deviceVoice()?.lang.slice(0, 2) ??
 async function refreshVoice(): Promise<void> {
   const v = piperVoice();
   btnSave.disabled = !v || !txt.value.trim();
+  voiceTerms.hidden = !v?.nonCommercial;
   if (!v) {
     voiceHint.textContent = t("Spoken by this device: nothing is downloaded. Cannot be saved as a file.");
     voiceLicense.textContent = "";
@@ -138,6 +140,9 @@ function piperWorker(): Worker {
 }
 
 async function loadVoice(id: string): Promise<void> {
+  rememberTool(location.pathname);
+  // Before the voice is downloaded, so that it is kept.
+  await keepOffline();
   if (loadedVoice === id) return;
   const v = VOICES.find((x) => x.id === id)!;
   const w = piperWorker();
@@ -243,6 +248,8 @@ async function playPiper(from: number, me: number): Promise<void> {
 function playDevice(from: number, me: number): void {
   const voice = deviceVoice();
   if (!voice) return;
+  rememberTool(location.pathname);
+  void keepOffline();
   speechSynthesis.cancel();
   show(t("Reading…"));
   for (let i = from; i < parts.length; i++) {

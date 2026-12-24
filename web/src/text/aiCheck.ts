@@ -4,11 +4,10 @@ import "../style.css";
 import "../toolkit/tool.css";
 import "./aiCheck.css";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
 import { t } from "../i18n";
 
-registerServiceWorker();
-rememberTool(location.pathname);
+openPage();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -23,6 +22,7 @@ const btnGo = $<HTMLAnchorElement>("btn-go");
 let chosen: Service | null = null;
 
 function ask(service: Service, from: HTMLButtonElement): void {
+  rememberTool(location.pathname);
   chosen = service;
   const s = SERVICES[service];
   const policy = document.createElement("a");

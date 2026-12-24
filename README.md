@@ -30,7 +30,7 @@ tools: <https://haineaux.com/tools/>, one page per conversion such as
 <https://haineaux.com/tools/converters/heic-to-jpg/>): images, SVG,
 video, audio, Markdown and PDF to images or text, converted in the browser with
 WebAssembly engines (no server, files never leave the computer). It works offline
-after a first visit and can be installed as an app. Office documents,
+once a tool has been used and can be installed as an app. Office documents,
 Markdown to PDF, Compress PDF and PDF to Word stay in the Windows app.
 
 Both versions read the same [`spec/`](spec/README.md) (formats, conversion routes,

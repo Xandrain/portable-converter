@@ -19,7 +19,8 @@ import { detect } from "../formats";
 import { handFiles, takeFiles } from "../handoff";
 import { stem, ZipSink } from "../output";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { TOOLS, toolsAccepting } from "../tools";
 import { href, sizeText, t, tn } from "../i18n";
 
@@ -90,7 +91,7 @@ export const extensionOf = (name: string) => {
 export const renamed = (name: string, ext: string) => `${stem(name)}.${ext}`;
 
 export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refresh: () => void } {
-  registerServiceWorker();
+  openPage();
   const tool = TOOLS.find((t) => t.id === spec.id);
   if (!tool) throw new Error(`unknown tool ${spec.id}`);
   const ui = {
@@ -190,7 +191,9 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       entries.push(entry);
       ui.tbody.append(row);
     }
-    if (ok.length) changed();
+    if (!ok.length) return;
+    void keepOffline();
+    changed();
   }
 
   function resetResults(): void {
@@ -242,6 +245,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     let before = 0;
     let after = 0;
     const total = entries.length;
+    // Before the engine is downloaded, so that it is kept.
+    await keepOffline();
     const eta = new Eta();
     const progressOf = (index: number, count: number): Progress => (f) => {
       if (f === null) ui.progress.removeAttribute("value");

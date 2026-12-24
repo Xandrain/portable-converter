@@ -12,15 +12,15 @@ import { takeFiles } from "../handoff";
 import { save } from "../music/page";
 import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { t } from "../i18n";
 import { heavyNote } from "../limits";
 import type { DescribeMessage, DescribeRequest } from "./describe.worker";
 
 declare const __MODELS__: string;
 
-registerServiceWorker();
-rememberTool("alt-text");
+openPage();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const task = $<HTMLSelectElement>("cmb-task");
@@ -81,6 +81,8 @@ async function pump(): Promise<void> {
   const { item, id } = next;
   item.description.placeholder = t("Looking…");
   try {
+    // Before the model is downloaded, so that it is kept.
+    await keepOffline();
     const r = await describe(item, id);
     item.description.value = r.description;
     item.text.value = r.text;
@@ -133,6 +135,7 @@ function addFiles(files: File[]): void {
     show(t("No image among these files."));
     return;
   }
+  rememberTool(location.pathname);
   $("drop").classList.add("compact");
   void pump();
 }

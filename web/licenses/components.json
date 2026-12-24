@@ -1,5 +1,5 @@
 {
-  "$comment": "Every open source component the pages of /tools send to the browser. cloudflare/post-build.mjs builds /tools/licenses/ from this list and copies each license text; test/licenses.test.ts fails when a dependency of package.json is missing here. `from` paths are relative to web/.",
+  "$comment": "Every open source component the pages of /tools send to the browser. cloudflare/post-build.mjs builds /tools/licenses/ from this list and copies each license text; test/licenses.test.ts fails when a dependency of package.json is missing here. `from` paths are relative to web/. `source`: for a GPL, AGPL or LGPL component, the exact commit or tag the served files were built from; `sourceOf` names the package versions it was checked for (the test fails when a package is updated without its source), `sourceParts` the programs inside it.",
   "site": {
     "name": "The tools of haineaux.com",
     "license": "GPL-3.0-or-later",
@@ -37,7 +37,10 @@
           "from": "licenses/texts/lgpl-3.0.txt"
         }
       ],
-      "source": "https://github.com/dlemstra/magick-wasm"
+      "source": "https://github.com/dlemstra/magick-wasm/tree/137a421b5d5f87747fb2d411c6c7d6db95e6065f",
+      "sourceOf": {
+        "@imagemagick/magick-wasm": "0.0.46"
+      }
     },
     {
       "name": "jSquash",
@@ -190,7 +193,16 @@
           "from": "node_modules/@bentopdf/gs-wasm/LICENSE"
         }
       ],
-      "source": "https://github.com/alam00000/bentopdf-gs-wasm"
+      "source": "https://github.com/alam00000/bentopdf-gs-wasm/tree/9eb6ab47e19ee2ff01fd73c3ee5f8bbc9e50e36e",
+      "sourceOf": {
+        "@bentopdf/gs-wasm": "0.1.1"
+      },
+      "sourceParts": [
+        {
+          "label": "Ghostscript 10.06.0",
+          "href": "https://github.com/ArtifexSoftware/ghostpdl/tree/ghostpdl-10.06.0"
+        }
+      ]
     },
     {
       "name": "Tesseract",
@@ -248,7 +260,10 @@
           "from": "licenses/texts/libreoffice.txt"
         }
       ],
-      "source": "https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1"
+      "source": "https://github.com/LibreOffice/core/tree/d1c9e0e4e1ddeb24fe8f93e56860b3765043f8b1",
+      "sourceOf": {
+        "@bentopdf/libreoffice-wasm": "2.3.1"
+      }
     },
     {
       "name": "pdf2docx on PyMuPDF, in Pyodide",
@@ -322,7 +337,24 @@
           "from": "licenses/texts/pyodide.txt"
         }
       ],
-      "source": "https://github.com/alam00000/bentopdf-pymupdf-wasm"
+      "source": "https://github.com/alam00000/bentopdf-pymupdf-wasm/tree/f82b32b8d183f07e277acf1a82704115c34841ba",
+      "sourceOf": {
+        "@bentopdf/pymupdf-wasm": "0.11.16"
+      },
+      "sourceParts": [
+        {
+          "label": "PyMuPDF 1.26.3",
+          "href": "https://github.com/pymupdf/PyMuPDF/tree/1.26.3"
+        },
+        {
+          "label": "MuPDF 1.26.3",
+          "href": "https://mupdf.com/downloads/archive/mupdf-1.26.3-source.tar.gz"
+        },
+        {
+          "label": "pdf2docx 0.5.8",
+          "href": "https://github.com/ArtifexSoftware/pdf2docx/tree/v0.5.8"
+        }
+      ]
     },
     {
       "name": "qpdf",
@@ -423,7 +455,25 @@
           "from": "licenses/texts/ffmpeg-wasm-mit.txt"
         }
       ],
-      "source": "https://github.com/ffmpegwasm/ffmpeg.wasm"
+      "source": "https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v12.15",
+      "sourceOf": {
+        "@ffmpeg/core": "0.12.10",
+        "@ffmpeg/ffmpeg": "0.12.15"
+      },
+      "sourceParts": [
+        {
+          "label": "FFmpeg 5.1.4",
+          "href": "https://github.com/FFmpeg/FFmpeg/tree/n5.1.4"
+        },
+        {
+          "label": "x264",
+          "href": "https://github.com/ffmpegwasm/x264/tree/4-cores"
+        },
+        {
+          "label": "x265 3.4",
+          "href": "https://github.com/ffmpegwasm/x265/tree/3.4"
+        }
+      ]
     },
     {
       "name": "gifski",
@@ -447,7 +497,20 @@
           "from": "licenses/texts/libimagequant.txt"
         }
       ],
-      "source": "https://github.com/ImageOptim/gifski"
+      "source": "https://github.com/jamsinclair/gifski-wasm/tree/11f998fd648bfb97701353fe6d4b96b1ba322715",
+      "sourceOf": {
+        "gifski-wasm": "2.2.0"
+      },
+      "sourceParts": [
+        {
+          "label": "gifski-lite 1.32.0",
+          "href": "https://github.com/jamsinclair/gifski-lite/tree/c04e3f28f5b9bed51d141789ce54619caf5b7495"
+        },
+        {
+          "label": "libimagequant 4.3.1",
+          "href": "https://github.com/ImageOptim/libimagequant/tree/4.3.1"
+        }
+      ]
     },
     {
       "name": "Mediabunny",
@@ -487,7 +550,16 @@
           "from": "node_modules/pandoc-wasm/LICENSE"
         }
       ],
-      "source": "https://github.com/pandoc/pandoc-wasm"
+      "source": "https://github.com/pandoc/pandoc-wasm/tree/8955473ea57f4b9c3f5a6b3c3c9d2564e411deed",
+      "sourceOf": {
+        "pandoc-wasm": "1.1.0"
+      },
+      "sourceParts": [
+        {
+          "label": "Pandoc 3.10",
+          "href": "https://github.com/jgm/pandoc/tree/3.10"
+        }
+      ]
     },
     {
       "name": "browser_wasi_shim",
@@ -637,7 +709,24 @@
           "from": "licenses/texts/piper-voices.txt"
         }
       ],
-      "source": "https://github.com/diffusion-studio/piper-wasm"
+      "source": "https://github.com/diffusion-studio/piper-wasm/tree/69522c832bd52d7c16389e9a8aee568065027689",
+      "sourceOf": {
+        "@diffusionstudio/piper-wasm": "1.0.0"
+      },
+      "sourceParts": [
+        {
+          "label": "piper-phonemize",
+          "href": "https://github.com/wide-video/piper-phonemize/tree/cfff8e52ebaea37c7e953ae2d06b174acb827ac4"
+        },
+        {
+          "label": "espeak-ng",
+          "href": "https://github.com/rhasspy/espeak-ng/tree/0f65aa301e0d6bae5e172cc74197d32a6182200f"
+        },
+        {
+          "label": "espeak-ng-data",
+          "href": "https://github.com/rhasspy/espeak-ng/tree/8593723f10cfd9befd50de447f14bf0a9d2a14a4"
+        }
+      ]
     },
     {
       "name": "OpenDyslexic",
@@ -741,7 +830,11 @@
           "from": "node_modules/@imgly/background-removal/node_modules/zod/LICENSE"
         }
       ],
-      "source": "https://github.com/imgly/background-removal-js"
+      "source": "https://github.com/imgly/background-removal-js/tree/12f56cc4f2a90d624e165a715748d22efc7a1d93",
+      "sourceOf": {
+        "@imgly/background-removal": "1.7.0",
+        "@imgly/background-removal-data": "1.4.5"
+      }
     },
     {
       "name": "Verovio",
@@ -761,7 +854,10 @@
           "from": "licenses/texts/lgpl-3.0.txt"
         }
       ],
-      "source": "https://github.com/rism-digital/verovio"
+      "source": "https://github.com/rism-digital/verovio/tree/fbe8f4695ab0a123cb096e0cf92354b44f7a2fb8",
+      "sourceOf": {
+        "verovio": "6.4.1"
+      }
     },
     {
       "name": "Basic Pitch",

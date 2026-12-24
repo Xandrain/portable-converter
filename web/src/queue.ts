@@ -23,6 +23,8 @@ export interface Job {
 }
 
 export interface QueueEvents {
+  /** Awaited before each job starts. */
+  ready?(): Promise<void>;
   /** A job changed state or progress. */
   changed(job: Job): void;
   /** A job finished successfully: store its outputs (they are released afterwards). */
@@ -97,6 +99,7 @@ export class JobQueue {
     this.controllers.set(job.task.id, controller);
     this.set(job, "running");
     try {
+      await this.events.ready?.();
       const outputs = await job.engine.convert(job.task, {
         signal: controller.signal,
         progress: (value) => {

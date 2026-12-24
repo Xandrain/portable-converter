@@ -10,10 +10,11 @@ import { $, el, save } from "../music/page";
 import { notesOfMidi, play, type Playback } from "../music/synth";
 import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { t } from "../i18n";
 
-registerServiceWorker();
+openPage();
 
 interface Song {
   id: string;
@@ -150,6 +151,7 @@ editor.addEventListener("input", () => {
     store();
     renderList();
     rememberTool(location.pathname);
+    void keepOffline();
   }, 250);
 });
 transpose.addEventListener("change", () => {

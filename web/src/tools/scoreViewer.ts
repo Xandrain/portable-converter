@@ -7,10 +7,11 @@ import { $, el, oneFile, save, stemOf } from "../music/page";
 import { INTERVALS, ScoreView } from "../music/score";
 import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { t, translateMessage } from "../i18n";
 
-registerServiceWorker();
+openPage();
 
 const stage = $("stage");
 const status = $("status");
@@ -53,6 +54,7 @@ async function open(name: string, data: string | ArrayBuffer): Promise<void> {
   status.textContent = t("Opening the score…");
   enable(false);
   try {
+    await keepOffline();
     const { key, title } = await view.load(data, transpose.value);
     $("file-name").textContent = title || name;
     $("key").textContent = keyName(key);

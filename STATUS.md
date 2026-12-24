@@ -3,7 +3,7 @@
 Suivi de l'avancement de Universal Converter (application Windows portable et version web).
 Ce fichier est mis à jour à chaque étape.
 
-**Dernière mise à jour : 16 décembre 2026**
+**Dernière mise à jour : 24 décembre 2026**
 
 ## En bref
 
@@ -11,16 +11,17 @@ Ce fichier est mis à jour à chaque étape.
 |---|---|---|
 | Application Windows | **En pause** depuis le 9 décembre. v0.2.0 publiée (Full et Lite), mises à jour intégrées | [Releases](https://github.com/Xandrain/portable-converter/releases/latest) |
 | Version web (produit principal) | Étapes 0 à 4 en ligne, puis étape 1 du plan d'outils : hub avec dépôt et recherche, 150 pages de conversion | <https://haineaux.com/tools/> |
-| Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes ([plan](https://claude.ai/artifact/K64BbWnNauDBaQ9t66n9Cs), [audit GitHub](https://claude.ai/artifact/CZMBdHtTLTrTPrkkXB7iGN)) | Étapes 1 à 5 faites |
+| Plan d'import d'outils | 16 outils en 4 groupes, 5 étapes (plan et audit GitHub tenus hors du dépôt) | Étapes 1 à 5 faites |
 | Site en français | Menu de langue en haut de chaque page (drapeau + EN/FR, même style que « Mode nuit »), tout le site traduit sous `/tools/fr/` | Fait le 9 déc., en attente de ta relecture |
-| Recherche de partitions | Nouvel outil `/tools/music/sheet-music/` (groupe Musique) : IMSLP, Mutopia et OpenScore en une recherche, chaque œuvre une fois. Sur la branche `claude/project-thread-khq13v` | En attente de ton accord pour la mise en ligne |
-| Outils d'accessibilité | Page `/tools/access/` (bouton « Accessibility tools » du hub) : lecture à voix haute, lecture facilitée (dys), daltonisme et contraste, texte alternatif d'image, plus l'incrustation des sous-titres dans une vidéo. Sur la branche `claude/project-thread-kbi0ve` | En attente de ton accord pour la mise en ligne |
+| Recherche de partitions | Nouvel outil `/tools/music/sheet-music/` (groupe Musique) : IMSLP, Mutopia et OpenScore en une recherche, chaque œuvre une fois | En ligne |
+| Outils d'accessibilité | Page `/tools/access/` (bouton « Accessibility tools » du hub) : lecture à voix haute, lecture facilitée (dys), daltonisme et contraste, texte alternatif d'image, plus l'incrustation des sous-titres dans une vidéo | En ligne |
 | Outils musicaux | Page `/tools/music/` (bouton « Music tools » du hub) : visionneuse qui transpose, enregistrement vers partition, profil d'improvisation MIDI, carnet de chants, plus la recherche de partitions | En ligne depuis le 10 déc., avec les 1 300 Lieder OpenScore ouvrables dans la visionneuse |
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 | Nettoyer un texte | Nouveau groupe « Text » du hub, outil `/tools/text/clean/` (EN et FR) : caractères cachés, espaces bizarres, lettres stylisées ou sosies retirés, texte caché révélé | En ligne depuis le 16 déc. (main 7ee424d) |
 | Écrit par une IA ? | Page `/tools/text/ai-check/` (EN et FR) : deux boutons vers Pangram et GPTZero, chacun derrière un avertissement (le texte quitte l'appareil) et un second clic. Plus d'analyse sur l'appareil | En ligne depuis le 16 déc. |
 | Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | En ligne depuis le 24 déc. |
-| Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
+| Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés. Sur la branche `legal-notices` | En attente de ton accord pour la mise en ligne |
+| Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
 
@@ -62,9 +63,9 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 - **Pages d'outils** : <https://haineaux.com/tools/images/compress/>, `/tools/images/to-svg/`, `/tools/images/optimize-svg/`, `/tools/images/remove-metadata/`, `/tools/pdf/merge/`, `/tools/pdf/split/`, `/tools/pdf/organize/`, `/tools/pdf/from-images/`, `/tools/pdf/protect/`, `/tools/pdf/unlock/`, `/tools/media/to-gif/`, `/tools/media/trim/`, `/tools/media/normalize/`, `/tools/pdf/compress/`, `/tools/pdf/ocr/`, `/tools/pdf/to-word/`, `/tools/pdf/from-office/`, `/tools/pdf/from-markdown/`, `/tools/images/remove-background/`, `/tools/media/transcribe/`. Chaque page a la liste des fichiers avec la taille avant et après, un aperçu avant/après à curseur pour les images, le téléchargement en zip pour plusieurs fichiers et une ligne « Next: » qui passe le résultat à un autre outil sans nouveau dépôt.
 - **Licences** : <https://haineaux.com/tools/licenses/>. Un test fait échouer le build si une dépendance de `web/package.json` n'y figure pas.
 
-## Outils d'accessibilité (branche `claude/project-thread-kbi0ve`, 10 déc.)
+## Outils d'accessibilité (10 déc.)
 
-Demandés le 10 déc. après l'audit des outils inclusifs ([rapport](https://claude.ai/artifact/CqsH9uTNYnhopb7v7HrX6t)), avec l'allemand en plus. Tout tourne dans le navigateur, rien n'est envoyé.
+Demandés le 10 déc. après l'audit des outils inclusifs, avec l'allemand en plus. Tout tourne dans le navigateur, rien n'est envoyé.
 
 | Outil | Adresse | Moteur |
 |---|---|---|
@@ -78,7 +79,7 @@ Demandés le 10 déc. après l'audit des outils inclusifs ([rapport](https://cla
 
 - **Changement par rapport à l'audit** : les sous-titres en direct utilisent Whisper (déjà hébergé, couvre FR, DE, EN et LB) au lieu de sherpa-onnx (pas de modèle LB, et un moteur de plus à héberger).
 - **Micro** : `Permissions-Policy` est `microphone=()` partout depuis le retrait des sous-titres en direct (16 déc.).
-- **Voix luxembourgeoise** : les enregistrements marylux sont sous licence CC BY-NC-SA 4.0 (pas d'usage commercial). C'est indiqué sur la page et dans les licences.
+- **Voix luxembourgeoise** : les enregistrements marylux sont sous licence CC BY-NC-SA 4.0 (pas d'usage commercial). C'est indiqué sur la page et dans les licences. Nouvelle version du modèle en attente de mise en ligne, voir « Mentions juridiques ».
 - **Modèles** : Piper et Florence-2 ne sont envoyés sur R2 qu'au déploiement de `main` ; ils n'ont donc pas pu être essayés ici (Hugging Face est bloqué dans cet environnement). Le phonétiseur, l'incrustation, le daltonisme et la lecture facilitée ont été vérifiés dans Chromium.
 - **Tests** : 119 tests unitaires (dont découpage de la parole, daltonisme, syllabes), 7 nouveaux cas e2e (pages EN et FR, aucune requête externe, aucune violation CSP).
 
@@ -118,7 +119,7 @@ Demandés le 10 déc. après l'audit des logiciels libres pour la musicothérapi
   - Les moteurs de plus de 25 Mio (ffmpeg-core.wasm 32 Mio, pandoc.wasm 58 Mio) sont dans le bucket R2 `universal-converter-engines`. La CI les y envoie et le Worker les sert sous `/tools/engines/` avec un cache en périphérie.
 - **Déploiement** : chaque push sur `main` qui touche `web/` ou `spec/` lance les tests, le build et le déploiement (`.github/workflows/web.yml`).
 - **Le site indique** qu'il est open source et que les fichiers ne quittent jamais l'ordinateur.
-- **Hors ligne** : après une première visite, la page s'ouvre sans connexion. Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
+- **Hors ligne** : après la première utilisation d'un outil, les pages s'ouvrent sans connexion (une simple visite n'enregistre rien ; en attente de mise en ligne, voir « Mentions juridiques »). Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
 - **Licences** : <https://haineaux.com/tools/licenses/>, avec les textes complets.
 - **Design** : guide permanent dans [docs/design-recipe.md](docs/design-recipe.md).
   - Accent vert profond (choisi le 9 déc.), défini en OKLCH, avec la liste des endroits où il a le droit d'apparaître en tête de `web/public/site.css` (styles communs aux trois pages).
@@ -239,7 +240,7 @@ Audit complet du site et de chaque outil, puis corrections directes. Règles sui
 - Pas de serveur : tout est converti dans le navigateur.
 - Restent réservés à l'exe : Office vers PDF, documents Writer, Markdown vers PDF, Compress PDF et PDF vers Word. Le site renvoie vers l'app Windows.
 - Règle WAF de limitation de débit sur `/tools/engines/` : créée par Alexandre le 9 décembre.
-- HTTP vers HTTPS (10 déc.) : pas de redirection dans le Worker. Elle obligeait le Worker à passer sur chaque requête `/tools` (quota gratuit de 100 000 par jour), Alexandre a choisi de garder `/tools` tel quel. Le code reste sur la branche `claude/project-thread-5cxo44`. Le réglage « Always Use HTTPS » de la zone reste au choix du propriétaire du domaine.
+- HTTP vers HTTPS (10 déc.) : pas de redirection dans le Worker. Elle obligeait le Worker à passer sur chaque requête `/tools` (quota gratuit de 100 000 par jour), Alexandre a choisi de garder `/tools` tel quel. Le réglage « Always Use HTTPS » de la zone reste au choix du propriétaire du domaine.
 
 ## Mobile (fil « Make all tools fully mobile-friendly », 10-16 déc.)
 
@@ -286,7 +287,7 @@ Demande d'Alexandre : refaire un outil comme cleanpaste.site, sans rien envoyer 
 
 ## Écrit par une IA ? (en ligne depuis le 16 déc.)
 
-Demande d'Alexandre : après l'[audit des détecteurs](https://claude.ai/artifact/DAWSePJELUqVJomQo7gNNF), une page avec deux boutons vers des détecteurs en ligne, un avertissement et un second clic avant de partir.
+Demande d'Alexandre : après l'audit des détecteurs, une page avec deux boutons vers des détecteurs en ligne, un avertissement et un second clic avant de partir.
 
 - **Page** `/tools/text/ai-check/` (et `/tools/fr/text/ai-check/`), groupe « Text » : Pangram (le moins de fausses accusations dans l'étude de l'université de Chicago, 2025) et GPTZero. Le premier clic affiche l'avertissement (le texte part sur leurs serveurs, lien vers leur politique de confidentialité, pas de texte personnel ou d'autrui sans accord, leur score n'est pas une preuve), le second ouvre leur site. Puis les limites de tout détecteur.
 - **Analyse locale retirée le jour même** : une première version faisait tourner un petit modèle (Qwen2.5-0.5B, 520 Mo) dans le navigateur. Calibrée sur 252 textes, elle ne repérait que 13 textes IA sur 45, et un essai d'Alexandre sur un texte noté 71 % IA par un détecteur commercial n'a rien donné. Code, modèle (supprimé de R2 au déploiement), licence et calibrage retirés ; l'historique Git les garde (commit 3a5e683).
@@ -320,3 +321,15 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
   - Version web en ligne : images, SVG et PDF, puis passage sous `/tools`, puis vidéo et audio, puis Markdown, mode hors ligne et licences.
   - Recette de design enregistrée, puis refonte visuelle du site (accent vert, nouvelles polices, mise en page outil à gauche et réglages à droite).
 - **8 déc. 2026** : phases 0 à 4 de l'application Windows.
+
+## Mentions juridiques et stockage (branche `legal-notices`, 24 déc., pas encore en ligne)
+
+Recommandations juridiques validées par Alexandre pour /tools, gratuit et sans but commercial.
+
+- **Voix luxembourgeoise** : modèle marylux à la révision a71e68e de `rhasspy/piper-voices` (affiné depuis hifi_tts_92, CC BY 4.0, et non plus depuis Lessac, limitée à la recherche). Révision propre à cette voix : les trois autres gardent la leur et ne sont pas retéléchargées. Après la mise en ligne, l'ancienne voix reste sur R2 jusqu'à l'accord d'Alexandre pour la supprimer.
+- **Phrases ajoutées** (EN et FR) : usage non commercial sous la voix luxembourgeoise, voix de synthèse près de « Save as a WAV file », droit de déverrouiller un PDF, accord des personnes enregistrées.
+- **Fichiers WAV** : après le son, un commentaire (LIST/INFO) et une fiche XMP (`_PMX`, IPTC `trainedAlgorithmicMedia`) disent que la voix est de synthèse. Lu jusqu'au bout dans Chromium, Firefox et WebKitGTK. Ces métadonnées se perdent si le fichier est converti : elles ne suffisent pas à elles seules à une obligation légale de marquage.
+- **Stockage** : une visite n'enregistre plus rien. Le cache hors ligne (environ 5 Mo) s'installe à la première utilisation d'un outil ; ceux qui l'ont déjà gardent les mises à jour. Les fichiers déposés sur l'accueil et jamais repris sont effacés par la première page de /tools ouverte plus de 5 minutes après. La liste « Recently used » a un bouton « Clear » et ne retient un outil qu'une fois utilisé.
+- **Sources des moteurs** : chaque composant GPL, AGPL ou LGPL pointe vers le commit ou la version servie. Un test échoue si un paquet est mis à jour sans son lien. Deux limites : Ghostscript (le paquet ne dit pas de quel commit il est compilé, seulement la version 10.06.0) et FFmpeg (quelques bibliothèques, dont x264 et LAME, sont prises sur une branche et non à une version fixe). Pour piper-phonemize et espeak-ng, les commits sont déduits des dates et des instructions de compilation.
+- **Page des licences** : sur téléphone, chaque composant s'affiche en bloc ; elle débordait en largeur.
+- **Plus tard** : pied de page avec les liens Legal, Privacy et Terms, quand Alexandre confirme que haineaux.com/legal est en ligne.

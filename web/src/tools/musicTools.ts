@@ -4,10 +4,10 @@ import "../toolkit/tool.css";
 import "../music/music.css";
 import { $, el } from "../music/page";
 import { TOOLS } from "../tools";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
 import { t } from "../i18n";
 
-registerServiceWorker();
+openPage();
 
 $("music-tools").replaceChildren(
   ...TOOLS.filter((tool) => tool.group === "music").map((tool) => {

@@ -7,12 +7,17 @@ import { zipSync } from "fflate";
 import { oneFile, save, stemOf } from "../music/page";
 import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { t } from "../i18n";
 import { contrast, parseHex, simulateColor, simulatePixels, toHex, type Deficiency } from "./colorVision";
 
-registerServiceWorker();
-rememberTool("color-vision");
+openPage();
+
+function used(): void {
+  rememberTool(location.pathname);
+  void keepOffline();
+}
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const view = $<HTMLSelectElement>("cmb-view");
@@ -48,6 +53,7 @@ async function open(file: File): Promise<void> {
     $("drop").classList.add("compact");
     render();
     show("");
+    used();
   } catch {
     show(t("This file cannot be read as an image."));
   }
@@ -128,12 +134,14 @@ for (const pair of [fg, bg]) {
   pair.color.addEventListener("input", () => {
     pair.text.value = pair.color.value;
     target = pair;
+    used();
     updateContrast();
   });
   pair.text.addEventListener("input", () => {
     const c = parseHex(pair.text.value);
     pair.text.setAttribute("aria-invalid", String(!c));
     if (c) pair.color.value = toHex(c);
+    used();
     updateContrast();
   });
   for (const input of [pair.color, pair.text]) input.addEventListener("focus", () => (target = pair));

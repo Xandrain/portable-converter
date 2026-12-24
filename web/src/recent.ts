@@ -20,7 +20,8 @@ function stored(): string[] {
     const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     if (!Array.isArray(value)) return [];
     const paths = value.map((v) => (typeof v === "string" ? v : typeof v?.path === "string" ? v.path : null));
-    return [...new Set(paths.filter((p): p is string => !!p).map(basePath))];
+    // Older versions of some pages stored a name ("alt-text") that leads nowhere.
+    return [...new Set(paths.filter((p): p is string => !!p?.startsWith("/")).map(basePath))];
   } catch {
     return [];
   }
@@ -41,7 +42,16 @@ export function recentTools(): RecentTool[] {
     .slice(0, MAX);
 }
 
-/** Remember the page at `path` (either language). */
+/** Empties the list. */
+export function forgetRecent(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Storage disabled: there is no list.
+  }
+}
+
+/** Remember the page at `path` (either language), once the tool has been used. */
 export function rememberTool(path: string): void {
   try {
     const base = basePath(path);

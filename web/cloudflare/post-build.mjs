@@ -242,14 +242,16 @@ function licensesHtml(lang) {
       const version = c.packages.length ? c.packages.map((p) => pkg(p).version).filter((v, i, a) => a.indexOf(v) === i).join(", ") : "";
       const name = `<a href="${esc(c.href)}" target="_blank" rel="noopener">${esc(c.name)}</a>${c.detail ? ` (${esc(tr(c.detail, lang))})` : ""}`;
       const licenses = c.licenses.map((t) => `<a href="${esc(file(t.file))}">${esc(tr(t.label, lang))}</a>`).join(c.licenseJoin === "or" ? T.or : ", ");
-      const source = `<a href="${esc(c.source)}" target="_blank" rel="noopener">${T.source}</a>`;
-      return `<tr><td>${name}</td><td class="version">${esc(version)}</td><td>${licenses}</td><td>${c.usedBy.map((u) => esc(tr(u, lang))).join("<br />")}</td><td>${source}</td></tr>`;
+      const link = (href, label) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+      const source = [link(c.source, T.source), ...(c.sourceParts ?? []).map((p) => link(p.href, p.label))].join("<br />");
+      const cells = [name, esc(version), licenses, c.usedBy.map((u) => esc(tr(u, lang))).join("<br />"), source];
+      return `<tr role="row">${cells.map((cell, i) => `<td role="cell"${i === 1 ? ' class="version"' : ""}>${cell}</td>`).join("")}</tr>`;
     })
     .join("\n          ");
   return `${T.intro(file(manifest.site.text.file), manifest.site.source)}
-      <table>
-        <thead><tr>${T.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
-        <tbody>
+      <table role="table">
+        <thead role="rowgroup"><tr role="row">${T.head.map((h) => `<th role="columnheader">${h}</th>`).join("")}</tr></thead>
+        <tbody role="rowgroup">
           ${rows}
         </tbody>
       </table>

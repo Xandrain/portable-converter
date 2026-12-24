@@ -8,13 +8,13 @@ import { dropAnywhere } from "../drop";
 import { handFiles, takeFiles } from "../handoff";
 import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
-import { registerServiceWorker } from "../sw";
+import { openPage } from "../open";
+import { keepOffline } from "../sw";
 import { href, t } from "../i18n";
 import { readText } from "./text";
 import { syllables } from "./syllables";
 
-registerServiceWorker();
-rememberTool("easy-read");
+openPage();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const txt = $<HTMLTextAreaElement>("txt");
@@ -78,6 +78,8 @@ function render(): void {
   btnShow.disabled = btnPrint.disabled = btnListen.disabled = !has;
   page.hidden = !has;
   if (!has) return;
+  rememberTool(location.pathname);
+  void keepOffline();
   const colour = controls.syllables.checked ? { n: 0 } : null;
   pageText.replaceChildren(...text.split(/\n\s*\n/).map((para) => paragraph(para.trim(), colour)));
 }

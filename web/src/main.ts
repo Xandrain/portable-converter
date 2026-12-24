@@ -22,11 +22,12 @@ import formatsJson from "@spec/formats.json";
 import { pairFromPath, pairPath } from "../shared/pairs.mjs";
 import { takeFiles } from "./handoff";
 import { rememberTool } from "./recent";
-import { registerServiceWorker } from "./sw";
+import { openPage } from "./open";
+import { keepOffline } from "./sw";
 import { PAIRS } from "./tools";
 import { href, list, t, tn, tx } from "./i18n";
 
-registerServiceWorker();
+openPage();
 
 /**
  * Output format chosen by the page address: /tools/converters/jpg-to-png/ or
@@ -154,6 +155,7 @@ async function addInputs(dropped: InputFile[]): Promise<void> {
     entries.push(entry);
     ui.tbody.append(renderRow(entry));
   }
+  if (entries.length) void keepOffline();
   const notes: string[] = [];
   if (unknown) notes.push(escapeHtml(tn(unknown, "{n} file skipped (unknown format).", "{n} files skipped (unknown format).")));
   if (windowsOnly.size) {
@@ -339,6 +341,8 @@ function convert(): void {
   const byTask = new Map<number, Entry>();
   const eta = new Eta();
   queue = new JobQueue({
+    // Before the engines are downloaded, so that they are kept.
+    ready: () => keepOffline(),
     changed(job) {
       const entry = byTask.get(job.task.id)!;
       const pct = job.state === "running" && job.progress !== null ? ` ${Math.round(job.progress * 100)}%` : "";

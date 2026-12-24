@@ -21,7 +21,9 @@ kbd { font-family: inherit; border: 1px solid var(--line-strong); border-radius:
 .inline-links a { font-weight: 600; }
 
 .recent { margin-top: 32px; }
-.recent h2 { font-size: 1.1rem; }
+.recent-head { display: flex; align-items: center; gap: 8px; }
+.recent h2 { font-size: 1.1rem; margin: 0; }
+@media (pointer: coarse) { .recent .link { min-height: 44px; } }
 
 /* Groups: a heading over a ruled list, no cards. */
 .group-block { margin-top: 44px; }

@@ -43,6 +43,15 @@ describe("qpdf messages", () => {
     expect(explain("qpdf: /in/0.pdf: not a PDF file")).toBe("This file is not a PDF.");
     expect(explain("qpdf: stream inflate: inflate: data: incorrect header check")).toBe("This PDF is too damaged to be read.");
   });
+  // What qpdf 12 wrote for a PDF cut in two, one with junk in the middle, a text file...
+  it.each([
+    ["WARNING: /in/0.pdf: can't find PDF header\nqpdf: /in/0.pdf: can't find startxref", "This file is not a PDF."],
+    ["qpdf: /in/0.pdf: can't find startxref", "This PDF is too damaged to be read."],
+    ["qpdf: /in/0.pdf (object 30 0, offset 3095): expected endstream", "This PDF is too damaged to be read."],
+    ["qpdf: /in/0.pdf: unable to find page tree", "This PDF is too damaged to be read."],
+    ["qpdf: number 99 out of range", "Some of these pages are not in the PDF."],
+    ["qpdf: something new", "This file could not be processed."],
+  ])("%s", (said, text) => expect(explain(said)).toBe(text));
   it("says in one sentence what a new PDF does not keep", () => {
     expect(notKept([])).toBeUndefined();
     expect(notKept(["bookmarks", "tags"])).toBe("Not kept: the bookmarks of the other PDFs and the accessibility tags.");

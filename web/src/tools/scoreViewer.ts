@@ -10,7 +10,8 @@ import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
-import { t, translateMessage } from "../i18n";
+import { friendlyError } from "../errors";
+import { t } from "../i18n";
 
 openPage();
 
@@ -63,7 +64,7 @@ async function open(name: string, data: string | ArrayBuffer): Promise<void> {
     rememberTool(location.pathname);
   } catch (error) {
     stage.replaceChildren();
-    status.textContent = translateMessage(error instanceof Error ? error.message : String(error)) || t("This file could not be read as a score.");
+    status.textContent = friendlyError(error, undefined, t("This file could not be read as a score.")).text;
     status.classList.add("error");
   } finally {
     busy = false;

@@ -4,6 +4,7 @@
 import type { TiffAnswer, TiffRequest } from "./tiff.worker";
 import { t } from "../i18n";
 import { Told } from "../errors";
+import { crash } from "../worker";
 
 /** What a page is handed over as: see tiff.worker.ts. */
 export type PageFormat = "PNG" | "TIFF";
@@ -17,9 +18,9 @@ export async function* readTiff(file: Blob, format: PageFormat): AsyncGenerator<
   const ask = (request: TiffRequest) =>
     new Promise<TiffAnswer>((resolve, reject) => {
       worker.onmessage = ({ data }: MessageEvent<TiffAnswer>) => (data.error === undefined ? resolve(data) : reject(new Error(`TIFF cannot be read: ${data.error}`)));
-      const stopped = () => reject(new Told(t("The image engine stopped.")));
-      worker.onerror = stopped;
-      worker.addEventListener("messageerror", stopped, { once: true });
+      const stopped = t("The image engine stopped.");
+      worker.onerror = (event) => reject(crash(event, stopped));
+      worker.addEventListener("messageerror", () => reject(new Told(stopped)), { once: true });
       worker.postMessage(request);
     });
   try {

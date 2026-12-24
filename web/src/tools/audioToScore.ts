@@ -15,8 +15,9 @@ import { rememberTool } from "../recent";
 import { rememberControls } from "../remember";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
-import { href, t, tn, translateMessage } from "../i18n";
-import { Told } from "../errors";
+import { href, t, tn } from "../i18n";
+import { friendlyError, Told } from "../errors";
+import { crash } from "../worker";
 
 openPage();
 
@@ -52,11 +53,12 @@ function ask(msg: PitchRequest): void {
 
 function start(): Worker {
   const w = new Worker(new URL("../music/basicPitch.worker.ts", import.meta.url), { type: "module" });
-  const dead = () => {
+  const dead = (event: Event) => {
     // The next recording gets a new worker.
     w.terminate();
     worker = null;
-    fail(t("The note finder could not start in this browser."));
+    const stopped = t("The note finder could not start in this browser.");
+    fail(friendlyError(crash(event, stopped), undefined, stopped).text);
   };
   w.onmessage = (e: MessageEvent<PitchResponse>) => void onWorker(e.data);
   w.onerror = dead;
@@ -109,7 +111,7 @@ async function open(file: File): Promise<void> {
     status.textContent = t("Finding the notes…");
     ask({ type: "analyse", samples });
   } catch (error) {
-    fail(error instanceof Error && error.message.includes("10") ? error.message : t("{name} could not be read as audio.", { name: file.name }));
+    fail(friendlyError(error, file, t("{name} could not be read as audio.", { name: file.name })).text);
   }
 }
 
@@ -134,7 +136,7 @@ async function onWorker(msg: PitchResponse): Promise<void> {
     await write();
     rememberTool(location.pathname);
   } else if (msg.type === "error") {
-    fail(translateMessage(msg.message) || t("The notes could not be found."));
+    fail(friendlyError(msg.message, undefined, t("The notes could not be found.")).text);
   }
 }
 
@@ -150,8 +152,8 @@ async function write(): Promise<void> {
     await view.load(xml);
     enable(true);
     status.textContent = `${tn(notes.length, "{n} note found", "{n} notes found", { n: notes.length })} · ${t("key of {key}", { key: keyText(keyName(key)) })}`;
-  } catch {
-    fail(t("The score could not be written."));
+  } catch (error) {
+    fail(friendlyError(error, undefined, t("The score could not be written.")).text);
   }
 }
 

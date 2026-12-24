@@ -2,7 +2,7 @@
 // next file a worker that works.
 import { expect, it } from "vitest";
 import type { Engine } from "../src/engines/types";
-import { Told } from "../src/errors";
+import { NO_SCRIPT, Told } from "../src/errors";
 import { JobQueue } from "../src/queue";
 import { defaultSettings } from "../src/settings";
 import { orCancelled, Runner } from "../src/worker";
@@ -64,9 +64,11 @@ it("answers one request after the other with the same worker", async () => {
 });
 
 const CRASHES: [string, (w: FakeWorker) => void, string][] = [
-  ["the worker stops without a word", (w) => w.onerror!({}), "The engine stopped."],
+  ["the worker stops without a word", (w) => w.onerror!({ message: "" }), "The engine stopped."],
+  ["its script is not downloaded", (w) => w.onerror!({}), NO_SCRIPT],
   ["the worker stops and says why", (w) => w.onerror!({ message: "Uncaught RuntimeError: unreachable" }), "Uncaught RuntimeError: unreachable"],
   ["its message cannot be read", (w) => w.dispatchEvent(new Event("messageerror")), "The engine stopped."],
+  ["its engine is not downloaded", (w) => w.say({ error: "could not download Pandoc (HTTP 503)" }), "could not download Pandoc (HTTP 503)"],
   ["its engine broke down", (w) => w.say({ error: "memory access out of bounds" }), "memory access out of bounds"],
 ];
 it.each(CRASHES)("when %s, the file fails and the next one gets a new worker", async (_, crash, message) => {
@@ -86,7 +88,7 @@ it("tells a message for people from the words of an engine", async () => {
   const { workers, run } = setUp();
   const a = run("a");
   await soon();
-  workers[0].onerror!({});
+  workers[0].onerror!({ message: "" });
   await expect(a).rejects.toBeInstanceOf(Told);
 });
 

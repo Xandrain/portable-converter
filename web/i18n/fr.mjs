@@ -71,7 +71,7 @@ export const FR = {
   "{n} pieces": "{n} pièce|{n} pièces",
   "{n} works from IMSLP, Mutopia and OpenScore, updated {date}.": "{n} œuvres d’IMSLP, Mutopia et OpenScore, mises à jour le {date}.",
   "{n} works from IMSLP, Mutopia and OpenScore.": "{n} œuvres d’IMSLP, Mutopia et OpenScore.",
-  "The catalogue could not be loaded. Check your connection and reload the page.": "Le catalogue n’a pas pu être chargé. Vérifiez votre connexion et rechargez la page.",
+  "The search stopped.": "La recherche s’est arrêtée.",
 
   // ---------------------------------------------------------------- hub
   "Open": "Ouvrir",
@@ -110,7 +110,6 @@ export const FR = {
   "{n} converted": "{n} converti|{n} convertis",
   "{n} failed": "{n} en échec",
   "{n} cancelled": "{n} annulé|{n} annulés",
-  "download": "téléchargement",
   "converted.zip": "fichiers-convertis.zip",
   "folder {name}": "dossier {name}",
   "Waiting": "En attente",
@@ -266,7 +265,6 @@ export const FR = {
   "This file is not a PDF.": "Ce fichier n’est pas un PDF.",
   "This PDF is too damaged to be read.": "Ce PDF est trop endommagé pour être lu.",
   "Some of these pages are not in the PDF.": "Certaines de ces pages ne sont pas dans le PDF.",
-  "qpdf stopped.": "qpdf s’est arrêté.",
   "qpdf stopped (not enough memory?).": "qpdf s’est arrêté (mémoire insuffisante ?).",
 
   // ---------------------------------------------------------------- audio and video
@@ -285,7 +283,7 @@ export const FR = {
   "The end must come after the start.": "La fin doit venir après le début.",
   "Type times like 90, 1:30 or 1:02:03.5.": "Écrivez les temps ainsi : 90, 1:30 ou 1:02:03.5.",
   "Type a start or an end time.": "Indiquez un début ou une fin.",
-  "The file is only {duration} long.": "Le fichier ne dure que {duration}.",
+  "This file is {duration} long.": "Ce fichier dure {duration}.",
   "This file cannot be cut in this browser.": "Ce fichier ne peut pas être coupé dans ce navigateur.",
   "{duration} kept": "Gardé : {duration}",
   "This file has no sound.": "Ce fichier n’a pas de son.",
@@ -324,7 +322,6 @@ export const FR = {
   "The document engine stopped.": "Le moteur de documents s’est arrêté.",
   "Pandoc cannot convert {input} to {output}.": "Pandoc ne sait pas convertir du {input} en {output}.",
   "This PDF is protected by a password.": "Ce PDF est protégé par un mot de passe.",
-  "Cannot read this PDF: {details}": "Impossible de lire ce PDF : {details}",
   "Canvas is not available in this browser.": "Le dessin (canvas) n’est pas disponible dans ce navigateur.",
   "Page {n} could not be rendered.": "La page {n} n’a pas pu être affichée.",
   "Unsupported output format for PDF: {format}": "Format de sortie non pris en charge pour un PDF : {format}",
@@ -455,6 +452,10 @@ export const FR = {
   "Not enough memory for this file in the browser. Try a smaller file.": "Pas assez de mémoire pour ce fichier dans le navigateur. Essayez un fichier plus petit.",
   "This file can't be read. It may be damaged.": "Ce fichier est illisible. Il est peut-être abîmé.",
   "This file could not be processed.": "Ce fichier n’a pas pu être traité.",
+  "This tool is not on this device yet. Connect to the internet once: it then works offline.":
+    "Cet outil n’est pas encore sur cet appareil. Connectez-vous une fois à internet : il marchera ensuite hors ligne.",
+  "This tool could not be downloaded. Check your connection, then try again.": "Cet outil n’a pas pu être téléchargé. Vérifiez la connexion, puis réessayez.",
+  "Too many downloads in a short time. Wait a minute, then try again.": "Trop de téléchargements en peu de temps. Attendez une minute, puis réessayez.",
   "About {time} left": "Encore environ {time}",
   "{n} s": "{n} s",
   "{n} min": "{n} min",
@@ -486,6 +487,7 @@ export const FR = {
   "Music tools": "Outils musicaux",
   "Find, read and transpose scores, turn a recording into notes, profile an improvisation, write a song book.": "Trouver, lire et transposer des partitions, transformer un enregistrement en notes, analyser une improvisation, écrire un carnet de chants.",
   "This file could not be read as a score.": "Ce fichier n’a pas pu être lu comme une partition.",
+  "The score engine stopped.": "Le moteur de partitions s’est arrêté.",
   "The note finder could not start in this browser.": "La détection des notes n’a pas pu démarrer dans ce navigateur.",
   "This recording is longer than 10 minutes. Trim it first.": "Cet enregistrement dure plus de 10 minutes. Raccourcissez-le d’abord.",
   "Reading the recording…": "Lecture de l’enregistrement…",

@@ -1,7 +1,7 @@
 // Text for the reading tools: from a TXT, Markdown or PDF file, and cut into sentences.
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { t } from "../i18n";
-import { Told } from "../errors";
+import { Told, unreadable } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
 
 /** The text of a file: plain text as it is, Markdown without its marks, a PDF's text layer. */
@@ -33,6 +33,8 @@ async function pdfText(file: File): Promise<string> {
     if (!all) throw new Told(t("This PDF has no text, only pictures. Make it searchable first (OCR)."));
     // Lines of a paragraph join up; blank lines stay paragraph breaks.
     return all.replace(/-\n(?=\p{Ll})/gu, "").replace(/([^\n])\n(?!\n)/g, "$1 ");
+  } catch (err) {
+    throw err instanceof lib.PasswordException ? new Told(t("This PDF has a password: unlock it first.")) : unreadable(err, t("This PDF cannot be read."));
   } finally {
     void loading.destroy();
   }

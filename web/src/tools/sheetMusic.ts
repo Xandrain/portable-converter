@@ -10,6 +10,8 @@ import type { Hit } from "./sheetMusicSearch";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
 import { handFiles } from "../handoff";
+import { friendlyError } from "../errors";
+import { crash } from "../worker";
 import { href, LANG, t, tn } from "../i18n";
 
 openPage();
@@ -29,8 +31,8 @@ const away = $("sheet-elsewhere");
 const viewable = $<HTMLInputElement>("sheet-viewable");
 const PAGE = 30;
 
-const worker = new Worker(new URL("./sheetMusic.worker.ts", import.meta.url), { type: "module" });
 let ready = false;
+let failed = false;
 let summary = "";
 let asked = 0;
 let limit = PAGE;
@@ -139,13 +141,31 @@ function search(): void {
   if (viewable.checked) url.searchParams.set("viewer", "1");
   else url.searchParams.delete("viewer");
   history.replaceState(null, "", url);
+  if (failed) worker = openCatalogue(); // the connection may be back
   if (!ready) return;
   if (!query.trim() && !viewable.checked) return render([], 0, "");
   void keepOffline([indexUrl]);
   worker.postMessage({ type: "search", id: ++asked, query, limit, viewable: viewable.checked });
 }
 
-worker.onmessage = (event: MessageEvent) => {
+function openCatalogue(): Worker {
+  const w = new Worker(new URL("./sheetMusic.worker.ts", import.meta.url), { type: "module" });
+  failed = false;
+  w.onmessage = answer;
+  w.onerror = (event) => notLoaded(crash(event, t("The search stopped.")));
+  w.postMessage({ type: "load", url: indexUrl });
+  return w;
+}
+
+function notLoaded(error: unknown): void {
+  worker.terminate();
+  ready = false;
+  failed = true;
+  status.textContent = friendlyError(error).text;
+  status.classList.add("error");
+}
+
+function answer(event: MessageEvent): void {
   const msg = event.data;
   if (msg.type === "ready") {
     ready = true;
@@ -155,19 +175,18 @@ worker.onmessage = (event: MessageEvent) => {
       ? t("{n} works from IMSLP, Mutopia and OpenScore, updated {date}.", { n: count(msg.works), date })
       : t("{n} works from IMSLP, Mutopia and OpenScore.", { n: count(msg.works) });
     status.textContent = summary;
+    status.classList.remove("error");
     if (msg.viewable > 0) {
       $("sheet-viewable-n").textContent = `(${count(msg.viewable)})`;
       $("sheet-filter").hidden = false;
     } else viewable.checked = false;
     if (input.value.trim() || viewable.checked) search();
-  } else if (msg.type === "error") {
-    status.textContent = t("The catalogue could not be loaded. Check your connection and reload the page.");
-    status.classList.add("error");
-  } else if (msg.type === "results" && msg.id === asked) {
+  } else if (msg.type === "error") notLoaded(new Error(msg.message));
+  else if (msg.type === "results" && msg.id === asked) {
     render(msg.hits, msg.total, input.value);
   }
-};
-worker.postMessage({ type: "load", url: indexUrl });
+}
+let worker = openCatalogue();
 
 let timer: number | undefined;
 input.addEventListener("input", () => {

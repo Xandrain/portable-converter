@@ -14,6 +14,8 @@ import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
+import { friendlyError } from "../errors";
+import { Runner } from "../worker";
 import { t } from "../i18n";
 import { heavyNote } from "../limits";
 import type { DescribeMessage, DescribeRequest } from "./describe.worker";
@@ -40,32 +42,23 @@ const items: Item[] = [];
 const queue: { item: Item; id: number }[] = [];
 let busy = false;
 let nextId = 1;
-let worker: Worker | null = null;
 let failure = "";
 
+const florence = new Runner<DescribeRequest, DescribeMessage>(
+  () => new Worker(new URL("./describe.worker.ts", import.meta.url), { type: "module" }),
+  () => t("Florence-2 stopped (not enough memory?)."),
+);
+
 function describe(item: Item, id: number): Promise<{ description: string; text: string }> {
-  worker ??= new Worker(new URL("./describe.worker.ts", import.meta.url), { type: "module" });
-  const w = worker;
-  return new Promise((resolve, reject) => {
-    w.onmessage = (e: MessageEvent<DescribeMessage>) => {
-      const m = e.data;
-      if (m.kind === "download") {
-        progress.hidden = false;
-        progress.value = m.total ? m.loaded / m.total : 0;
-        show(t("Downloading Florence-2: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
-      } else if (m.kind === "ready") {
-        progress.hidden = true;
-        show(t("Looking at {name}…", { name: item.file.name }));
-      } else if (m.kind === "error") reject(new Error(m.error));
-      else resolve(m);
-    };
-    w.onerror = (e) => {
-      w.terminate();
-      worker = null;
-      reject(new Error(e.message || t("Florence-2 stopped (not enough memory?).")));
-    };
-    w.postMessage({ id, image: item.file, repo: FLORENCE.repo, revision: FLORENCE.revision, task: task.value, ocr: ocr.checked } satisfies DescribeRequest);
-  });
+  const read = (m: DescribeMessage) => {
+    if (m.kind === "done") return m;
+    if (m.kind === "error") throw new Error(m.error);
+    progress.hidden = m.kind === "ready";
+    if (m.kind === "ready") return void show(t("Looking at {name}…", { name: item.file.name }));
+    progress.value = m.total ? m.loaded / m.total : 0;
+    show(t("Downloading Florence-2: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
+  };
+  return florence.run({ id, image: item.file, repo: FLORENCE.repo, revision: FLORENCE.revision, task: task.value, ocr: ocr.checked }, read);
 }
 
 async function pump(): Promise<void> {
@@ -89,7 +82,8 @@ async function pump(): Promise<void> {
     item.text.closest("label")!.hidden = !r.text;
   } catch (error) {
     item.description.placeholder = "";
-    failure = error instanceof Error ? error.message : String(error);
+    progress.hidden = true;
+    failure = friendlyError(error, item.file).text;
     show(failure);
   } finally {
     busy = false;

@@ -5,6 +5,7 @@ import type { QpdfJob, QpdfRequest, QpdfResult } from "./qpdf.worker";
 import type { Lost } from "./qpdfJobs";
 import { list, t } from "../i18n";
 import { FileErrors, Told } from "../errors";
+import { Runner } from "../worker";
 
 export class QpdfError extends Told {
   constructor(
@@ -12,7 +13,7 @@ export class QpdfError extends Told {
     readonly code: number,
     readonly details: string,
   ) {
-    super(message);
+    super(message, { cause: details });
   }
 }
 
@@ -25,10 +26,10 @@ export const needsPassword = (details: string): boolean => /invalid password/i.t
 export function explain(details: string): string {
   if (needsPassword(details)) return t("This PDF has a password: unlock it first.");
   if (/not a PDF file|can't find PDF header/i.test(details)) return t("This file is not a PDF.");
-  if (/unable to find trailer|xref|inflate|content stream|cannot be cloned/i.test(details)) return t("This PDF is too damaged to be read.");
-  if (/range|page.*(out of|does not exist)|invalid page/i.test(details)) return t("Some of these pages are not in the PDF.");
-  const line = details.split("\n").find((l) => l.trim()) ?? t("qpdf stopped.");
-  return line.replace(/^(qpdf|this\.program): /, "").replace(/\/in\/\d+\.pdf: /, "");
+  if (/number \d+ out of range|page.*(out of|does not exist)|invalid page/i.test(details)) return t("Some of these pages are not in the PDF.");
+  // What qpdf expected at some place of the file, or could not find in it.
+  if (/unable to find|xref|inflate|content stream|cannot be cloned|offset \d+/i.test(details)) return t("This PDF is too damaged to be read.");
+  return t("This file could not be processed.");
 }
 
 /** What the new PDF does not have any more, in one sentence. */
@@ -43,20 +44,20 @@ export function notKept(lost: Lost[]): string | undefined {
 
 /** One job on these files (named /in/0.pdf, /in/1.pdf... for the arguments of qpdf). */
 export function runQpdf(files: Blob[], job: QpdfJob, progress: (fraction: number) => void = () => {}): Promise<{ pdfs: Blob[]; lost: Lost[] }> {
-  const worker = new Worker(new URL("./qpdf.worker.ts", import.meta.url), { type: "module" });
+  const qpdf = new Runner<QpdfRequest, QpdfResult>(
+    () => new Worker(new URL("./qpdf.worker.ts", import.meta.url), { type: "module" }),
+    () => t("qpdf stopped (not enough memory?)."),
+  );
   const pdfs: Blob[] = [];
-  return new Promise<{ pdfs: Blob[]; lost: Lost[] }>((resolve, reject) => {
-    worker.onmessage = (e: MessageEvent<QpdfResult>) => {
-      const r = e.data;
-      if ("progress" in r) progress(r.progress);
-      else if ("data" in r) pdfs.push(pdfBlob(r.data));
-      else if (r.ok) resolve({ pdfs, lost: r.lost });
-      else if (r.files) reject(new FileErrors(new Map(r.files.map(([i, details]) => [i, explain(details)]))));
-      else reject(new QpdfError(explain(r.error), r.code, r.error));
-    };
-    worker.onerror = (e) => reject(new Error(e.message || t("qpdf stopped (not enough memory?).")));
-    worker.postMessage({ inputs: files.map((data, i) => ({ name: `${i}.pdf`, data })), job } satisfies QpdfRequest);
-  }).finally(() => worker.terminate());
+  const read = (r: QpdfResult) => {
+    if ("progress" in r) progress(r.progress);
+    else if ("data" in r) pdfs.push(pdfBlob(r.data));
+    else if (r.ok) return { pdfs, lost: r.lost };
+    else if (r.files) throw new FileErrors(new Map(r.files.map(([i, details]) => [i, explain(details)])));
+    // Below 0, qpdf did not refuse the file: it was not downloaded, or it broke down.
+    else throw r.code < 0 ? new Error(r.error) : new QpdfError(explain(r.error), r.code, r.error);
+  };
+  return qpdf.run({ inputs: files.map((data, i) => ({ name: `${i}.pdf`, data })), job }, read, { close: true });
 }
 
 export const pdfBlob = (data: Uint8Array) => new Blob([data as BlobPart], { type: "application/pdf" });

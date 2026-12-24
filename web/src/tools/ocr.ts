@@ -11,7 +11,7 @@ import { pdfBlob, runQpdf } from "./qpdf";
 import { tiffPages } from "../tiff";
 import { isTiff, readTiff } from "./tiff";
 import { LANG, t, tn } from "../i18n";
-import { Told } from "../errors";
+import { BadSetting, NO_SCRIPT, Told, unreadable } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
 
 declare const __OCR_BASE__: string;
@@ -34,8 +34,8 @@ let report: Progress = () => {};
 function reader(langs: string[]): Promise<Tesseract> {
   const key = langs.join("+");
   if (tesseract?.langs !== key) {
-    void tesseract?.worker.then((w) => w.terminate());
-    const worker = createWorker(langs, OEM.LSTM_ONLY, {
+    void tesseract?.worker.then((w) => w.terminate(), () => {});
+    const started = createWorker(langs, OEM.LSTM_ONLY, {
       workerPath: `${__OCR_BASE__}worker.min.js`,
       corePath: `${__OCR_BASE__}core`,
       langPath: `${__OCR_BASE__}lang`,
@@ -46,8 +46,11 @@ function reader(langs: string[]): Promise<Tesseract> {
       },
       errorHandler: () => {}, // the promise of the job says it already
     } as never);
+    const worker = started.catch((error) => {
+      tesseract = null;
+      throw error ?? new Error(NO_SCRIPT);
+    });
     tesseract = { langs: key, worker };
-    worker.catch(() => (tesseract = null));
   }
   return tesseract!.worker;
 }
@@ -59,7 +62,7 @@ async function renderPages(file: File, each: (png: Blob, index: number, count: n
   try {
     doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_RESOURCES }).promise;
   } catch (err) {
-    throw new Told(err instanceof lib.PasswordException ? t("This PDF has a password: unlock it first.") : t("This PDF cannot be read."));
+    throw err instanceof lib.PasswordException ? new Told(t("This PDF has a password: unlock it first.")) : unreadable(err, t("This PDF cannot be read."));
   }
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
@@ -95,7 +98,7 @@ mountTool({
   engine: { size: "about 7 MB, and 1 to 3 MB per language", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },
   settings: () => {
     const langs = langBoxes.filter((b) => b.checked).map((b) => b.value);
-    if (!langs.length) throw new Told(t("Tick at least one language."));
+    if (!langs.length) throw new BadSetting(t("Tick at least one language."), langBoxes[0]);
     return { langs, output: output.value };
   },
   async run(file, s, progress): Promise<ToolOutput[]> {

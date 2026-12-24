@@ -74,6 +74,7 @@ self.onmessage = async (event: MessageEvent<PitchRequest>) => {
       });
     }
   } catch (error) {
+    if (msg.type === "analyse") model = null; // it keeps a download that failed
     reply({ type: "error", message: error instanceof Error ? error.message : String(error) });
   }
 };

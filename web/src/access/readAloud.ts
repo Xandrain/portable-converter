@@ -14,6 +14,8 @@ import { rememberTool } from "../recent";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
 import { takeFiles } from "../handoff";
+import { crash } from "../worker";
+import { friendlyError, isDownload, Told } from "../errors";
 import { LANG, t } from "../i18n";
 import { newAudioContext } from "../audio";
 import { readText, sentences, wav } from "./text";
@@ -104,11 +106,23 @@ let nextId = 1;
 function piperWorker(): Worker {
   if (worker) return worker;
   const w = new Worker(new URL("./piper.worker.ts", import.meta.url), { type: "module" });
+  /** Fails all that waits. The next request gets a new worker: ONNX Runtime does not start twice. */
+  const drop = (error: Error) => {
+    w.terminate();
+    if (worker !== w) return;
+    worker = null;
+    loadedVoice = "";
+    ready?.reject(error);
+    ready = null;
+    for (const p of pending.values()) p.reject(error);
+    pending.clear();
+  };
+  const stopped = () => t("The voice stopped (not enough memory?).");
+  const failed = (m: string) => (isDownload(m) ? new Error(m) : new Told(stopped(), { cause: m }));
   w.onmessage = (e: MessageEvent<PiperMessage>) => {
     const m = e.data;
     if (m.kind === "download") {
-      // Files still arriving after a failed load: the error stays on screen.
-      if (!ready) return;
+      if (!ready) return; // sent before the failure on screen
       progress.hidden = false;
       progress.value = m.total ? m.loaded / m.total : 0;
       show(t("Downloading the voice: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
@@ -119,23 +133,12 @@ function piperWorker(): Worker {
       pending.get(m.id)?.resolve({ pcm: m.pcm, rate: m.rate });
       pending.delete(m.id);
     } else if (m.id !== undefined) {
-      pending.get(m.id)?.reject(new Error(m.error));
+      pending.get(m.id)?.reject(failed(m.error));
       pending.delete(m.id);
-    } else {
-      ready?.reject(new Error(m.error));
-      ready = null;
-      loadedVoice = "";
-    }
+    } else drop(failed(m.error));
   };
-  w.onerror = (e) => {
-    const error = new Error(e.message || t("The voice stopped (not enough memory?)."));
-    ready?.reject(error);
-    for (const p of pending.values()) p.reject(error);
-    pending.clear();
-    w.terminate();
-    worker = null;
-    loadedVoice = "";
-  };
+  w.onerror = (e) => drop(crash(e, stopped()));
+  w.addEventListener("messageerror", () => drop(new Told(stopped())));
   return (worker = w);
 }
 
@@ -294,7 +297,7 @@ btnPlay.addEventListener("click", () => {
   if (piperVoice()) {
     playPiper(0, me).catch((error) => {
       stop();
-      show(error instanceof Error ? error.message : String(error));
+      show(friendlyError(error).text);
     });
   } else playDevice(0, me);
 });
@@ -317,7 +320,7 @@ reader.addEventListener("click", (e) => {
   context = null;
   paused = false;
   setPlaying(true);
-  if (piperVoice()) playPiper(i, me).catch((error) => (stop(), show(error instanceof Error ? error.message : String(error))));
+  if (piperVoice()) playPiper(i, me).catch((error) => (stop(), show(friendlyError(error).text)));
   else playDevice(i, me);
 });
 
@@ -353,7 +356,7 @@ btnSave.addEventListener("click", async () => {
     const seconds = Math.max(1, Math.round(length / rate));
     show(seconds < 60 ? t("Saved: {seconds} s of audio.", { seconds }) : t("Saved: {minutes} min of audio.", { minutes: Math.round(seconds / 60) }));
   } catch (error) {
-    show(error instanceof Error ? error.message : String(error));
+    show(friendlyError(error).text);
   } finally {
     progress.hidden = true;
     btnPlay.disabled = !txt.value.trim();
@@ -374,7 +377,7 @@ async function openFile(file: File): Promise<void> {
     txt.dispatchEvent(new Event("input"));
     show("");
   } catch (error) {
-    show(error instanceof Error ? error.message : String(error));
+    show(friendlyError(error, file).text);
   }
 }
 

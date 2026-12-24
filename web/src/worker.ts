@@ -1,10 +1,17 @@
 // A Web Worker and the requests it answers, one at a time. However a request ends (answer,
 // error in the worker, message that cannot be read, Cancel), its promise settles, and a
 // worker that stopped is replaced for the next one: no page waits for a dead worker.
-import { errorText, Told } from "./errors";
+import { errorText, isDownload, NO_SCRIPT, Told } from "./errors";
 
 /** Words of an engine that broke down, not of one that refuses a file: it cannot go on. */
 export const BROKEN = /unreachable|out of bounds|memory|abort|null function|indirect call|call stack|fetch|import|network/i;
+
+/** The error of a worker that stopped. `stopped`: what the person reads when it does not say why. */
+export function crash(event: Event, stopped: string): Error {
+  const { message } = event as ErrorEvent;
+  // A plain event, without any message: the script of the worker was not downloaded.
+  return message ? new Error(message) : message === undefined ? new Error(NO_SCRIPT) : new Told(stopped);
+}
 
 export interface RunOptions {
   /** Buffers given to the worker instead of copied. */
@@ -60,10 +67,11 @@ export class Runner<Job, Message> {
           end(close);
           resolve(result);
         } catch (error) {
-          fail(error, close || BROKEN.test(errorText(error)));
+          // Libraries remember a failed download: only a new worker tries again.
+          fail(error, close || BROKEN.test(errorText(error)) || isDownload(error));
         }
       };
-      worker.onerror = (event) => fail(event.message ? new Error(event.message) : new Told(this.stopped()));
+      worker.onerror = (event) => fail(crash(event, this.stopped()));
       worker.addEventListener("messageerror", unreadable); // Chrome has no "onmessageerror" on workers
       signal?.addEventListener("abort", cancel);
       try {

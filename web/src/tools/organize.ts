@@ -7,7 +7,7 @@ import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { organizePlan, unchanged, type PageState } from "./organizePlan";
 import { notKept, qpdfEngine, runQpdf } from "./qpdf";
 import { t, tn } from "../i18n";
-import { Told } from "../errors";
+import { friendlyError, isDownload, Told, unreadable } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -56,21 +56,34 @@ function move(card: Card, to: number): void {
   changed();
 }
 
+/** Why the pages of the file could not be shown. */
+let unread: unknown;
+
+async function openPdf(file: File) {
+  const lib = await import("pdfjs-dist");
+  lib.GlobalWorkerOptions.workerSrc = workerUrl;
+  try {
+    return await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_RESOURCES }).promise;
+  } catch (err) {
+    throw err instanceof lib.PasswordException ? new Told(t("This PDF has a password: unlock it first.")) : unreadable(err, t("This PDF cannot be read."));
+  }
+}
+
 async function load(file: File | undefined): Promise<void> {
   const mine = ++generation;
   cards = [];
+  unread = undefined;
   grid.replaceChildren();
   pagesBox.hidden = !file;
   if (!file) return;
   pagesNote.textContent = t("Reading the pages…");
-  const lib = await import("pdfjs-dist");
-  lib.GlobalWorkerOptions.workerSrc = workerUrl;
   let doc;
   try {
-    doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_RESOURCES }).promise;
+    doc = await openPdf(file);
   } catch (err) {
-    pagesNote.textContent =
-      err instanceof lib.PasswordException ? t("This PDF has a password: unlock it first.") : t("This PDF cannot be read.");
+    if (mine !== generation) return;
+    unread = err;
+    pagesNote.textContent = friendlyError(err).text;
     return;
   }
   if (mine !== generation) return;
@@ -141,19 +154,25 @@ tool = mountTool({
   single: true,
   totals: false,
   engine: qpdfEngine,
-  settings: () => cards.map(({ source, rotate, deleted }) => ({ source, rotate, deleted })),
+  settings: () => {
+    // The connection may be back.
+    if (isDownload(unread)) void load(current);
+    if (unread) return null;
+    if (!cards.length) throw new Told(t("Wait for the pages to show."));
+    const pages = cards.map(({ source, rotate, deleted }) => ({ source, rotate, deleted }));
+    if (unchanged(pages)) throw new Told(t("Nothing changed yet: turn, move or delete pages first."));
+    return { ...organizePlan(pages), kept: pages.filter((p) => !p.deleted).length };
+  },
   listChanged: (files) => {
     if (files[0] === current) return;
     current = files[0];
     void load(current);
   },
-  async run(file, pages, progress): Promise<ToolOutput[]> {
-    if (!pages.length) throw new Told(t("Wait for the pages to show."));
-    if (unchanged(pages)) throw new Told(t("Nothing changed yet: turn, move or delete pages first."));
+  async run(file, plan, progress): Promise<ToolOutput[]> {
+    if (!plan) throw unread;
     progress(null);
-    const { range, turns } = organizePlan(pages);
+    const { range, turns, kept } = plan;
     const { pdfs, lost } = await runQpdf([file], { take: [range], turns });
-    const kept = pages.filter((p) => !p.deleted).length;
     return [{ name: `${stem(file.name)} (organized).pdf`, blob: pdfs[0], note: [tn(kept, "{n} page", "{n} pages"), notKept(lost)].filter(Boolean).join(". ") }];
   },
 });

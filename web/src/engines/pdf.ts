@@ -9,7 +9,7 @@ import { pageName, stem } from "../output";
 import { runMagick } from "./image";
 import { type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
-import { Told } from "../errors";
+import { Told, unreadable } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
 
 /** pdf.js is loaded the first time a PDF is converted. */
@@ -36,7 +36,7 @@ async function open(task: Task): Promise<Opened> {
   } catch (err) {
     void loading.destroy();
     if (err instanceof lib.PasswordException) throw new Told(t("This PDF is protected by a password."));
-    throw new Told(t("Cannot read this PDF: {details}", { details: err instanceof Error ? err.message : String(err) }));
+    throw unreadable(err, t("This PDF cannot be read."));
   }
 }
 

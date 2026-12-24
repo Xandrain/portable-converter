@@ -11,7 +11,7 @@ import { stem } from "../output";
 import { buildCommand, outputDuration, parseProbe, parseProgress, trimWindow } from "./ffmpegArgs";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
-import { Told } from "../errors";
+import { isDownload, Told } from "../errors";
 
 declare const __FFMPEG_WASM__: string;
 
@@ -103,6 +103,7 @@ async function load(): Promise<FFmpeg> {
     return ff;
   } catch (error) {
     instance = null;
+    if (isDownload(error)) throw error;
     throw new Told(t("Could not load FFmpeg: {details}", { details: error instanceof Error ? error.message : String(error) }));
   }
 }

@@ -66,6 +66,14 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
   return value.toLocaleString(LANG === "fr" ? "fr-FR" : "en-US", { useGrouping: false, ...options });
 }
 
+/** Seconds as people write them: 10 -> "0:10", 62.5 -> "1:02.5" ("1:02,5" in French), 3723 -> "1:02:03". */
+export function timeText(seconds: number): string {
+  const tenths = Math.round(seconds * 10);
+  const minutes = Math.floor(tenths / 600);
+  const rest = formatNumber((tenths % 600) / 10, { minimumIntegerDigits: 2, maximumFractionDigits: 1 });
+  return minutes < 60 ? `${minutes}:${rest}` : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}:${rest}`;
+}
+
 const formatValue = (v: string | number) => (typeof v === "number" && !Number.isInteger(v) ? formatNumber(v) : String(v));
 
 /** "a, b and c" / "a, b et c". */

@@ -10,6 +10,7 @@ import { rememberControls } from "../remember";
 import { rememberTool } from "../recent";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
+import { friendlyError } from "../errors";
 import { href, t } from "../i18n";
 import { readText } from "./text";
 import { syllables } from "./syllables";
@@ -144,7 +145,7 @@ async function openFile(file: File): Promise<void> {
     applyStyle();
     show("");
   } catch (error) {
-    show(error instanceof Error ? error.message : String(error));
+    show(friendlyError(error, file).text);
   }
 }
 

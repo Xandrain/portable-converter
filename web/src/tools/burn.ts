@@ -18,7 +18,9 @@ export async function burnSubtitles(file: File, srt: string, onProgress: (fracti
   await ff.createDir(dir);
   await ff.createDir(fonts);
   await ff.mount("WORKERFS" as never, { files: [file] }, dir);
-  const font = new Uint8Array(await (await fetch(FONT_URL)).arrayBuffer());
+  const response = await fetch(FONT_URL);
+  if (!response.ok) throw new Error(`HTTP ${response.status}: ${FONT_URL}`);
+  const font = new Uint8Array(await response.arrayBuffer());
   await ff.writeFile(`${fonts}/atkinson.ttf`, font);
   await ff.writeFile(sub, new TextEncoder().encode(srt));
   const progress = ({ progress }: { progress: number }) => onProgress(Math.max(0, Math.min(1, progress)));

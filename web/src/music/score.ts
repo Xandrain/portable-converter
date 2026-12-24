@@ -1,6 +1,8 @@
 // A score on the page: Verovio engraves it (verovio.worker.ts), this module shows the
 // pages, plays them with the built-in synthesizer and highlights the notes being played.
 import type { ScoreRequest, ScoreResponse } from "./verovio.worker";
+import { t } from "../i18n";
+import { crash } from "../worker";
 import { base64ToBytes, notesOfMidi, play, type Note, type Playback } from "./synth";
 
 type Pending = { resolve: (r: ScoreResponse) => void; reject: (e: Error) => void };
@@ -13,19 +15,24 @@ export class ScoreEngine {
 
   private get w(): Worker {
     if (this.worker) return this.worker;
-    this.worker = new Worker(new URL("./verovio.worker.ts", import.meta.url), { type: "module" });
-    this.worker.onmessage = (e: MessageEvent<ScoreResponse>) => {
+    const worker = (this.worker = new Worker(new URL("./verovio.worker.ts", import.meta.url), { type: "module" }));
+    worker.onmessage = (e: MessageEvent<ScoreResponse>) => {
       const p = this.pending.get(e.data.id);
       if (!p) return;
       this.pending.delete(e.data.id);
       if (e.data.type === "error") p.reject(new Error(e.data.message));
       else p.resolve(e.data);
     };
-    this.worker.onerror = () => {
-      for (const p of this.pending.values()) p.reject(new Error("The score engine could not start."));
+    const dead = (event: Event) => {
+      // The next score gets a new worker.
+      worker.terminate();
+      this.worker = null;
+      for (const p of this.pending.values()) p.reject(crash(event, t("The score engine stopped.")));
       this.pending.clear();
     };
-    return this.worker;
+    worker.onerror = dead;
+    worker.addEventListener("messageerror", () => dead(new ErrorEvent("error")));
+    return worker;
   }
 
   ask<T extends ScoreResponse["type"]>(msg: Without<ScoreRequest, "id">): Promise<Extract<ScoreResponse, { type: T }>> {

@@ -79,13 +79,14 @@ function load(model: string, configUrl: string): void {
     download(`${__PIPER_BASE__}piper_phonemize.data`, progress("data")),
     download(`${__PIPER_BASE__}piper_phonemize.wasm`, progress("wasm")),
   ]).then(([data, wasm]) => ({ data, wasm }));
+  phonemizer.catch(() => (phonemizer = null));
   const config = fetch(configUrl).then((r) => {
     if (!r.ok || r.headers.get("Content-Type")?.includes("text/html")) throw new Error(`HTTP ${r.ok ? 404 : r.status}: ${configUrl}`);
     return r.json() as Promise<VoiceConfig>;
   });
   const session = download(model, progress("model")).then((bytes) => ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] }));
   voice = { key, session, config };
-  session.catch(() => (voice = null));
+  Promise.all([session, config]).catch(() => (voice = null));
 }
 
 /** Phoneme ids of `text` for the voice's espeak language (piper_phonemize, as in Piper). */

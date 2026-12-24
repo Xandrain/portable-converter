@@ -1,5 +1,5 @@
 // Every component sent to the browser is on the licenses page, with its license texts.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import manifest from "../licenses/components.json";
 import pkg from "../package.json";
@@ -28,6 +28,30 @@ describe("licenses page", () => {
       expect(byFile.get(t.file) ?? t.from, t.file).toBe(t.from);
       byFile.set(t.file, t.from);
     }
+  });
+
+  // vite.config.ts copies these folders of pdfjs-dist to the site, all but QuickJS. An update
+  // that brings a new decoder or font brings its license beside it, and fails here.
+  it("lists the license of every decoder, font and character table copied from pdf.js", () => {
+    const from = manifest.components.flatMap((c) => c.licenses.map((t) => t.from));
+    for (const dir of ["wasm", "cmaps", "standard_fonts"].map((d) => `node_modules/pdfjs-dist/${d}/`)) {
+      const texts = readdirSync(web(dir)).filter((f) => f.startsWith("LICENSE") && !f.endsWith("QUICKJS"));
+      expect(texts, dir).not.toEqual([]);
+      for (const f of texts) expect(from).toContain(dir + f);
+    }
+  });
+
+  it("links the source of the Liberation fonts in the version served", () => {
+    const part = manifest.components.flatMap((c) => c.sourceParts ?? []).find((p) => p.label.startsWith("Liberation Sans"))!;
+    const version = part.label.split(" ").pop()!;
+    expect(part.href).toContain(version);
+    expect(readFileSync(web("node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf"), "latin1")).toContain(`Version ${version}`);
+  });
+
+  it("credits the IMSLP data under the license named on the search page", () => {
+    const [text] = manifest.components.find((c) => c.name === "IMSLP")!.licenses;
+    expect(readFileSync(web("music/sheet-music/index.html"), "utf8")).toContain(`href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">${text.label}</a>`);
+    expect(readFileSync(web(text.from), "utf8")).toMatch(/^Attribution-ShareAlike 4\.0 International/);
   });
 
   it("names a source for every component", () => {

@@ -381,6 +381,14 @@ export const FR = {
   "Converters: PDF to images and text": "Convertisseurs : PDF en images et en texte",
   "Organize the pages of a PDF: thumbnails": "Organiser les pages d’un PDF : vignettes",
   "OCR: reading the pages": "OCR : lecture des pages",
+  "by Mozilla, with OpenJPEG and the JBIG2 and CCITT decoders of PDFium for scans, qcms for colours, the Foxit and Liberation Sans fonts, and Adobe's character tables for Chinese, Japanese and Korean text":
+    "par Mozilla, avec OpenJPEG et les décodeurs JBIG2 et CCITT de PDFium pour les scans, qcms pour les couleurs, les polices Foxit et Liberation Sans, et les tables de caractères d’Adobe pour les textes chinois, japonais et coréens",
+  "BSD-2-Clause (OpenJPEG build)": "BSD-2-Clause (compilation d’OpenJPEG)",
+  "Apache-2.0 (PDFium build)": "Apache-2.0 (compilation de PDFium)",
+  "MIT (qcms build)": "MIT (compilation de qcms)",
+  "BSD-3-Clause (Foxit fonts)": "BSD-3-Clause (polices Foxit)",
+  "GPL-2.0 with exceptions (Liberation Sans)": "GPL-2.0 avec exceptions (Liberation Sans)",
+  "BSD-3-Clause (Adobe character tables)": "BSD-3-Clause (tables de caractères d’Adobe)",
   "by Artifex Software, compiled to WebAssembly by BentoPDF (gs-wasm)": "par Artifex Software, compilé en WebAssembly par BentoPDF (gs-wasm)",
   "through tesseract.js and tesseract.js-core, with Leptonica, and the tessdata_best language models":
     "via tesseract.js et tesseract.js-core, avec Leptonica, et les modèles de langue tessdata_best",

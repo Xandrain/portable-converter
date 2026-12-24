@@ -559,6 +559,8 @@ export const FR_PAGES = {
   "ABC music notation, by Paul Rosen and Gregory Dyke": "notation musicale ABC, de Paul Rosen et Gregory Dyke",
   "reading and writing MIDI files": "lecture et écriture des fichiers MIDI",
   "Music tools: MIDI files and playback": "Outils musicaux : fichiers MIDI et lecture",
+  "composers, titles and page addresses from the work list of the Petrucci Music Library, merged here with the lists of Mutopia and OpenScore Lieder":
+    "compositeurs, titres et adresses des pages tirés de la liste des œuvres de la bibliothèque musicale Petrucci, réunis ici avec les listes de Mutopia et d’OpenScore Lieder",
   "Only the songs that open in the score viewer": "Seulement les chants qui s’ouvrent dans la visionneuse",
 
   // ---------------------------------------------------------------- access (group page)

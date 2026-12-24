@@ -158,6 +158,7 @@
     },
     {
       "name": "PDF.js",
+      "detail": "by Mozilla, with OpenJPEG and the JBIG2 and CCITT decoders of PDFium for scans, qcms for colours, the Foxit and Liberation Sans fonts, and Adobe's character tables for Chinese, Japanese and Korean text",
       "href": "https://mozilla.github.io/pdf.js/",
       "packages": [
         "pdfjs-dist"
@@ -165,16 +166,72 @@
       "usedBy": [
         "Converters: PDF to images and text",
         "Organize the pages of a PDF: thumbnails",
-        "OCR: reading the pages"
+        "OCR: reading the pages",
+        "Read a text aloud",
+        "Read more easily"
       ],
       "licenses": [
         {
-          "label": "Apache-2.0",
+          "label": "Apache-2.0 (PDF.js)",
           "file": "pdfjs.txt",
           "from": "node_modules/pdfjs-dist/LICENSE"
+        },
+        {
+          "label": "BSD-2-Clause (OpenJPEG)",
+          "file": "openjpeg.txt",
+          "from": "node_modules/pdfjs-dist/wasm/LICENSE_OPENJPEG"
+        },
+        {
+          "label": "BSD-2-Clause (OpenJPEG build)",
+          "file": "pdfjs-openjpeg.txt",
+          "from": "node_modules/pdfjs-dist/wasm/LICENSE_PDFJS_OPENJPEG"
+        },
+        {
+          "label": "BSD-3-Clause, Apache-2.0 (PDFium)",
+          "file": "pdfium.txt",
+          "from": "node_modules/pdfjs-dist/wasm/LICENSE_JBIG2"
+        },
+        {
+          "label": "Apache-2.0 (PDFium build)",
+          "file": "pdfjs-jbig2.txt",
+          "from": "node_modules/pdfjs-dist/wasm/LICENSE_PDFJS_JBIG2"
+        },
+        {
+          "label": "MIT (qcms)",
+          "file": "qcms.txt",
+          "from": "node_modules/pdfjs-dist/wasm/LICENSE_QCMS"
+        },
+        {
+          "label": "MIT (qcms build)",
+          "file": "pdfjs-qcms.txt",
+          "from": "node_modules/pdfjs-dist/wasm/LICENSE_PDFJS_QCMS"
+        },
+        {
+          "label": "BSD-3-Clause (Foxit fonts)",
+          "file": "foxit-fonts.txt",
+          "from": "node_modules/pdfjs-dist/standard_fonts/LICENSE_FOXIT"
+        },
+        {
+          "label": "GPL-2.0 with exceptions (Liberation Sans)",
+          "file": "liberation-fonts.txt",
+          "from": "node_modules/pdfjs-dist/standard_fonts/LICENSE_LIBERATION"
+        },
+        {
+          "label": "BSD-3-Clause (Adobe character tables)",
+          "file": "adobe-cmaps.txt",
+          "from": "node_modules/pdfjs-dist/cmaps/LICENSE"
         }
       ],
-      "source": "https://github.com/mozilla/pdf.js"
+      "source": "https://github.com/mozilla/pdf.js/tree/0a4153349dc473ba950fc17941c5ca7eda43c1de",
+      "sourceOf": {
+        "pdfjs-dist": "6.5.438"
+      },
+      "sourceParts": [
+        {
+          "label": "Liberation Sans 1.07.4",
+          "href": "https://launchpad.net/ubuntu/+source/fonts-liberation/1:1.07.4-11"
+        }
+      ]
     },
     {
       "name": "Ghostscript",
@@ -916,6 +973,23 @@
         }
       ],
       "source": "https://github.com/Tonejs/Midi"
+    },
+    {
+      "name": "IMSLP",
+      "detail": "composers, titles and page addresses from the work list of the Petrucci Music Library, merged here with the lists of Mutopia and OpenScore Lieder",
+      "href": "https://imslp.org/",
+      "packages": [],
+      "usedBy": [
+        "Find sheet music"
+      ],
+      "licenses": [
+        {
+          "label": "CC BY-SA 4.0",
+          "file": "cc-by-sa-4.0.txt",
+          "from": "licenses/texts/cc-by-sa-4.0.txt"
+        }
+      ],
+      "source": "https://imslp.org/wiki/IMSLP:API"
     }
   ]
 }

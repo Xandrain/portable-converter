@@ -1,0 +1,15 @@
+/* Public-domain images (/tools/images/public-domain/). Shared base: site.css, style.css, tool.css. */
+
+.pd-intro { margin: 0 0 8px; max-width: 68ch; }
+.pd-group { margin-top: 28px; }
+.pd-group h2 { font-size: 1.15rem; margin: 0 0 10px; }
+.pd-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.pd-list li { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.pd-list li.pd-first { border-color: var(--line-strong); }
+.pd-list a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: 1.05rem; }
+.pd-list p { margin: 0 0 6px; line-height: 1.45; }
+.pd-list .pd-use { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.pd-notes { margin-top: 34px; max-width: 68ch; }
+.pd-notes h2 { font-size: 1.05rem; margin: 0 0 6px; }
+.pd-notes p { margin: 0 0 10px; }
+.pd-notes .pd-checked { font-size: 0.9rem; color: var(--muted); }

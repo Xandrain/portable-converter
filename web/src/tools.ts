@@ -99,6 +99,15 @@ export const TOOLS: Tool[] = [
     keywords: ["metadata", "exif", "gps", "location", "privacy", "remove", "strip", "clean", "delete", "camera", "iptc", "xmp", "anonymize", "anonymise"],
   },
   {
+    id: "public-domain",
+    group: "images",
+    name: t("Find public-domain images"),
+    description: t("Free archives of paintings, prints and photos, with what each one asks."),
+    path: href("/tools/images/public-domain/"),
+    accepts: [],
+    keywords: ["public domain", "free images", "copyright free", "royalty free", "cc0", "open access", "archive", "museum", "library", "painting", "print", "engraving", "illustration", "vintage", "old photos", "stock", "arkivism", "europeana", "wikimedia", "domaine public"],
+  },
+  {
     id: "office-pdf",
     group: "pdf",
     name: t("Convert Office files to PDF"),

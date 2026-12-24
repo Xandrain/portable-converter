@@ -39,6 +39,8 @@ export const FR = {
   "Turn an image into an SVG": "Transformer une image en SVG",
   "Optimize an SVG": "Optimiser un SVG",
   "Remove metadata from photos": "Supprimer les métadonnées des photos",
+  "Find public-domain images": "Trouver des images du domaine public",
+  "Free archives of paintings, prints and photos, with what each one asks.": "Des archives gratuites de peintures, d’estampes et de photos, avec ce que chacune demande.",
   "Convert Office files to PDF": "Convertir des fichiers Office en PDF",
   "Convert Markdown to PDF": "Convertir du Markdown en PDF",
   "Compress a PDF": "Compresser un PDF",

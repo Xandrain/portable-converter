@@ -189,6 +189,15 @@ const PAGE_CASES = [
     return (await p.getAttribute("#btn-go", "href")) === "https://gptzero.me/" ? "" : "gptzero link";
   }],
   ["ai check fr", "fr/text/ai-check/", async (p) => (/^Écrit par une IA\s?\?$/u.test((await p.textContent("h1")) ?? "") ? "" : "title")],
+  ["public domain", "images/public-domain/", async (p) => {
+    // Links only: every archive opens in a new tab, without telling it where it came from.
+    const links = await p.$$eval(".pd-list a", (as) => as.map((a) => [a.getAttribute("href"), a.target, a.rel]));
+    if (links.length < 20) return `links: ${links.length}`;
+    const bad = links.find(([href, target, rel]) => !href?.startsWith("https://") || target !== "_blank" || !rel.includes("noreferrer"));
+    if (bad) return `link: ${bad.join(" ")}`;
+    return (await p.textContent(".pd-list a")) === "Arkivism" ? "" : "Arkivism first";
+  }],
+  ["public domain fr", "fr/images/public-domain/", async (p) => ((await p.textContent("h1")) === "Images du domaine public" ? "" : "title")],
   ["easy read", "accessibility/easy-read/", async (p) => {
     await p.fill("#txt", "La maison est petite.");
     await p.check("#chk-syllables");

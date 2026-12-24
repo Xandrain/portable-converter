@@ -1,4 +1,4 @@
-// "Normalize the volume": the two passes of FFmpeg's loudnorm filter (EBU R128), as the
+// "Raise or even out the volume": the two passes of FFmpeg's loudnorm filter (EBU R128), as the
 // ffmpeg-normalize tool does them. Pass 1 measures, pass 2 corrects with the measures
 // in linear mode, so the sound is turned up or down without being squashed.
 import { t } from "../i18n";

@@ -278,7 +278,7 @@
         "@tesseract.js-data/ltz"
       ],
       "usedBy": [
-        "Make a scan searchable (OCR)"
+        "Copy the text of a scan (OCR)"
       ],
       "licenses": [
         {
@@ -498,7 +498,7 @@
       ],
       "usedBy": [
         "Converters: video, audio, animated GIF",
-        "Normalize the volume",
+        "Raise or even out the volume",
         "Subtitles written into a video"
       ],
       "licenses": [

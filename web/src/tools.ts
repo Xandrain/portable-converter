@@ -147,8 +147,8 @@ export const TOOLS: Tool[] = [
   {
     id: "ocr",
     group: "pdf",
-    name: t("Make a scan searchable (OCR)"),
-    description: t("Scans into searchable PDFs or plain text."),
+    name: t("Copy the text of a scan (OCR)"),
+    description: t("The text of scanned PDFs and photos, to copy or to search."),
     path: href("/tools/pdf/ocr/"),
     accepts: ["pdf", "jpg", "png", "webp", "bmp", "gif", "tiff"],
     keywords: ["ocr", "scan", "scanned", "searchable", "text recognition", "recognize", "extract text", "read text", "copy text", "tesseract", "image to text"],
@@ -246,8 +246,8 @@ export const TOOLS: Tool[] = [
   {
     id: "normalize-volume",
     group: "media",
-    name: t("Normalize the volume"),
-    description: t("Even loudness for streaming, podcasts or broadcast."),
+    name: t("Raise or even out the volume"),
+    description: t("Quiet files made louder, an even volume for streaming, podcasts or broadcast."),
     path: href("/tools/media/normalize/"),
     accepts: ["mp3", "wav", "flac", "ogg", "aac", "mp4", "mov", "mkv", "webm"],
     keywords: ["normalize", "normalise", "volume", "loudness", "louder", "quieter", "lufs", "ebu", "r128", "level", "gain", "podcast", "audio"],

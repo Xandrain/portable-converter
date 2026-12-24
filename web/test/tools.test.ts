@@ -1,7 +1,11 @@
 // The hub's registry, its search and the conversion pages of /tools/converters/.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import formatsJson from "@spec/formats.json";
 import { oldConverterRedirect } from "../cloudflare/redirects";
+import { FR } from "../i18n/fr.mjs";
+import { FR_PAGES } from "../i18n/fr-pages.mjs";
+import { frenchTypography } from "../shared/i18n.mjs";
 import { pairFromPath, pairPath } from "../shared/pairs.mjs";
 import { ConversionMatrix, loadRules } from "../src/matrix";
 import { GROUPS, PAIRS, search, TOOLS, tokens } from "../src/tools";
@@ -99,5 +103,26 @@ describe("search forgives typos", () => {
   it("never trades an exact format for a near one", () => {
     expect(search("mp3 to wav").map((r) => r.path)).not.toContain("/tools/converters/mp4-to-wav/");
     expect(first("heif to jpeg")).toBe("/tools/converters/heic-to-jpg/");
+  });
+});
+
+// One name per tool: the hub, the "Next:" links, the title of its page and the browser tab.
+describe("names", () => {
+  const page = (path: string) => readFileSync(new URL(`..${path.replace("/tools", "")}index.html`, import.meta.url), "utf8");
+  const french = (text: string) => frenchTypography((FR_PAGES as Record<string, string>)[text] ?? (FR as Record<string, string>)[text] ?? text);
+
+  it.each(TOOLS.map((tool) => [tool.name, tool.path]))("%s", (name, path) => {
+    const html = page(path);
+    const read = (pattern: RegExp) => pattern.exec(html)?.[1] ?? "";
+    const heading = read(/<h1>([^<]*)<\/h1>/);
+    const title = read(/<title>([^<]*)<\/title>/);
+    const description = read(/<meta name="description" content="([^"]*)"/);
+    // Search engines cut titles after about 60 characters and descriptions after 160.
+    for (const say of [(text: string) => text, french]) {
+      expect(say(heading).startsWith(say(name)), `heading: ${say(heading)}`).toBe(true);
+      expect(say(title).startsWith(say(name)), `title: ${say(title)}`).toBe(true);
+      expect(say(title).length, say(title)).toBeLessThanOrEqual(60);
+      expect(say(description).length, say(description)).toBeLessThanOrEqual(160);
+    }
   });
 });

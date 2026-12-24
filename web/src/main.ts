@@ -40,7 +40,7 @@ let formatChosen = false;
 
 /** Conversions of a PDF done by a tool page rather than by this converter. */
 const PDF_TOOLS: Record<string, { name: string; what: string; path: string }> = {
-  docx: { name: t("PDF to Word"), what: t("To get an editable Word document"), path: href("/tools/pdf/to-word/") },
+  docx: { name: t("Convert a PDF to Word"), what: t("To get an editable Word document"), path: href("/tools/pdf/to-word/") },
   pdf: { name: t("Compress a PDF"), what: t("To make a PDF smaller"), path: href("/tools/pdf/compress/") },
 };
 const RELEASES = "https://github.com/Xandrain/portable-converter/releases/latest";
@@ -233,7 +233,7 @@ function refresh(): void {
     ui.cmbFormat.add(option);
   }
   for (const id of tools) {
-    const option = new Option(t("{format} ({tool} tool)", { format: displayName(getFormat(id)), tool: PDF_TOOLS[id].name }), id);
+    const option = new Option(t("{format} (tool: {tool})", { format: displayName(getFormat(id)), tool: PDF_TOOLS[id].name }), id);
     option.disabled = true;
     ui.cmbFormat.add(option);
   }

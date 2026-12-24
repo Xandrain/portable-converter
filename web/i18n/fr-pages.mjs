@@ -47,7 +47,7 @@ export const FR_PAGES = {
   "Recently used": "Utilisés récemment",
 
   // ---------------------------------------------------------------- converters
-  "Convert files without uploading them · haineaux.com": "Convertir des fichiers sans les envoyer en ligne · haineaux.com",
+  "Convert files without uploading them · haineaux.com": "Convertir des fichiers sans les envoyer · haineaux.com",
   "Convert images, PDF and text documents, video and audio in your browser, one file or whole folders. Nothing is uploaded.":
     "Convertissez images, PDF, documents texte, vidéos et audio dans votre navigateur, un fichier ou des dossiers entiers. Rien n’est envoyé en ligne.",
   "Converters": "Convertisseurs",
@@ -90,7 +90,7 @@ export const FR_PAGES = {
     "Les licences open source des outils de haineaux.com et de chacun des composants qu’ils font tourner dans votre navigateur.",
 
   // ---------------------------------------------------------------- images/compress
-  "Compress images without uploading them · haineaux.com": "Compresser des images sans les envoyer en ligne · haineaux.com",
+  "Compress an image without uploading it · haineaux.com": "Compresser une image sans l’envoyer en ligne · haineaux.com",
   "Make JPEG, PNG, WebP and AVIF images smaller with MozJPEG, WebP, AVIF and OxiPNG, in your browser. Resize them on the way. Nothing is uploaded.":
     "Allégez vos images JPEG, PNG, WebP et AVIF avec MozJPEG, WebP, AVIF et OxiPNG, dans votre navigateur. Redimensionnez-les au passage. Rien n’est envoyé en ligne.",
   "Compress an image": "Compresser une image",
@@ -116,9 +116,9 @@ export const FR_PAGES = {
     "Fonctionne avec MozJPEG, libwebp, libavif et OxiPNG via jSquash (Apache-2.0).",
 
   // ---------------------------------------------------------------- images/optimize-svg
-  "Optimize SVG files without uploading them · haineaux.com": "Optimiser des fichiers SVG sans les envoyer en ligne · haineaux.com",
+  "Optimize an SVG without uploading it · haineaux.com": "Optimiser un SVG sans l’envoyer en ligne · haineaux.com",
   "Make SVG files smaller with svgo: editor leftovers, comments and extra decimals are removed, the drawing stays the same. In your browser, nothing is uploaded.":
-    "Allégez vos fichiers SVG avec svgo : restes de l’éditeur, commentaires et décimales en trop sont retirés, le dessin reste identique. Dans votre navigateur, rien n’est envoyé en ligne.",
+    "Allégez vos SVG avec svgo : restes de l’éditeur, commentaires et décimales en trop sont retirés, le dessin reste identique. Rien n’est envoyé en ligne.",
   "Optimize an SVG": "Optimiser un SVG",
   "Drop SVG files or folders here": "Déposez des fichiers SVG ou des dossiers ici",
   "Precision": "Précision",
@@ -131,7 +131,7 @@ export const FR_PAGES = {
   "Runs on svgo (MIT).": "Fonctionne avec svgo (MIT).",
 
   // ---------------------------------------------------------------- images/remove-background
-  "Remove the background of a photo without uploading it · haineaux.com": "Détourer une photo sans l’envoyer en ligne · haineaux.com",
+  "Remove the background of a photo, no upload · haineaux.com": "Supprimer l’arrière-plan : détourer une photo · haineaux.com",
   "Cut out the subject of a photo and get a transparent PNG, with the ISNet model running in your browser. Free, nothing is uploaded.":
     "Détourez le sujet d’une photo et obtenez un PNG transparent, avec le modèle ISNet qui tourne dans votre navigateur. Gratuit, rien n’est envoyé en ligne.",
   "Remove the background": "Supprimer l’arrière-plan",
@@ -144,9 +144,9 @@ export const FR_PAGES = {
   ") and the ISNet model (Apache-2.0).": ") et le modèle ISNet (Apache-2.0).",
 
   // ---------------------------------------------------------------- images/remove-metadata
-  "Remove photo metadata (EXIF, GPS) without uploading · haineaux.com": "Supprimer les métadonnées d’une photo (EXIF, GPS) sans l’envoyer en ligne · haineaux.com",
-  "Remove the GPS position, camera, date and other EXIF, XMP and IPTC data from JPEG, PNG and WebP images, without re-compressing them. In your browser, nothing is uploaded.":
-    "Retirez la position GPS, l’appareil, la date et les autres données EXIF, XMP et IPTC de vos images JPEG, PNG et WebP, sans les recompresser. Dans votre navigateur, rien n’est envoyé en ligne.",
+  "Remove metadata from photos (EXIF, GPS) · haineaux.com": "Supprimer les métadonnées des photos (GPS) · haineaux.com",
+  "Remove the GPS position, camera, date and other EXIF, XMP and IPTC data from JPEG, PNG and WebP images, without re-compressing them. Nothing is uploaded.":
+    "Retirez la position GPS, l’appareil, la date et les autres données EXIF de vos images JPEG, PNG et WebP, sans les recompresser. Rien n’est envoyé en ligne.",
   "Remove metadata": "Supprimer les métadonnées",
   "Remove metadata from photos": "Supprimer les métadonnées des photos",
   "Keep the rotation": "Garder la rotation",
@@ -154,9 +154,9 @@ export const FR_PAGES = {
   "Reads the metadata with ExifReader (MPL-2.0).": "Lit les métadonnées avec ExifReader (MPL-2.0).",
 
   // ---------------------------------------------------------------- images/to-svg
-  "Convert an image to SVG (vectorize) without uploading · haineaux.com": "Convertir une image en SVG (vectoriser) sans l’envoyer en ligne · haineaux.com",
+  "Turn an image into an SVG (vectorize) · haineaux.com": "Transformer une image en SVG (vectoriser) · haineaux.com",
   "Trace a JPEG, PNG or WebP image into a colour SVG: logos, drawings, icons and photos. Vectorized in your browser with vtracer, nothing is uploaded.":
-    "Vectorisez une image JPEG, PNG ou WebP en SVG couleur : logos, dessins, icônes et photos. La vectorisation se fait dans votre navigateur avec vtracer, rien n’est envoyé en ligne.",
+    "Vectorisez une image JPEG, PNG ou WebP en SVG couleur : logos, dessins, icônes, photos. Dans votre navigateur avec vtracer, rien n’est envoyé.",
   "Image to SVG": "Image en SVG",
   "Turn an image into an SVG": "Transformer une image en SVG",
   "Drop images here": "Déposez des images ici",
@@ -178,8 +178,8 @@ export const FR_PAGES = {
 
   // ---------------------------------------------------------------- pdf/compress
   "Compress a PDF without uploading it · haineaux.com": "Compresser un PDF sans l’envoyer en ligne · haineaux.com",
-  "Make PDF files smaller with Ghostscript, the engine behind most PDF compressors: for print, for screens or as small as possible. In your browser, nothing is uploaded.":
-    "Allégez vos PDF avec Ghostscript, le moteur de la plupart des compresseurs de PDF : pour l’impression, pour l’écran ou le plus léger possible. Dans votre navigateur, rien n’est envoyé en ligne.",
+  "Make PDF files smaller with Ghostscript: for print, for screens or as small as possible. In your browser, nothing is uploaded.":
+    "Allégez vos PDF avec Ghostscript : pour l’impression, pour l’écran ou le plus léger possible. Dans votre navigateur, rien n’est envoyé en ligne.",
   "Compress a PDF": "Compresser un PDF",
   "Drop PDF files or folders here": "Déposez des PDF ou des dossiers ici",
   "For print (300 dpi)": "Pour l’impression (300 dpi)",
@@ -189,9 +189,9 @@ export const FR_PAGES = {
   "source of this build": "source de cette version",
 
   // ---------------------------------------------------------------- pdf/from-images
-  "Images to PDF without uploading them · haineaux.com": "Des images en PDF sans les envoyer en ligne · haineaux.com",
+  "Put images into a PDF without uploading · haineaux.com": "Mettre des images dans un PDF (JPG, PNG) · haineaux.com",
   "Put JPEG, PNG, WebP and other images into one PDF, one page per image, on A4, Letter or the size of the picture. In your browser, nothing is uploaded.":
-    "Réunissez des images JPEG, PNG, WebP et autres dans un seul PDF, une page par image, en A4, en Letter ou à la taille de l’image. Dans votre navigateur, rien n’est envoyé en ligne.",
+    "Réunissez des images JPEG, PNG, WebP et autres dans un PDF, une page par image, en A4, en Letter ou à la taille de l’image. Rien n’est envoyé en ligne.",
   "Images to PDF": "Images en PDF",
   "Put images into a PDF": "Mettre des images dans un PDF",
   "Page": "Page",
@@ -206,9 +206,9 @@ export const FR_PAGES = {
   "Runs on pdf-lib (MIT).": "Fonctionne avec pdf-lib (MIT).",
 
   // ---------------------------------------------------------------- pdf/from-markdown
-  "Convert Markdown to PDF without uploading · haineaux.com": "Convertir du Markdown en PDF sans l’envoyer en ligne · haineaux.com",
+  "Convert Markdown to PDF without uploading · haineaux.com": "Convertir du Markdown en PDF sans l’envoyer · haineaux.com",
   "Turn Markdown files into clean PDF documents with Pandoc and LibreOffice: headings, lists, tables and links. In your browser, nothing is uploaded.":
-    "Transformez vos fichiers Markdown en documents PDF soignés avec Pandoc et LibreOffice : titres, listes, tableaux et liens. Dans votre navigateur, rien n’est envoyé en ligne.",
+    "Transformez vos fichiers Markdown en PDF soignés avec Pandoc et LibreOffice : titres, listes, tableaux et liens. Rien n’est envoyé en ligne.",
   "Markdown to PDF": "Markdown en PDF",
   "Convert Markdown to PDF": "Convertir du Markdown en PDF",
   "Drop Markdown files or folders here": "Déposez des fichiers Markdown ou des dossiers ici",
@@ -216,9 +216,9 @@ export const FR_PAGES = {
   "Runs on Pandoc (GPL-2.0) and LibreOffice (MPL-2.0).": "Fonctionne avec Pandoc (GPL-2.0) et LibreOffice (MPL-2.0).",
 
   // ---------------------------------------------------------------- pdf/from-office
-  "Convert Word, Excel and PowerPoint to PDF without uploading · haineaux.com": "Convertir Word, Excel et PowerPoint en PDF sans rien envoyer en ligne · haineaux.com",
+  "Convert Office files to PDF (Word, Excel) · haineaux.com": "Convertir des fichiers Office en PDF (Word) · haineaux.com",
   "Turn Word, Excel, PowerPoint, OpenDocument, RTF and text files into PDF with LibreOffice, right in your browser. Nothing is uploaded.":
-    "Transformez vos fichiers Word, Excel, PowerPoint, OpenDocument, RTF et texte en PDF avec LibreOffice, directement dans votre navigateur. Rien n’est envoyé en ligne.",
+    "Transformez vos fichiers Word, Excel, PowerPoint, OpenDocument, RTF et texte en PDF avec LibreOffice, dans votre navigateur. Rien n’est envoyé en ligne.",
   "Office to PDF": "Office en PDF",
   "Convert Office files to PDF": "Convertir des fichiers Office en PDF",
   "Drop documents or folders here": "Déposez des documents ou des dossiers ici",
@@ -238,13 +238,14 @@ export const FR_PAGES = {
   "Runs on qpdf (Apache-2.0).": "Fonctionne avec qpdf (Apache-2.0).",
 
   // ---------------------------------------------------------------- pdf/ocr
-  "OCR: make a scanned PDF searchable without uploading · haineaux.com": "OCR : rendre un PDF scanné consultable sans l’envoyer en ligne · haineaux.com",
-  "Read the text of scanned PDFs and photos with Tesseract: get a searchable PDF you can copy from, or the text alone. English, French, German, Spanish, Italian, Portuguese, Dutch and Luxembourgish. In your browser, nothing is uploaded.":
-    "Lisez le texte de PDF scannés et de photos avec Tesseract : obtenez un PDF où chercher et copier du texte, ou le texte seul. Anglais, français, allemand, espagnol, italien, portugais, néerlandais et luxembourgeois. Dans votre navigateur, rien n’est envoyé en ligne.",
-  "Make a scan searchable (OCR)": "Rendre un scan consultable (OCR)",
+  "Copy the text of a scan (OCR), no upload · haineaux.com": "Copier le texte d’un scan (OCR), sans envoi · haineaux.com",
+  "Copy the text of a scan": "Copier le texte d’un scan",
+  "Read the text of scanned PDFs and photos in 8 languages: get a searchable PDF you can copy from, or the text alone. In your browser, nothing is uploaded.":
+    "Lisez le texte de PDF scannés et de photos, en 8 langues : un PDF où chercher et copier du texte, ou le texte seul. Rien n’est envoyé en ligne.",
+  "Copy the text of a scan (OCR)": "Copier le texte d’un scan (OCR)",
   "Drop scans, photos or PDFs here": "Déposez des scans, des photos ou des PDF ici",
   "Make": "Obtenir",
-  "A searchable PDF": "Un PDF consultable",
+  "A searchable PDF": "Un PDF où chercher du texte",
   "The text only (.txt)": "Le texte seul (.txt)",
   "Languages of the text": "Langues du texte",
   "English": "Anglais",
@@ -259,9 +260,9 @@ export const FR_PAGES = {
   "Runs on Tesseract through tesseract.js (Apache-2.0), PDF.js and qpdf.": "Fonctionne avec Tesseract via tesseract.js (Apache-2.0), PDF.js et qpdf.",
 
   // ---------------------------------------------------------------- pdf/organize
-  "Rotate, reorder and delete PDF pages without uploading · haineaux.com": "Pivoter, réordonner et supprimer des pages PDF sans rien envoyer en ligne · haineaux.com",
+  "Organize the pages of a PDF: rotate, delete · haineaux.com": "Organiser les pages d’un PDF : trier, pivoter · haineaux.com",
   "See the pages of a PDF, turn them, move them and delete the ones you don't need, then save a new PDF. In your browser with qpdf and PDF.js, nothing is uploaded.":
-    "Affichez les pages d’un PDF, faites-les pivoter, déplacez-les et supprimez celles dont vous n’avez pas besoin, puis enregistrez un nouveau PDF. Dans votre navigateur avec qpdf et PDF.js, rien n’est envoyé en ligne.",
+    "Voyez les pages d’un PDF, faites-les pivoter, déplacez-les, supprimez celles qui sont en trop, puis enregistrez un nouveau PDF. Rien n’est envoyé en ligne.",
   "Organize a PDF": "Organiser un PDF",
   "Organize the pages of a PDF": "Organiser les pages d’un PDF",
   "Drop a PDF here": "Déposez un PDF ici",
@@ -272,9 +273,9 @@ export const FR_PAGES = {
   "Runs on qpdf (Apache-2.0) and PDF.js (Apache-2.0).": "Fonctionne avec qpdf (Apache-2.0) et PDF.js (Apache-2.0).",
 
   // ---------------------------------------------------------------- pdf/protect
-  "Protect a PDF with a password without uploading · haineaux.com": "Protéger un PDF par mot de passe sans l’envoyer en ligne · haineaux.com",
+  "Protect a PDF with a password, no upload · haineaux.com": "Protéger un PDF par mot de passe, sans envoi · haineaux.com",
   "Add a password to PDF files with AES-256 encryption, and choose whether people can print or copy. In your browser with qpdf, nothing is uploaded.":
-    "Ajoutez un mot de passe à vos PDF avec un chiffrement AES-256, et choisissez si l’on peut imprimer ou copier. Dans votre navigateur avec qpdf, rien n’est envoyé en ligne.",
+    "Ajoutez un mot de passe à vos PDF (chiffrement AES-256) et choisissez si l’on peut imprimer ou copier. Dans votre navigateur, rien n’est envoyé en ligne.",
   "Protect a PDF": "Protéger un PDF",
   "Protect a PDF with a password": "Protéger un PDF par mot de passe",
   "Again": "Encore une fois",
@@ -285,9 +286,9 @@ export const FR_PAGES = {
   "Protect": "Protéger",
 
   // ---------------------------------------------------------------- pdf/split
-  "Split a PDF or extract pages without uploading · haineaux.com": "Diviser un PDF ou en extraire des pages sans l’envoyer en ligne · haineaux.com",
+  "Split a PDF or extract some of its pages · haineaux.com": "Diviser un PDF ou en extraire des pages · haineaux.com",
   "Split a PDF into one file per page or per range, or extract some pages into a new PDF. In your browser with qpdf, nothing is uploaded.":
-    "Divisez un PDF en un fichier par page ou par groupe de pages, ou extrayez certaines pages dans un nouveau PDF. Dans votre navigateur avec qpdf, rien n’est envoyé en ligne.",
+    "Divisez un PDF en un fichier par page ou par groupe de pages, ou gardez certaines pages dans un nouveau PDF. Rien n’est envoyé en ligne.",
   "Split a PDF": "Diviser un PDF",
   "One file per page": "Un fichier par page",
   "One file per range below": "Un fichier par groupe ci-dessous",
@@ -296,7 +297,7 @@ export const FR_PAGES = {
   "Split": "Diviser",
 
   // ---------------------------------------------------------------- pdf/to-word
-  "Convert PDF to Word (DOCX) without uploading · haineaux.com": "Convertir un PDF en Word (DOCX) sans l’envoyer en ligne · haineaux.com",
+  "Convert a PDF to Word without uploading it · haineaux.com": "Convertir un PDF en Word sans l’envoyer · haineaux.com",
   "Turn PDF files into Word documents you can edit, with paragraphs, tables and pictures, using pdf2docx. In your browser, nothing is uploaded.":
     "Transformez vos PDF en documents Word modifiables, avec paragraphes, tableaux et images, grâce à pdf2docx. Dans votre navigateur, rien n’est envoyé en ligne.",
   "PDF to Word": "PDF en Word",
@@ -307,16 +308,16 @@ export const FR_PAGES = {
   ") in Pyodide.": ") dans Pyodide.",
 
   // ---------------------------------------------------------------- pdf/unlock
-  "Remove a PDF password without uploading · haineaux.com": "Retirer le mot de passe d’un PDF sans l’envoyer en ligne · haineaux.com",
+  "Unlock a PDF: remove its password · haineaux.com": "Déverrouiller un PDF : ôter le mot de passe · haineaux.com",
   "Remove the password and the printing or copying restrictions of a PDF you can open. In your browser with qpdf, nothing is uploaded.":
-    "Retirez le mot de passe et les restrictions d’impression ou de copie d’un PDF que vous pouvez ouvrir. Dans votre navigateur avec qpdf, rien n’est envoyé en ligne.",
+    "Retirez le mot de passe et les restrictions d’impression ou de copie d’un PDF que vous pouvez ouvrir. Dans votre navigateur, rien n’est envoyé en ligne.",
   "Unlock a PDF": "Déverrouiller un PDF",
   "Unlock": "Déverrouiller",
 
   // ---------------------------------------------------------------- music/sheet-music
-  "Find free sheet music in IMSLP, Mutopia and OpenScore · haineaux.com": "Trouver des partitions gratuites sur IMSLP, Mutopia et OpenScore · haineaux.com",
+  "Find sheet music: IMSLP, Mutopia, OpenScore · haineaux.com": "Trouver des partitions gratuites · haineaux.com",
   "One search across the free scores of IMSLP, Mutopia and OpenScore, each work listed once with a link per library. The search runs in your browser.":
-    "Une seule recherche dans les partitions libres d’IMSLP, Mutopia et OpenScore, chaque œuvre une seule fois avec un lien par bibliothèque. La recherche se fait dans votre navigateur.",
+    "Une seule recherche dans les partitions libres d’IMSLP, Mutopia et OpenScore, chaque œuvre une seule fois avec un lien par bibliothèque.",
   "Music": "Musique",
   "Sheet music": "Partitions",
   "Find sheet music": "Trouver des partitions",
@@ -336,23 +337,24 @@ export const FR_PAGES = {
   "(CC0), updated every week. This site is not run by these libraries.": "(CC0), mis à jour chaque semaine. Ce site n’est pas géré par ces bibliothèques.",
 
   // ---------------------------------------------------------------- media/normalize
-  "Normalize the volume of audio and video files without uploading · haineaux.com": "Normaliser le volume de fichiers audio et vidéo sans les envoyer en ligne · haineaux.com",
-  "Make the loudness of MP3, WAV, FLAC, M4A and video files even: -14 LUFS for streaming, -16 for podcasts or EBU R128 for broadcast. Two-pass FFmpeg loudnorm, in your browser, nothing is uploaded.":
-    "Égalisez le volume perçu de vos fichiers MP3, WAV, FLAC, M4A et vidéo : -14 LUFS pour le streaming, -16 pour les podcasts ou EBU R128 pour la diffusion. Loudnorm de FFmpeg en deux passes, dans votre navigateur, rien n’est envoyé en ligne.",
+  "Raise or even out the volume (audio, video) · haineaux.com": "Remonter ou égaliser le volume (audio, vidéo) · haineaux.com",
+  "Raise the volume": "Remonter le volume",
+  "Make quiet MP3, WAV, FLAC, M4A and video files louder, and even out their volume for streaming, podcasts or broadcast. In your browser, nothing is uploaded.":
+    "Remontez le son trop bas de vos MP3, WAV, FLAC, M4A et vidéos, et égalisez le volume pour le streaming, un podcast ou la diffusion. Rien n’est envoyé.",
   "Audio and video": "Audio et vidéo",
-  "Normalize the volume": "Normaliser le volume",
+  "Raise or even out the volume": "Remonter ou égaliser le volume",
   "Drop audio or video files here": "Déposez des fichiers audio ou vidéo ici",
   "Loudness": "Volume",
   "Music, streaming (−14 LUFS)": "Musique, streaming (−14 LUFS)",
   "Podcast, voice (−16 LUFS)": "Podcast, voix (−16 LUFS)",
   "TV, broadcast (−23 LUFS, EBU R128)": "Télé, diffusion (−23 LUFS, EBU R128)",
-  "Normalize": "Normaliser",
+  "Set the volume": "Régler le volume",
   "Runs on FFmpeg (GPL-2.0 or later) with its loudnorm filter.": "Fonctionne avec FFmpeg (GPL-2.0 ou ultérieure) et son filtre loudnorm.",
 
   // ---------------------------------------------------------------- media/to-gif
-  "Turn a video into a high quality GIF without uploading · haineaux.com": "Transformer une vidéo en GIF de qualité sans l’envoyer en ligne · haineaux.com",
+  "Turn a video into a GIF without uploading · haineaux.com": "Transformer une vidéo en GIF sans l’envoyer · haineaux.com",
   "Make an animated GIF from an MP4, MOV or WebM video with gifski, which gives GIFs thousands of colours and little grain. In your browser, nothing is uploaded.":
-    "Créez un GIF animé à partir d’une vidéo MP4, MOV ou WebM avec gifski, qui donne aux GIF des milliers de couleurs et peu de grain. Dans votre navigateur, rien n’est envoyé en ligne.",
+    "Créez un GIF animé à partir d’une vidéo MP4, MOV ou WebM avec gifski : des milliers de couleurs et peu de grain. Rien n’est envoyé en ligne.",
   "Video to GIF": "Vidéo en GIF",
   "Turn a video into a GIF": "Transformer une vidéo en GIF",
   "Drop videos here": "Déposez des vidéos ici",
@@ -376,9 +378,9 @@ export const FR_PAGES = {
   ") and Mediabunny (MPL-2.0).": ") et Mediabunny (MPL-2.0).",
 
   // ---------------------------------------------------------------- media/transcribe
-  "Transcribe audio and video to text or subtitles without uploading · haineaux.com": "Transcrire de l’audio et de la vidéo en texte ou en sous-titres sans rien envoyer en ligne · haineaux.com",
+  "Transcribe audio and video to text, no upload · haineaux.com": "Transcrire de l’audio et de la vidéo en texte · haineaux.com",
   "Turn speech into text or SRT and VTT subtitles with Whisper, in about 100 languages, right in your browser. Free, nothing is uploaded.":
-    "Transformez la parole en texte ou en sous-titres SRT et VTT avec Whisper, dans une centaine de langues, directement dans votre navigateur. Gratuit, rien n’est envoyé en ligne.",
+    "Transformez la parole en texte ou en sous-titres SRT et VTT avec Whisper, dans une centaine de langues. Gratuit, dans votre navigateur, rien n’est envoyé.",
   "Transcribe": "Transcrire",
   "Transcribe audio and video": "Transcrire de l’audio et de la vidéo",
   "Drop recordings or videos here": "Déposez des enregistrements ou des vidéos ici",
@@ -392,10 +394,9 @@ export const FR_PAGES = {
   "Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0).": "Fonctionne avec Whisper d’OpenAI (MIT) et Transformers.js (Apache-2.0).",
 
   // ---------------------------------------------------------------- media/trim
-  "Trim a video or audio file without re-encoding · haineaux.com": "Couper une vidéo ou un fichier audio sans réencodage · haineaux.com",
-  "Cut the start and the end of MP4, MOV, MKV, WebM, MP3, M4A, OGG, FLAC and WAV files in seconds, without re-encoding and without losing quality. In your browser, nothing is uploaded.":
-    "Coupez le début et la fin de fichiers MP4, MOV, MKV, WebM, MP3, M4A, OGG, FLAC et WAV en quelques secondes, sans réencodage et sans perte de qualité. Dans votre navigateur, rien n’est envoyé en ligne.",
-  "Trim without re-encoding": "Couper sans réencoder",
+  "Trim a video or audio file, no quality loss · haineaux.com": "Couper une vidéo ou un fichier audio · haineaux.com",
+  "Cut the start and the end of MP4, MOV, MKV, WebM, MP3, M4A, OGG, FLAC and WAV files in seconds, without losing quality. Nothing is uploaded.":
+    "Coupez le début et la fin de fichiers MP4, MOV, MKV, WebM, MP3, M4A, OGG, FLAC et WAV en quelques secondes, sans perte de qualité. Rien n’est envoyé.",
   "Trim a video or audio file": "Couper une vidéo ou un fichier audio",
   "Drop videos or audio files here": "Déposez des vidéos ou des fichiers audio ici",
   "Keep": "Garder",
@@ -443,9 +444,10 @@ export const FR_PAGES = {
   "Free music tools that run in your browser: find free sheet music, view and transpose scores, turn a recording into notes, profile a MIDI improvisation, write a song book.": "Des outils musicaux gratuits qui fonctionnent dans votre navigateur : trouver des partitions libres, lire et transposer une partition, transformer un enregistrement en notes, analyser une improvisation MIDI, écrire un carnet de chants.",
   "Music tools: scores, transposition, transcription, improvisation": "Outils musicaux : partitions, transposition, transcription, improvisation",
   "Music tools": "Outils musicaux",
-  "View, play and transpose a score (MusicXML, MEI, ABC) · haineaux.com": "Lire, écouter et transposer une partition (MusicXML, MEI, ABC) · haineaux.com",
-  "Open a MusicXML, MXL, MEI or ABC score, transpose it to any key, play it and print it. Free, in your browser, nothing is uploaded.": "Ouvrez une partition MusicXML, MXL, MEI ou ABC, transposez-la dans n’importe quelle tonalité, écoutez-la et imprimez-la. Gratuit, dans votre navigateur, rien n’est envoyé en ligne.",
-  "Score viewer": "Visionneuse de partitions",
+  "View and transpose a score (MusicXML, ABC) · haineaux.com": "Lire et transposer une partition (MusicXML) · haineaux.com",
+  "Open a MusicXML, MXL, MEI or ABC score, transpose it to any key, play it and print it. Free, in your browser, nothing is uploaded.":
+    "Ouvrez une partition MusicXML, MXL, MEI ou ABC, transposez-la dans n’importe quelle tonalité, écoutez-la et imprimez-la. Rien n’est envoyé en ligne.",
+  "View a score": "Lire une partition",
   "View and transpose a score": "Lire et transposer une partition",
   "Score": "Partition",
   "Drop a score here": "Déposez une partition ici",
@@ -472,8 +474,9 @@ export const FR_PAGES = {
   "MIDI file": "Fichier MIDI",
   "MEI file": "Fichier MEI",
   "Engraved by Verovio (LGPL-3.0).": "Gravure par Verovio (LGPL-3.0).",
-  "Turn a recording into a score and a MIDI file, in your browser · haineaux.com": "Transformer un enregistrement en partition et en fichier MIDI, dans votre navigateur · haineaux.com",
-  "Find the notes of a song, a melody or an improvisation from an MP3, WAV or other recording, as a score (MusicXML) and a MIDI file. Free, nothing is uploaded.": "Retrouvez les notes d’une chanson, d’une mélodie ou d’une improvisation à partir d’un enregistrement MP3, WAV ou autre, en partition (MusicXML) et en fichier MIDI. Gratuit, rien n’est envoyé en ligne.",
+  "Turn a recording into a score or MIDI file · haineaux.com": "Transformer un enregistrement en partition · haineaux.com",
+  "Find the notes of a song, a melody or an improvisation from an MP3, WAV or other recording, as a score (MusicXML) and a MIDI file. Free, nothing is uploaded.":
+    "Retrouvez les notes d’une chanson, d’une mélodie ou d’une improvisation enregistrée en MP3, WAV ou autre : partition MusicXML et fichier MIDI. Gratuit.",
   "Recording to score": "Enregistrement en partition",
   "Turn a recording into a score": "Transformer un enregistrement en partition",
   "Recording": "Enregistrement",
@@ -494,9 +497,9 @@ export const FR_PAGES = {
   "Download the score": "Télécharger la partition",
   "Transpose it": "La transposer",
   "Notes found by Basic Pitch by Spotify (Apache-2.0), engraved by Verovio (LGPL-3.0).": "Notes trouvées par Basic Pitch de Spotify (Apache-2.0), gravure par Verovio (LGPL-3.0).",
-  "Profile a MIDI improvisation: density, register, dynamics, pulse, tonality · haineaux.com": "Analyser une improvisation MIDI : densité, registre, nuances, pulsation, tonalité · haineaux.com",
-  "Play on a MIDI keyboard or open a MIDI file, and see how density, register, loudness, pulse, tonality and dissonance change second by second, for one or two players. Free, in your browser.": "Jouez sur un clavier MIDI ou ouvrez un fichier MIDI, et voyez évoluer densité, registre, nuances, pulsation, tonalité et dissonance seconde par seconde, pour un ou deux joueurs. Gratuit, dans votre navigateur.",
-  "Improvisation profile": "Profil d’improvisation",
+  "Profile an improvisation from a MIDI file · haineaux.com": "Analyser une improvisation jouée en MIDI · haineaux.com",
+  "Play on a MIDI keyboard or open a MIDI file, and see density, register, loudness, pulse, tonality and dissonance change second by second. Free.":
+    "Jouez sur un clavier MIDI ou ouvrez un fichier MIDI, et voyez évoluer densité, registre, nuances, pulsation, tonalité et dissonance. Gratuit.",
   "Profile an improvisation": "Analyser une improvisation",
   "Improvisation": "Improvisation",
   "Drop a MIDI file here": "Déposez un fichier MIDI ici",
@@ -521,8 +524,9 @@ export const FR_PAGES = {
   "For keyboards without their own sound.": "Pour les claviers sans son intégré.",
   "Download the table": "Télécharger le tableau",
   "Measures inspired by the Music Therapy Toolbox (University of Jyväskylä). Each value covers the 4 seconds before it.": "Mesures inspirées du Music Therapy Toolbox (université de Jyväskylä). Chaque valeur porte sur les 4 secondes qui la précèdent.",
-  "Write a song book: melodies, chords and lyrics, transposed and printed large · haineaux.com": "Écrire un carnet de chants : mélodies, accords et paroles, transposés et imprimés en grand · haineaux.com",
-  "Write songs with melody, chords and lyrics in ABC notation, hear them, transpose them to any key and print a song book in large print. Free, in your browser, saved on this device only.": "Écrivez des chansons avec mélodie, accords et paroles en notation ABC, écoutez-les, transposez-les dans n’importe quelle tonalité et imprimez un carnet en gros caractères. Gratuit, dans votre navigateur, gardé sur cet appareil seulement.",
+  "Write a song book: tunes, chords, lyrics · haineaux.com": "Écrire un carnet de chants, avec accords · haineaux.com",
+  "Write songs with melody, chords and lyrics, hear them, transpose them and print a song book in large print. Free, saved on this device only.":
+    "Écrivez des chansons avec mélodie, accords et paroles, écoutez-les, transposez-les et imprimez un carnet en gros caractères. Gardé sur cet appareil seulement.",
   "Song book": "Carnet de chants",
   "Write a song book": "Écrire un carnet de chants",
   "Songs": "Chansons",
@@ -571,9 +575,10 @@ export const FR_PAGES = {
   "Free accessibility tools that run in your browser: recordings and videos turned into text and subtitles, text read aloud, a reading view for dyslexia, colour blindness checks and image descriptions. Nothing is uploaded.": "Des outils d’accessibilité gratuits qui fonctionnent dans votre navigateur : enregistrements et vidéos transformés en texte et sous-titres, lecture de textes à voix haute, affichage adapté à la dyslexie, vérification du daltonisme et description d’images. Rien n’est envoyé.",
   "Accessibility tools": "Outils d’accessibilité",
   // ---------------------------------------------------------------- access/read-aloud
-  "Read a text aloud in French, German, English or Luxembourgish, without uploading · haineaux.com": "Lire un texte à voix haute en français, allemand, anglais ou luxembourgeois, sans envoi · haineaux.com",
-  "Paste a text or open a TXT, Markdown or PDF file and listen to it read by a natural voice, sentence by sentence, or save it as a WAV file. Free, in your browser: the text never leaves this device.": "Collez un texte ou ouvrez un fichier TXT, Markdown ou PDF, et écoutez-le lu par une voix naturelle, phrase par phrase, ou enregistrez-le en fichier WAV. Gratuit, dans votre navigateur : le texte ne quitte jamais cet appareil.",
-  "Read aloud": "Lecture à voix haute",
+  "Read a text aloud with a natural voice · haineaux.com": "Lire un texte à voix haute, voix naturelle · haineaux.com",
+  "Paste a text or open a TXT, Markdown or PDF file, listen to it read by a natural voice, or save it as a WAV file. The text never leaves this device.":
+    "Collez un texte ou ouvrez un fichier TXT, Markdown ou PDF, écoutez-le lu par une voix naturelle ou gardez-le en WAV. Le texte ne quitte pas cet appareil.",
+  "Read aloud": "Lire à voix haute",
   "Read a text aloud": "Lire un texte à voix haute",
   "Voice": "Voix",
   "Slow": "Lente",
@@ -583,9 +588,9 @@ export const FR_PAGES = {
   "The saved file is synthetic speech made by AI, and is marked as such.": "Le fichier enregistré est une voix de synthèse produite par IA. Il porte une marque qui l’indique.",
   "Natural voices by Piper (MIT) with espeak-ng (GPL-3.0).": "Voix naturelles de Piper (MIT) avec espeak-ng (GPL-3.0).",
   // ---------------------------------------------------------------- access/easy-read
-  "Easy reading for dyslexia: spacing, fonts, reading guide, coloured syllables · haineaux.com": "Lecture facilitée pour la dyslexie : espacement, polices, guide de lecture, syllabes en couleur · haineaux.com",
-  "Paste a text or open a file and read it your way: larger letters, more space between lines, letters and words, the OpenDyslexic font, tinted backgrounds, a reading guide and French syllables in colour. Free, in your browser: nothing is uploaded.": "Collez un texte ou ouvrez un fichier et lisez-le à votre façon : lettres plus grandes, plus d’espace entre les lignes, les lettres et les mots, police OpenDyslexic, fonds teintés, guide de lecture et syllabes françaises en couleur. Gratuit, dans votre navigateur : rien n’est envoyé.",
-  "Easy reading": "Lecture facilitée",
+  "Read more easily with dyslexia · haineaux.com": "Lire plus facilement avec une dyslexie · haineaux.com",
+  "Read a text your way: larger letters, more space, the OpenDyslexic font, tinted backgrounds, a reading guide and French syllables in colour. Free, no upload.":
+    "Lisez un texte à votre façon : lettres plus grandes, plus d’espace, police OpenDyslexic, fonds teintés, guide de lecture, syllabes en couleur. Gratuit.",
   "Read more easily": "Lire plus facilement",
   "Or drop it on the page": "Ou déposez-le sur la page",
   "Open a file…": "Ouvrir un fichier…",
@@ -627,8 +632,9 @@ export const FR_PAGES = {
   "Listen to it": "L’écouter",
   "OpenDyslexic by Abbie Gonzalez (OFL-1.1). Syllables after the school rules that LireCouleur also follows.": "OpenDyslexic d’Abbie Gonzalez (OFL-1.1). Syllabes selon les règles scolaires que suit aussi LireCouleur.",
   // ---------------------------------------------------------------- access/color-vision
-  "Colour blindness simulator and contrast checker, without uploading · haineaux.com": "Simulateur de daltonisme et vérification du contraste, sans envoi · haineaux.com",
-  "See an image, a poster or a chart as people with protanopia, deuteranopia, tritanopia or achromatopsia see it, and check the WCAG contrast of text colours. Free, in your browser: nothing is uploaded.": "Voyez une image, une affiche ou un graphique comme les personnes atteintes de protanopie, deutéranopie, tritanopie ou achromatopsie, et vérifiez le contraste WCAG des couleurs de texte. Gratuit, dans votre navigateur : rien n’est envoyé.",
+  "Check colours for colour blindness · haineaux.com": "Vérifier les couleurs pour le daltonisme · haineaux.com",
+  "See an image, a poster or a chart as colour-blind people see it, and check the WCAG contrast of text colours. Free, in your browser, nothing is uploaded.":
+    "Voyez une image, une affiche ou un graphique comme les personnes daltoniennes, et vérifiez le contraste WCAG des couleurs de texte. Rien n’est envoyé.",
   "Colour blindness": "Daltonisme",
   "Check colours for colour blindness": "Vérifier les couleurs pour le daltonisme",
   "Image@accessibility/color-vision": "Image",
@@ -659,8 +665,9 @@ export const FR_PAGES = {
   "Save the images": "Enregistrer les images",
   "Simulation after libDaltonLens (public domain): Viénot, Brettel and Mollon (1999), Brettel, Viénot and Mollon (1997). Contrast as in WCAG 2.2.": "Simulation d’après libDaltonLens (domaine public) : Viénot, Brettel et Mollon (1999), Brettel, Viénot et Mollon (1997). Contraste selon les WCAG 2.2.",
   // ---------------------------------------------------------------- access/alt-text
-  "Describe an image: alt text suggestions, without uploading · haineaux.com": "Décrire une image : propositions de texte alternatif, sans envoi · haineaux.com",
-  "Get a suggested alt text for your pictures, and the text written in them, to check and edit before you publish. Runs Florence-2 in your browser: your images never leave this device.": "Obtenez une proposition de texte alternatif pour vos images, et le texte écrit dedans, à vérifier et corriger avant de publier. Florence-2 fonctionne dans votre navigateur : vos images ne quittent jamais cet appareil.",
+  "Describe an image: alt text suggestions · haineaux.com": "Décrire une image : texte alternatif · haineaux.com",
+  "Get a suggested alt text for your pictures, and the text written in them, to check and edit before you publish. Your images never leave this device.":
+    "Obtenez un texte alternatif pour vos images, et le texte écrit dedans, à vérifier et corriger avant de publier. Vos images ne quittent pas cet appareil.",
   "Describe an image": "Décrire une image",
   "Choose images": "Choisir des images",
   "Choose images…": "Choisir des images…",
@@ -680,8 +687,9 @@ export const FR_PAGES = {
   "Video with the subtitles in the picture (MP4)": "Vidéo avec les sous-titres dans l’image (MP4)",
 
   // ---------------------------------------------------------------- text/clean
-  "Clean a text: remove hidden characters, odd spaces and styled letters · haineaux.com": "Nettoyer un texte : retirer les caractères cachés, les espaces bizarres et les lettres stylisées · haineaux.com",
-  "Paste a text and see what it hides: zero-width characters, hidden tag text, odd spaces, look-alike and styled letters. Get a clean copy in one tap. Free, in your browser: the text is never sent anywhere.": "Collez un texte et voyez ce qu’il cache : caractères sans chasse, texte caché dans des étiquettes, espaces bizarres, lettres sosies ou stylisées. Récupérez une copie propre d’un geste. Gratuit, dans votre navigateur : le texte n’est jamais envoyé nulle part.",
+  "Clean a text: remove hidden characters · haineaux.com": "Nettoyer un texte de ses caractères cachés · haineaux.com",
+  "Paste a text, see what it hides (invisible characters, odd spaces, look-alike letters) and get a clean copy in one tap. The text is never sent anywhere.":
+    "Collez un texte, voyez ce qu’il cache (caractères invisibles, espaces bizarres, lettres sosies) et copiez-le propre. Le texte n’est jamais envoyé.",
   "Your text": "Votre texte",
   "Paste": "Coller",
   "Clear": "Effacer",
@@ -706,8 +714,9 @@ export const FR_PAGES = {
   "Character lists written by hand and checked against Unicode 17 and seven open-source lists.": "Listes de caractères écrites à la main et vérifiées avec Unicode 17 et sept listes open source.",
   "Coverage": "Couverture",
   // ---------------------------------------------------------------- text/ai-check
-  "Written by an AI? Two detectors to check a text · haineaux.com": "Écrit par une IA ? Deux détecteurs pour vérifier un texte · haineaux.com",
-  "Two online AI-writing detectors, Pangram and GPTZero, chosen for their results in independent studies, with what to know before you send them a text.": "Deux détecteurs d’écriture par IA en ligne, Pangram et GPTZero, choisis pour leurs résultats dans des études indépendantes, avec ce qu’il faut savoir avant de leur envoyer un texte.",
+  "Written by an AI? Two AI text detectors · haineaux.com": "Écrit par une IA ? Deux détecteurs d’IA · haineaux.com",
+  "Two online AI-writing detectors, Pangram and GPTZero, chosen for their results in independent studies, with what to know before you send them a text.":
+    "Deux détecteurs d’écriture par IA en ligne, Pangram et GPTZero, choisis d’après des études indépendantes, avec ce qu’il faut savoir avant de les utiliser.",
   "Two online detectors, among the most accurate in independent studies. They are not part of this site: your text goes to their servers.": "Deux détecteurs en ligne, parmi les plus précis dans des études indépendantes. Ils ne font pas partie de ce site : votre texte part sur leurs serveurs.",
   "Detectors": "Détecteurs",
   "Pangram": "Pangram",
@@ -725,8 +734,9 @@ export const FR_PAGES = {
   "Never accuse someone on a score alone. Talk with them, look at their drafts and their usual way of writing.": "N’accusez jamais quelqu’un sur un seul score. Parlez-en avec la personne, regardez ses brouillons et sa façon habituelle d’écrire.",
   "Why no detector on this site: a model small enough to run in a browser missed most AI texts in our tests, so it would mostly reassure wrongly.": "Pourquoi pas de détecteur sur ce site : un modèle assez petit pour tourner dans un navigateur a laissé passer la plupart des textes d’IA dans nos tests ; il rassurerait donc surtout à tort.",
   // ---------------------------------------------------------------- images/public-domain
-  "Public-domain images: free archives to search · haineaux.com": "Images du domaine public : des archives gratuites où chercher · haineaux.com",
-  "Archives of paintings, prints, illustrations and photos you can reuse for free, chosen for their size and clear terms, with what each one asks of you.": "Des archives de peintures, d’estampes, d’illustrations et de photos réutilisables gratuitement, choisies pour leur taille et la clarté de leurs conditions, avec ce que chacune vous demande.",
+  "Find public-domain images: free archives · haineaux.com": "Trouver des images du domaine public · haineaux.com",
+  "Archives of paintings, prints, illustrations and photos you can reuse for free, chosen for their size and clear terms, with what each one asks of you.":
+    "Des archives de peintures, d’estampes, d’illustrations et de photos réutilisables gratuitement, avec ce que chacune vous demande.",
   "Public-domain images": "Images du domaine public",
   "Archives of paintings, prints, illustrations and photos you can reuse for free. They are not part of this site: each link opens their own page.": "Des archives de peintures, d’estampes, d’illustrations et de photos que vous pouvez réutiliser gratuitement. Elles ne font pas partie de ce site : chaque lien ouvre leur propre page.",
   "Search many archives at once": "Chercher dans de nombreuses archives à la fois",

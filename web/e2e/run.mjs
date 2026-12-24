@@ -339,7 +339,7 @@ const PAGE_CASES = [
     if (bad) return `link: ${bad.join(" ")}`;
     return (await p.textContent(".pd-list a")) === "Arkivism" ? "" : "Arkivism first";
   }],
-  ["public domain fr", "fr/images/public-domain/", async (p) => ((await p.textContent("h1")) === "Images du domaine public" ? "" : "title")],
+  ["public domain fr", "fr/images/public-domain/", async (p) => ((await p.textContent("h1")) === "Trouver des images du domaine public" ? "" : "title")],
   ["read aloud terms", "accessibility/read-aloud/", (p) => voiceTerms(p, "For non-commercial use only.")],
   ["read aloud terms fr", "fr/accessibility/read-aloud/", (p) => voiceTerms(p, "Usage non commercial uniquement.")],
   ["dead worker", "converters/jpg-to-webp/", (p) => brokenWorker(p, "error")],

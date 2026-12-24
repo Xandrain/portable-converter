@@ -45,7 +45,7 @@ export const FR = {
   "Convert Markdown to PDF": "Convertir du Markdown en PDF",
   "Compress a PDF": "Compresser un PDF",
   "Convert a PDF to Word": "Convertir un PDF en Word",
-  "Make a scan searchable (OCR)": "Rendre un scan consultable (OCR)",
+  "Copy the text of a scan (OCR)": "Copier le texte d’un scan (OCR)",
   "Merge PDF files": "Fusionner des PDF",
   "Split a PDF": "Diviser un PDF",
   "Organize the pages of a PDF": "Organiser les pages d’un PDF",
@@ -54,7 +54,7 @@ export const FR = {
   "Unlock a PDF": "Déverrouiller un PDF",
   "Turn a video into a GIF": "Transformer une vidéo en GIF",
   "Trim a video or audio file": "Couper une vidéo ou un fichier audio",
-  "Normalize the volume": "Normaliser le volume",
+  "Raise or even out the volume": "Remonter ou égaliser le volume",
   "Transcribe audio and video": "Transcrire de l’audio et de la vidéo",
   "Music": "Musique",
   "Find sheet music": "Trouver des partitions",
@@ -89,12 +89,11 @@ export const FR = {
     "{n} d’entre eux a un format qu’aucun outil d’ici n’ouvre : il est mis de côté.|{n} d’entre eux ont un format qu’aucun outil d’ici n’ouvre : ils sont mis de côté.",
 
   // ---------------------------------------------------------------- converter (src/main.ts)
-  "PDF to Word": "PDF en Word",
   "To get an editable Word document": "Pour obtenir un document Word modifiable",
   "To make a PDF smaller": "Pour alléger un PDF",
   "{formats} files are converted by the {link}Windows app{end} only.": "Les fichiers {formats} ne sont convertis que par l’{link}application Windows{end}.",
   "{format} (coming soon)": "{format} (bientôt)",
-  "{format} ({tool} tool)": "{format} (outil {tool})",
+  "{format} (tool: {tool})": "{format} (outil « {tool} »)",
   "{format} (Windows app)": "{format} (application Windows)",
   "These files have no output format in common. Convert them in separate batches.":
     "Ces fichiers n’ont aucun format de sortie en commun. Convertissez-les en plusieurs fois.",
@@ -467,7 +466,7 @@ export const FR = {
   "Headings, lists, tables and links kept.": "Titres, listes, tableaux et liens conservés.",
   "Small enough for an email.": "Assez léger pour un e-mail.",
   "An editable DOCX, tables and pictures included.": "Un DOCX modifiable, tableaux et images compris.",
-  "Scans into searchable PDFs or plain text.": "Des scans en PDF cherchables ou en texte.",
+  "The text of scanned PDFs and photos, to copy or to search.": "Le texte de PDF scannés et de photos, à copier ou à chercher.",
   "Several PDFs into one, in your order.": "Plusieurs PDF en un, dans votre ordre.",
   "By page, by range, or only the pages you need.": "Par page, par plage, ou seulement les pages utiles.",
   "Rotate, reorder and delete pages.": "Pivoter, réordonner et supprimer des pages.",
@@ -476,7 +475,7 @@ export const FR = {
   "Remove a password you know.": "Retirer un mot de passe que vous connaissez.",
   "Smooth GIFs from short clips.": "Des GIF fluides à partir de courts extraits.",
   "Keep one part, without re-encoding.": "Garder un passage, sans réencodage.",
-  "Even loudness for streaming, podcasts or broadcast.": "Un volume homogène pour le streaming, les podcasts ou la diffusion.",
+  "Quiet files made louder, an even volume for streaming, podcasts or broadcast.": "Un son trop bas remonté, un volume régulier pour le streaming, les podcasts ou la diffusion.",
   "Text or subtitles, in about 100 languages.": "Texte ou sous-titres, dans une centaine de langues.",
   // ---------------------------------------------------------------- music tools (2026-12-10)
   "Music tools": "Outils musicaux",
@@ -608,7 +607,7 @@ export const FR = {
   "Saved: {minutes} min of audio.": "Enregistré : {minutes} min d’audio.",
   "Reading {name}…": "Lecture de {name}…",
   "text": "texte",
-  "This PDF has no text, only pictures. Make it searchable first (OCR).": "Ce PDF ne contient pas de texte, seulement des images. Rendez-le d’abord interrogeable (OCR).",
+  "This PDF has no text, only pictures. Make it searchable first (OCR).": "Ce PDF ne contient pas de texte, seulement des images. Passez-le d’abord dans « Copier le texte d’un scan (OCR) ».",
   // colour blindness
   "Normal vision": "Vision normale",
   "Protanopia": "Protanopie",

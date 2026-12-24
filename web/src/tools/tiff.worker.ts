@@ -2,7 +2,8 @@
 // all the pages of a long scan would not fit in memory together.
 import { AlphaAction, ColorSpace, CompressionMethod, ImageMagick, initializeImageMagick, MagickColor, MagickFormat, MagickGeometry, MagickReadSettings } from "@imagemagick/magick-wasm";
 import wasmUrl from "@imagemagick/magick-wasm/magick.wasm?url";
-import { type PageFormat, pagesOfTiff } from "./tiff";
+import { tiffPages } from "../tiff";
+import type { PageFormat } from "./tiff";
 
 /** The file first, then its pages in turn. */
 export type TiffRequest = { file: Blob } | { index: number; format: PageFormat };
@@ -51,7 +52,7 @@ self.onmessage = async ({ data }: MessageEvent<TiffRequest>) => {
   try {
     if ("file" in data) {
       bytes = new Uint8Array(await data.file.arrayBuffer());
-      pages = pagesOfTiff(bytes.buffer);
+      pages = tiffPages(bytes);
       await ready;
       post({ count: pages.length });
     } else {

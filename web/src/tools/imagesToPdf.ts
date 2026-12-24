@@ -8,7 +8,7 @@ import { stem } from "../output";
 import { cutNote, inspect } from "../inspect";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { plainPng } from "./plainPng";
-import { isTiff, tiffPages } from "./tiff";
+import { isTiff, readTiff } from "./tiff";
 import { FileErrors, friendlyError } from "../errors";
 import { t } from "../i18n";
 
@@ -69,7 +69,7 @@ const isPng = (bytes: Uint8Array) => bytes[0] === 0x89 && bytes[1] === 0x50;
 async function* pictures(file: File): AsyncGenerator<{ bytes: Uint8Array; ofTiff?: boolean; done: number }> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (isTiff(bytes)) {
-    for await (const { picture, index, count } of tiffPages(file, "PNG")) yield { bytes: picture, ofTiff: true, done: index / count };
+    for await (const { picture, index, count } of readTiff(file, "PNG")) yield { bytes: picture, ofTiff: true, done: index / count };
   } else yield { bytes: isJpeg(bytes) || isPng(bytes) ? bytes : await asPng(file), done: 0 };
 }
 

@@ -8,7 +8,8 @@ import { createWorker, OEM, type Worker as Tesseract } from "tesseract.js";
 import { stem } from "../output";
 import { extensionOf, isCached, mountTool, type Progress, type ToolOutput } from "../toolkit/tool";
 import { pdfBlob, runQpdf } from "./qpdf";
-import { isTiff, pagesOfTiff, tiffPages } from "./tiff";
+import { tiffPages } from "../tiff";
+import { isTiff, readTiff } from "./tiff";
 import { LANG, t, tn } from "../i18n";
 import { Told } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
@@ -117,8 +118,8 @@ mountTool({
       // Tesseract reads one picture by itself. ImageMagick, a large download, is for the TIFFs of
       // several pages, and for those that Tesseract refuses.
       if (!tiff) await read(file, 0, 1);
-      else if (pagesOfTiff(await file.arrayBuffer()).join() === "0") await read(file, 0, 1).catch(() => {});
-      if (!texts.length) for await (const { picture, index, count } of tiffPages(file, "TIFF")) await read(new Blob([picture as BlobPart]), index, count);
+      else if (tiffPages(new Uint8Array(await file.arrayBuffer())).join() === "0") await read(file, 0, 1).catch(() => {});
+      if (!texts.length) for await (const { picture, index, count } of readTiff(file, "TIFF")) await read(new Blob([picture as BlobPart]), index, count);
     }
     const found = tn(words(texts.join(" ")), "{n} word found", "{n} words found");
     const note = isPdf || texts.length > 1 ? `${tn(texts.length, "{n} page", "{n} pages")}, ${found}` : found;

@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { organizePlan, unchanged } from "../src/tools/organizePlan";
 import { plainPng } from "../src/tools/plainPng";
 import { explain, notKept, pageRanges } from "../src/tools/qpdf";
-import { isTiff, pagesOfTiff } from "../src/tools/tiff";
+import { isTiff } from "../src/tools/tiff";
+import { tiffPages } from "../src/tiff";
 
 describe("page ranges", () => {
   it("reads what people type", () => {
@@ -73,23 +74,23 @@ describe("TIFF pages", () => {
       });
       offset(at + count + tags.length * entry, i + 1 < kinds.length ? at + size : loop ? head : 0);
     });
-    return view.buffer;
+    return new Uint8Array(view.buffer);
   };
   it("knows a TIFF by its first bytes", () => {
-    for (const little of [true, false]) for (const big of [true, false]) expect(isTiff(new Uint8Array(tiff([0], { little, big })))).toBe(true);
+    for (const little of [true, false]) for (const big of [true, false]) expect(isTiff(tiff([0], { little, big }))).toBe(true);
     expect(isTiff(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe(false);
     expect(isTiff(new Uint8Array())).toBe(false);
   });
   it("counts the pages, without the small copies and the masks", () => {
-    for (const little of [true, false]) for (const big of [true, false]) expect(pagesOfTiff(tiff([null, 2, 0], { little, big }))).toEqual([0, 1, 2]);
-    expect(pagesOfTiff(tiff([1, 0, 1, 4, 2]))).toEqual([1, 4]);
-    expect(pagesOfTiff(tiff([1]))).toEqual([0]); // alone: it is the page
-    expect(pagesOfTiff(new Uint8Array(readFileSync("e2e/fixtures/scan-3-pages.tiff")).buffer)).toHaveLength(3);
+    for (const little of [true, false]) for (const big of [true, false]) expect(tiffPages(tiff([null, 2, 0], { little, big }))).toEqual([0, 1, 2]);
+    expect(tiffPages(tiff([1, 0, 1, 4, 2]))).toEqual([1, 4]);
+    expect(tiffPages(tiff([1]))).toEqual([0]); // alone: it is the page
+    expect(tiffPages(new Uint8Array(readFileSync("e2e/fixtures/scan-3-pages.tiff")))).toHaveLength(3);
   });
   it("survives a damaged file", () => {
-    expect(pagesOfTiff(tiff([0, 0], { loop: true }))).toEqual([0, 1]);
-    expect(pagesOfTiff(tiff([0, 0, 0]).slice(0, 50))).toEqual([0]);
-    expect(pagesOfTiff(tiff([0]).slice(0, 8))).toEqual([]);
+    expect(tiffPages(tiff([0, 0], { loop: true }))).toEqual([0, 1]);
+    expect(tiffPages(tiff([0, 0, 0]).slice(0, 50))).toEqual([0]);
+    expect(tiffPages(tiff([0]).slice(0, 8))).toEqual([0]); // ImageMagick says what is wrong
   });
 });
 

@@ -5,6 +5,7 @@
 import { concatTransformationMatrix, drawObject, PDFDocument, popGraphicsState, pushGraphicsState } from "@cantoo/pdf-lib";
 import ExifReader from "exifreader";
 import { stem } from "../output";
+import { cutNote, inspect } from "../inspect";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { plainPng } from "./plainPng";
 import { isTiff, tiffPages } from "./tiff";
@@ -78,6 +79,7 @@ mountTool({
   zipName: "images.zip",
   reorderable: true,
   settings: () => ({ size: pageSize.value, margin: Number(margin.value) }),
+  check: async (file) => ((await inspect(file)).cut ? cutNote() : ""),
   async runAll(files, s, progress): Promise<ToolOutput[]> {
     const pdf = await PDFDocument.create();
     for (const [i, file] of files.entries()) {

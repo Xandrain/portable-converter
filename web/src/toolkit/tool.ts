@@ -150,8 +150,10 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   }
 
   function showCaution(entry: Entry): void {
+    const cell = entry.row.cells[2];
     const caution = entry.outputs?.[0]?.caution ?? entry.caution;
-    if (caution) entry.row.cells[2].append(el("div", { className: "caution" }, caution));
+    cell.querySelector(".caution")?.remove();
+    if (caution) cell.append(el("div", { className: "caution" }, caution));
   }
 
   /** Reads the new files one after the other, while the person chooses the settings. */

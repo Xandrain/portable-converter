@@ -1,7 +1,7 @@
 // The jobs of the PDF tools, each one a few runs of qpdf on the same small disk: the
 // files are in /in, the results in /out, what is in between in /tmp. No browser is needed
 // here, so that the tests run the real thing.
-import { attachments, hasBookmarks, isTagged, joining, metadata, pageCount, pagesApart, withoutPages, type Structure } from "./pdfStructure";
+import { attachments, hasBookmarks, isPacked, isTagged, joining, metadata, pageCount, pagesApart, withoutPages, type Structure } from "./pdfStructure";
 
 export interface Qpdf {
   /** Runs qpdf and returns what it says; throws a QpdfFailure when it fails. */
@@ -21,7 +21,6 @@ export class QpdfFailure extends Error {
   }
 }
 
-
 /** Some of the files to merge cannot be opened: the messages of qpdf, by place in the list. */
 export class UnreadableFiles extends Error {
   constructor(readonly files: [number, string][]) {
@@ -30,8 +29,8 @@ export class UnreadableFiles extends Error {
 }
 
 /** What a new PDF could not keep: the bookmarks of the other files, the tags for screen
- * readers, or everything but its pages. */
-export type Lost = "bookmarks" | "tags" | "all but pages";
+ * readers, everything but its pages; or the certainty that no other picture is in it. */
+export type Lost = "bookmarks" | "tags" | "all but pages" | "certainty";
 
 /** Starts qpdf; `createModule` is the default export of the package, `wasmUrl` its engine. */
 export async function openQpdf(createModule: unknown, wasmUrl?: string): Promise<Qpdf> {
@@ -82,15 +81,23 @@ function structure(q: Qpdf, path: string): Structure {
   return file;
 }
 
-/** A PDF and its structure. When its pages are not in order, qpdf first writes it anew. */
-function reading(q: Qpdf, input: string): { path: string; file: Structure } {
+/**
+ * A PDF and its structure. qpdf first writes the file anew when its pages are not in order,
+ * and when its objects are packed together (object streams): while it works, qpdf unpacks a
+ * group when it needs one object of it, and the others come back as they were before the
+ * changes, with what these had emptied. `out` packs them again in the new PDF.
+ */
+function reading(q: Qpdf, input: string): { path: string; file: Structure; out: string[] } {
+  let order: string[] = [];
   try {
-    return { path: input, file: structure(q, input) };
+    const file = structure(q, input);
+    if (!isPacked(file)) return { path: input, file, out: [] };
   } catch {
-    const path = input.replace("/in/", "/tmp/");
-    q.run(input, "--pages", ".", "1-z", "--", path);
-    return { path, file: structure(q, path) };
+    order = ["--pages", ".", "1-z", "--"];
   }
+  const path = input.replace("/in/", "/tmp/");
+  q.run(input, "--object-streams=disable", ...order, path);
+  return { path, file: structure(q, path), out: ["--object-streams=generate"] };
 }
 
 /** The arguments that apply changes to the first file. */
@@ -125,50 +132,63 @@ export function pagesOf(range: string, count: number): number[] | null {
 
 /** A page's own pictures and fonts only, even when the document has one list for all. */
 const OWN = "--remove-unreferenced-resources=yes";
-/** For a document whose structure cannot be read: only the pages, the forms drawn on them. */
-const PLAIN = ["--empty", "--flatten-annotations=all", "--generate-appearances", OWN];
+/** Only the pages, the forms drawn on them. */
+const PLAIN = ["--empty", "--flatten-annotations=all", "--generate-appearances"];
+
+/**
+ * Does the job. When the structure cannot be read or changed, the pages are taken alone.
+ * When the content of a page is damaged as well, qpdf cannot tell which pictures the page
+ * shows. If the pages share one list of pictures, it stops: those of the other pages would
+ * stay in the file. If not, this is unlikely, and it is said.
+ */
+function orPlain(q: Qpdf, job: () => Lost[], pages: string[]): Lost[] {
+  try {
+    return job();
+  } catch {
+    for (const _ of q.results()); // what was written before it stopped
+  }
+  try {
+    q.run(...PLAIN, OWN, ...pages);
+    return ["all but pages"];
+  } catch {
+    q.run(...PLAIN, ...pages);
+    return ["all but pages", "certainty"];
+  }
+}
 
 /**
  * The pages of `range` as a new PDF, with the title, the bookmarks and the attached files,
  * and nothing left of the other pages.
  */
 export function takePages(q: Qpdf, input: string, range: string, output: string, more: string[] = []): Lost[] {
-  let start: string[];
-  try {
-    const { path, file } = reading(q, input);
+  const take = () => {
+    const { path, file, out } = reading(q, input);
     const pages = pagesOf(range, pageCount(file));
     const changes = pages && withoutPages(file, pages);
     if (changes && new Set(pages).size < pageCount(file)) withoutThumbnail(q, path, file, changes);
-    start = [path, ...(changes ? changing(q, changes) : [])];
-  } catch {
-    q.run(...PLAIN, "--pages", input, range, "--", ...more, output);
-    return ["all but pages"];
-  }
-  q.run(...start, OWN, "--pages", ".", range, "--", ...more, output);
-  return [];
+    q.run(path, ...(changes ? changing(q, changes) : []), OWN, ...out, "--pages", ".", range, "--", ...more, output);
+    return [];
+  };
+  return orPlain(q, take, ["--pages", input, range, "--", ...more, output]);
 }
 
 /** One PDF per page, in /out. */
 export function takeEachPage(q: Qpdf, input: string, progress: (fraction: number) => void): Lost[] {
-  let pdf: { path: string; file: Structure };
-  let apart: Structure | null;
-  try {
-    pdf = reading(q, input);
-    apart = pagesApart(pdf.file);
-  } catch {
-    q.run(...PLAIN, "--pages", input, "1-z", "--", "--split-pages", "/out/%d.pdf");
-    return ["all but pages"];
-  }
-  if (apart) {
-    q.run(pdf.path, ...changing(q, apart), OWN, "--split-pages", "/out/%d.pdf");
+  const take = () => {
+    const { path, file, out } = reading(q, input);
+    const apart = pagesApart(file);
+    if (apart) {
+      q.run(path, ...changing(q, apart), OWN, ...out, "--split-pages", "/out/%d.pdf");
+      return [];
+    }
+    const count = pageCount(file);
+    for (let n = 1; n <= count; n++) {
+      q.run(path, ...changing(q, withoutPages(file, [n])), OWN, ...out, "--pages", ".", String(n), "--", "--split-pages", `/out/${n}-%d.pdf`);
+      progress(n / count);
+    }
     return [];
-  }
-  const count = pageCount(pdf.file);
-  for (let n = 1; n <= count; n++) {
-    q.run(pdf.path, ...changing(q, withoutPages(pdf.file, [n])), OWN, "--pages", ".", String(n), "--", "--split-pages", `/out/${n}-%d.pdf`);
-    progress(n / count);
-  }
-  return [];
+  };
+  return orPlain(q, take, ["--pages", input, "1-z", "--", "--split-pages", "/out/%d.pdf"]);
 }
 
 /** The PDFs one after the other, in /out, with the title and the bookmarks of the first. */
@@ -182,24 +202,29 @@ export function mergeAll(q: Qpdf, inputs: string[]): Lost[] {
     }
   });
   if (unreadable.length) throw new UnreadableFiles(unreadable);
-  const [first, ...others] = inputs;
-  const lost = new Set<Lost>();
-  const pages = [".", "1-z"];
-  const files: string[] = [];
-  const main = reading(q, first);
-  if (isTagged(main.file)) lost.add("tags");
-  others.forEach((input, i) => {
-    const { path, file } = reading(q, input);
-    if (hasBookmarks(file)) lost.add("bookmarks");
-    if (isTagged(file)) lost.add("tags");
-    const changes = changing(q, joining(file));
-    const ready = changes.length ? `/tmp/ready-${i}.pdf` : path;
-    if (changes.length) q.run(path, ...changes, ready);
-    pages.push(ready, "1-z");
-    if (attachments(file)) files.push("--copy-attachments-from", input, `--prefix=${i + 2}-`, "--");
-  });
-  q.run(main.path, ...changing(q, joining(main.file)), "--pages", ...pages, "--", ...files, "/out/merged.pdf");
-  return [...lost];
+  const merge = () => {
+    const [first, ...others] = inputs;
+    const lost = new Set<Lost>();
+    const pages = [".", "1-z"];
+    const files: string[] = [];
+    const main = reading(q, first);
+    const pack = new Set(main.out);
+    if (isTagged(main.file)) lost.add("tags");
+    others.forEach((input, i) => {
+      const { path, file, out } = reading(q, input);
+      out.forEach((option) => pack.add(option));
+      if (hasBookmarks(file)) lost.add("bookmarks");
+      if (isTagged(file)) lost.add("tags");
+      const changes = changing(q, joining(file));
+      const ready = changes.length ? `/tmp/ready-${i}.pdf` : path;
+      if (changes.length) q.run(path, ...changes, ready);
+      pages.push(ready, "1-z");
+      if (attachments(file)) files.push("--copy-attachments-from", ready, `--prefix=${i + 2}-`, "--");
+    });
+    q.run(main.path, ...changing(q, joining(main.file)), ...pack, "--pages", ...pages, "--", ...files, "/out/merged.pdf");
+    return [...lost];
+  };
+  return orPlain(q, merge, ["--pages", ...inputs.flatMap((input) => [input, "1-z"]), "--", "/out/merged.pdf"]);
 }
 
 /** The file without its password or its restrictions, in /out; nothing there when it has none. */

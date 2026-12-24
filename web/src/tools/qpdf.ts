@@ -25,7 +25,7 @@ export const needsPassword = (details: string): boolean => /invalid password/i.t
 export function explain(details: string): string {
   if (needsPassword(details)) return t("This PDF has a password: unlock it first.");
   if (/not a PDF file|can't find PDF header/i.test(details)) return t("This file is not a PDF.");
-  if (/unable to find trailer|xref/i.test(details)) return t("This PDF is too damaged to be read.");
+  if (/unable to find trailer|xref|inflate|content stream|cannot be cloned/i.test(details)) return t("This PDF is too damaged to be read.");
   if (/range|page.*(out of|does not exist)|invalid page/i.test(details)) return t("Some of these pages are not in the PDF.");
   const line = details.split("\n").find((l) => l.trim()) ?? t("qpdf stopped.");
   return line.replace(/^(qpdf|this\.program): /, "").replace(/\/in\/\d+\.pdf: /, "");
@@ -33,7 +33,10 @@ export function explain(details: string): string {
 
 /** What the new PDF does not have any more, in one sentence. */
 export function notKept(lost: Lost[]): string | undefined {
-  if (lost.includes("all but pages")) return t("Only the pages were kept, without bookmarks, title or form fields.");
+  if (lost.includes("all but pages")) {
+    const pages = t("Only the pages were kept, without bookmarks, title or form fields.");
+    return lost.includes("certainty") ? `${pages} ${t("A page is damaged: pictures of other pages may still be in the file.")}` : pages;
+  }
   const what = [lost.includes("bookmarks") ? t("the bookmarks of the other PDFs") : "", lost.includes("tags") ? t("the accessibility tags") : ""].filter(Boolean);
   return what.length ? t("Not kept: {list}.", { list: list(what) }) : undefined;
 }

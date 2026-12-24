@@ -33,6 +33,12 @@ class Pdf {
   private readonly objects: Record<string, Entry>;
   private readonly changes = new Map<string, Json>();
   private named: Map<string, Json> | null = null;
+  /** The lists given to drawn fonts (drawnFonts). */
+  private readonly lent = new Map<string, Dict>();
+  /** What is on the pages that stay (protect). */
+  private shown = new Set<string>();
+  /** The highest object number, once objects are added. */
+  private last?: number;
 
   constructor(private readonly file: Structure) {
     this.objects = file.qpdf[1];
@@ -85,9 +91,34 @@ class Pdf {
     return this.changes.get(v) as Dict | null;
   }
 
-  /** Empties an object: nothing of it stays, wherever it is still mentioned. */
+  /** Gives a value an object of its own. */
+  add(value: Json): string {
+    this.last ??= Number(this.file.qpdf[0].maxobjectid);
+    const ref = `${++this.last} 0 R`;
+    this.changes.set(ref, value);
+    return ref;
+  }
+
+  /** A page, or a node above the pages: in a damaged file a field or a bookmark may lead there. */
+  inTree(v: Json | undefined): boolean {
+    return isRef(v) && this.tree.has(v);
+  }
+
+  /**
+   * Whatever a damaged form or list of bookmarks says, what these pages show is never
+   * emptied: their text, pictures and fonts, and the look of their notes and fields.
+   */
+  protect(pages: Iterable<string>): void {
+    const shown = [...pages].flatMap((page) => {
+      const { "/Contents": text, "/Resources": resources } = this.dict(page);
+      return [text, resources, ...this.list(this.dict(page)["/Annots"]).map((a) => this.dict(a)["/AP"])];
+    });
+    this.shown = this.reach([], [...shown, ...this.inherited]);
+  }
+
+  /** Empties an object: nothing of it stays, wherever it is still mentioned. The pages are for qpdf. */
   drop(ref: string): void {
-    this.changes.set(ref, null);
+    if (!this.inTree(ref) && !this.shown.has(ref)) this.changes.set(ref, null);
   }
 
   dropped(v: Json | undefined): boolean {
@@ -201,18 +232,47 @@ class Pdf {
     for (const key of ["/B", "/DPart", "/PieceInfo"]) delete page[key];
   }
 
+  /**
+   * The letters of a font drawn in the document (Type 3) may use the other fonts of the page
+   * without saying so: qpdf would take those for unused, and the letters would vanish. The
+   * font gets a list of its own, without the pictures: they could be those of another page.
+   * False when the font already had the list of a page with other fonts.
+   */
+  drawnFonts(page: string): boolean {
+    let alone = true;
+    let node = this.dict(page);
+    for (let up = 0; up < 100 && node["/Resources"] === undefined; up++) node = this.dict(node["/Parent"]);
+    const lists = [node, ...[...this.reach([page])].map((ref) => this.dict(ref))].map((holder) => this.dict(holder["/Resources"]));
+    for (const { "/XObject": _, ...list } of lists) {
+      for (const ref of Object.values(this.dict(list["/Font"]))) {
+        const font = this.dict(ref);
+        if (!isRef(ref) || font["/Subtype"] !== "/Type3") continue;
+        const given = this.lent.get(ref);
+        if (!given && font["/Resources"]) continue;
+        const fonts = { ...this.dict(given?.["/Font"]), ...this.dict(list["/Font"]) };
+        alone &&= !given || Object.keys(fonts).length === Object.keys(this.dict(given["/Font"])).length;
+        const all = given ? { ...given, ...list, "/Font": fonts } : list;
+        this.lent.set(ref, all);
+        this.open(ref)!["/Resources"] = all;
+      }
+    }
+    return alone;
+  }
+
   /** What --update-from-json reads: the objects that changed. */
   update(): Structure {
     const changed: Record<string, Entry> = {};
     for (const [ref, value] of this.changes) {
       const before = this.objects[`obj:${ref}`];
-      if (before && (before.stream || JSON.stringify(before.value) !== JSON.stringify(value))) changed[`obj:${ref}`] = { value };
+      if (before ? before.stream || JSON.stringify(before.value) !== JSON.stringify(value) : value !== null) changed[`obj:${ref}`] = { value };
     }
-    return { qpdf: [this.file.qpdf[0], changed] };
+    return { qpdf: [this.last ? { ...this.file.qpdf[0], maxobjectid: this.last } : this.file.qpdf[0], changed] };
   }
 }
 
 export const pageCount = (file: Structure): number => new Pdf(file).pages.length;
+/** Its objects are packed together, as modern programs do to save room. */
+export const isPacked = (file: Structure): boolean => Object.values(file.qpdf[1]).some((o) => o.stream?.dict["/Type"] === "/ObjStm");
 export const isTagged = (file: Structure): boolean => new Pdf(file).catalog["/StructTreeRoot"] !== undefined;
 export function hasBookmarks(file: Structure): boolean {
   const pdf = new Pdf(file);
@@ -237,6 +297,7 @@ export function withoutPages(file: Structure, keep: number[]): Structure {
   if (!gone.size) return pdf.update();
   const stays = (page: string) => !gone.has(page);
 
+  pdf.protect(kept);
   // Everything the removed pages lead to, before anything changes.
   const removed = pdf.reach(gone);
   const onKept = new Set([...kept].flatMap((p) => pdf.annotations(p)));
@@ -244,7 +305,11 @@ export function withoutPages(file: Structure, keep: number[]): Structure {
 
   // Form fields: one tree of names for the whole document, whose leaves are on the pages.
   const top = (field: string): string => {
-    for (let i = 0; i < 100 && isRef(pdf.dict(field)["/Parent"]); i++) field = pdf.dict(field)["/Parent"] as string;
+    for (let i = 0; i < 100; i++) {
+      const parent = pdf.dict(field)["/Parent"];
+      if (!isRef(parent) || pdf.inTree(parent)) break;
+      field = parent;
+    }
     return field;
   };
   const form = pdf.open(catalog["/AcroForm"]);
@@ -252,7 +317,7 @@ export function withoutPages(file: Structure, keep: number[]): Structure {
   for (const a of offKept) pdf.drop(a);
   const fields = new Map<Json, boolean>();
   const keepField = (field: Json): boolean => {
-    if (!isRef(field)) return false;
+    if (!isRef(field) || pdf.inTree(field)) return false;
     const known = fields.get(field);
     if (known !== undefined) return known;
     fields.set(field, false); // a loop stops here
@@ -274,6 +339,7 @@ export function withoutPages(file: Structure, keep: number[]): Structure {
 
   for (const page of kept) {
     pdf.untie(page);
+    pdf.drawnFonts(page);
     pdf.settlePage(page, stays);
   }
   tags(pdf, stays);
@@ -292,7 +358,8 @@ export function withoutPages(file: Structure, keep: number[]): Structure {
   const names = pdf.open(catalog["/Names"]);
   if (names) {
     sift(pdf, names, "/Dests", leadsAway);
-    sift(pdf, names, "/EmbeddedFiles", (file) => pdf.dropped(file));
+    // The card of a file is an object of its own, or written in the list and on the page.
+    sift(pdf, names, "/EmbeddedFiles", (card) => pdf.dropped(card) || Object.values(pdf.dict(pdf.dict(card)["/EF"])).some((file) => pdf.dropped(file)));
   }
   return pdf.update();
 }
@@ -329,7 +396,7 @@ function bookmarks(pdf: Pdf, stays: (page: string) => boolean): void {
   const under = (node: Dict): string[] => {
     const left: string[] = [];
     let next: Json | undefined = node["/First"];
-    while (isRef(next) && !seen.has(next)) {
+    while (isRef(next) && !seen.has(next) && !pdf.inTree(next)) {
       seen.add(next);
       const ref = next;
       const item = pdf.open(ref);
@@ -399,8 +466,8 @@ function tags(pdf: Pdf, stays: (page: string) => boolean): void {
 
 /**
  * The changes for one file per page: the ties between pages go. Null when a page leads to
- * the fields or the notes of another one (a form over several pages): then each page
- * needs changes of its own (withoutPages).
+ * the fields or the notes of another one (a form over several pages), or shares a drawn font
+ * with it: then each page needs changes of its own (withoutPages).
  */
 export function pagesApart(file: Structure): Structure | null {
   const pdf = new Pdf(file);
@@ -408,6 +475,7 @@ export function pagesApart(file: Structure): Structure | null {
   for (const page of pdf.pages) for (const a of pdf.annotations(page)) owner.set(a, page);
   for (const page of new Set(pdf.pages)) {
     pdf.untie(page);
+    if (!pdf.drawnFonts(page)) return null;
     pdf.settlePage(page, (p) => p === page);
     for (const ref of pdf.reach([page])) if ((owner.get(ref) ?? page) !== page) return null;
   }
@@ -418,6 +486,7 @@ export function pagesApart(file: Structure): Structure | null {
  * The changes before a PDF is merged with others. Links by name are written out: the same
  * name may be another place in another PDF. The tags for screen readers go: they would
  * cover the pages of one PDF only, and the pages without tags would not be read at all.
+ * Attached files get cards of their own: qpdf stops on those written in the list.
  */
 export function joining(file: Structure): Structure {
   const pdf = new Pdf(file);
@@ -425,5 +494,8 @@ export function joining(file: Structure): Structure {
   for (const key of ["/StructTreeRoot", "/MarkInfo"]) delete pdf.catalog[key];
   const form = pdf.open(pdf.catalog["/AcroForm"]);
   if (form) delete form["/XFA"];
+  const names = pdf.open(pdf.catalog["/Names"]);
+  const files = pdf.entries(names?.["/EmbeddedFiles"]);
+  if (files.some(([, card]) => !isRef(card))) names!["/EmbeddedFiles"] = { "/Names": files.flatMap(([name, card]) => [name, isRef(card) ? card : pdf.add(card)]) };
   return pdf.update();
 }

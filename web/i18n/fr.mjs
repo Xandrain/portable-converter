@@ -241,6 +241,7 @@ export const FR = {
   "the bookmarks of the other PDFs": "les signets des autres PDF",
   "the accessibility tags": "les balises d’accessibilité",
   "Only the pages were kept, without bookmarks, title or form fields.": "Seules les pages ont été gardées, sans signets, titre ni champs de formulaire.",
+  "A page is damaged: pictures of other pages may still be in the file.": "Une page est abîmée : des images d’autres pages peuvent rester dans le fichier.",
   "page {n}": "page {n}",
   "{n} file, one per page": "{n} fichier, un par page|{n} fichiers, un par page",
   "{n} files, one per page": "{n} fichier, un par page|{n} fichiers, un par page",

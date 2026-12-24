@@ -40,11 +40,13 @@ describe("qpdf messages", () => {
   it("explains what is wrong with a file", () => {
     expect(explain("qpdf: /in/0.pdf: invalid password")).toBe("This PDF has a password: unlock it first.");
     expect(explain("qpdf: /in/0.pdf: not a PDF file")).toBe("This file is not a PDF.");
+    expect(explain("qpdf: stream inflate: inflate: data: incorrect header check")).toBe("This PDF is too damaged to be read.");
   });
   it("says in one sentence what a new PDF does not keep", () => {
     expect(notKept([])).toBeUndefined();
     expect(notKept(["bookmarks", "tags"])).toBe("Not kept: the bookmarks of the other PDFs and the accessibility tags.");
-    expect(notKept(["all but pages"])).toContain("Only the pages");
+    expect(notKept(["all but pages"])).toMatch(/^Only the pages.*fields\.$/);
+    expect(notKept(["all but pages", "certainty"])).toMatch(/^Only the pages.* pictures of other pages may still be in the file\.$/);
   });
 });
 

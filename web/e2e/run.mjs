@@ -43,7 +43,7 @@ const pdfText = (r) => {
   });
   return [r.text, ...streams].join("\n");
 };
-/** Pages 1 and 3 of secret-page.pdf: all that page 2 had says SECRET, wherever it is kept. */
+/** Pages 1 and 3 of secret-page.pdf or secret-packed.pdf: all that page 2 had says SECRET, wherever it is kept. */
 const withoutSecret = (r) => {
   const text = pdfText(r);
   const missing = ["ONE", "THREE", "Kept title", "KEPT FILE"].filter((s) => !text.includes(s));
@@ -64,7 +64,7 @@ const CASES = [
   ["merge", "pdf/merge/", ["three-pages.pdf", "one-page.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["split", "pdf/split/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) || pdfHead(r.head) ? "" : "bad")],
   ["organize", "pdf/organize/", ["three-pages.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click("#btn-rotate-all"); }, (r) => (pdfHead(r.head) ? "" : "not pdf")],
-  ["organize without a page", "pdf/organize/", ["secret-page.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click('#pages li:nth-child(2) [title="Delete or restore page 2"]'); }, withoutSecret],
+  ["organize without a page", "pdf/organize/", ["secret-packed.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click('#pages li:nth-child(2) [title="Delete or restore page 2"]'); }, withoutSecret],
   ["split without a page", "pdf/split/", ["secret-page.pdf"], async (p) => { await p.check('input[value="extract"]'); await p.fill("#txt-ranges", "1, 3"); }, withoutSecret],
   ["from-images", "pdf/from-images/", ["photo-gps.jpg", "alpha.png"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["from-images tiff", "pdf/from-images/", ["photo-gps.jpg", "scan-3-pages.tiff"], null, (r) => { const n = pdfText(r).split("/Subtype /Image").length - 1; return n === 4 ? "" : `${n} pictures`; }],

@@ -4,6 +4,7 @@ import { magickPlan, type MagickPlan } from "./magickPlan";
 import type { MagickRequest, MagickResponse } from "./magick.worker";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { outputExtension } from "../formats";
+import { animation, keepsMoving } from "../inspect";
 import { stem } from "../output";
 import { t } from "../i18n";
 import { MOBILE } from "../device";
@@ -114,6 +115,9 @@ export const imageEngine: Engine = {
   async convert(task: Task, ctx: EngineContext): Promise<OutputFile[]> {
     const data = new Uint8Array(await task.file.arrayBuffer());
     ctx.progress(null);
-    return single(task, await runMagick(data, task.outputFormat, task, ctx.signal));
+    const plan = magickPlan(task.outputFormat, task.settings);
+    const moving = animation(data);
+    plan.animated = moving !== null && keepsMoving(moving, task.inputFormat, task.outputFormat);
+    return single(task, await magickPool.run(data, plan, ctx.signal));
   },
 };

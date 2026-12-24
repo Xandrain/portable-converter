@@ -123,9 +123,12 @@ const MOST_PIXELS = MOBILE ? 24e6 : 60e6;
 
 const MOVING = ["gif", "webp"];
 
-/** Whether ImageMagick converts the whole animation, from one format id to another. */
+/** Whether ImageMagick reads and writes animations in these two formats (ids). */
+export const mayMove = (input: string, output: string): boolean => MOVING.includes(input) && MOVING.includes(output);
+
+/** Whether this animation is converted whole. */
 export const keepsMoving = (a: Animation, input: string, output: string): boolean =>
-  MOVING.includes(input) && MOVING.includes(output) && a.frames * a.width * a.height <= MOST_PIXELS;
+  mayMove(input, output) && a.frames * a.width * a.height <= MOST_PIXELS;
 
 export const stillNote = (): string => t("Animation: only the first frame is kept.");
 export const tooBigNote = (): string => t("This animation is too large: only the first frame is kept.");

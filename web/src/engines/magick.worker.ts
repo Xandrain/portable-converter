@@ -65,33 +65,47 @@ function isSrgb(profile: { description: string | null } | null): boolean {
   return profile === null || /srgb/i.test(profile.description ?? "");
 }
 
+/** Everything done to a picture before it is written. */
+function prepare(image: IMagickImage, plan: MagickPlan): void {
+  image.autoOrient();
+  if (plan.maxEdge) {
+    const geometry = new MagickGeometry(plan.maxEdge, plan.maxEdge);
+    geometry.greater = true; // only shrink, like "-resize NxN>"
+    image.resize(geometry);
+  }
+  for (const [format, name, value] of plan.defines) {
+    image.settings.setDefine(format as MagickFormat, name, value);
+  }
+  if (plan.stripMetadata) stripMetadata(image);
+  if (plan.flatten) {
+    image.backgroundColor = new MagickColor("white");
+    image.alpha(AlphaAction.Remove);
+    image.alpha(AlphaAction.Off);
+  }
+  if (plan.quality !== null) image.quality = plan.quality;
+  if (plan.compression) image.setCompression(COMPRESSION[plan.compression]);
+}
+
 function convert(data: Uint8Array, plan: MagickPlan): Uint8Array | Pixels {
-  // First frame / page only (animated GIF, multi-page TIFF), like "file[0]" on desktop.
-  const settings = new MagickReadSettings({ frameIndex: 0, frameCount: 1 });
-  return ImageMagick.read(data, settings, (image) => {
-    image.autoOrient();
-    if (plan.maxEdge) {
-      const geometry = new MagickGeometry(plan.maxEdge, plan.maxEdge);
-      geometry.greater = true; // only shrink, like "-resize NxN>"
-      image.resize(geometry);
-    }
-    for (const [format, name, value] of plan.defines) {
-      image.settings.setDefine(format as MagickFormat, name, value);
-    }
-    if (plan.stripMetadata) stripMetadata(image);
-    if (plan.flatten) {
-      image.backgroundColor = new MagickColor("white");
-      image.alpha(AlphaAction.Remove);
-      image.alpha(AlphaAction.Off);
-    }
+  const format = MAGICK_FORMAT[plan.output] as MagickFormat;
+  if (plan.animated) {
+    return ImageMagick.readCollection(data, new MagickReadSettings(), (images) => {
+      // A frame may hold only what changes from the one before: each is made whole, or
+      // resizing and the other format would leave holes.
+      images.coalesce();
+      for (const image of images) prepare(image, plan);
+      return images.write(format, (bytes) => bytes.slice()) as Uint8Array;
+    });
+  }
+  // One frame or page only, like "file[0]" on desktop.
+  return ImageMagick.read(data, new MagickReadSettings({ frameIndex: plan.frame, frameCount: 1 }), (image) => {
+    prepare(image, plan);
     if (plan.jsquash && isSrgb(image.getColorProfile())) {
       const { width, height } = image;
       const rgba = image.getPixels((pixels) => pixels.toByteArray(0, 0, width, height, "RGBA"));
       if (rgba) return { rgba: rgba.slice(), width, height };
     }
-    if (plan.quality !== null) image.quality = plan.quality;
-    if (plan.compression) image.setCompression(COMPRESSION[plan.compression]);
-    return image.write(MAGICK_FORMAT[plan.output] as MagickFormat, (bytes) => bytes.slice()) as Uint8Array | Pixels;
+    return image.write(format, (bytes) => bytes.slice()) as Uint8Array | Pixels;
   });
 }
 

@@ -7,6 +7,10 @@ export const ICO_SIZES = "256,128,64,48,32,16";
 
 export interface MagickPlan {
   output: string;
+  /** Which picture of the file: a page of a TIFF; 0 is also the first frame of an animation. */
+  frame: number;
+  /** Convert the whole animation (GIF and WebP), not one frame. */
+  animated: boolean;
   /** Shrink so the longest side is at most this (never enlarge), or null. */
   maxEdge: number | null;
   /** Flatten transparency onto white (formats without alpha). */
@@ -40,6 +44,8 @@ const OXIPNG_LEVEL: Record<string, number> = { fast: 1, balanced: 2, maximum: 4 
 export function magickPlan(output: string, s: ConversionSettings): MagickPlan {
   const plan: MagickPlan = {
     output,
+    frame: 0,
+    animated: false,
     maxEdge: maxEdge(s),
     flatten: ["jpg", "pdf", "bmp"].includes(output),
     quality: ["jpg", "webp", "pdf"].includes(output) ? Number(engineValue("image_quality", s.quality)) : null,

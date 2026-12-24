@@ -55,14 +55,16 @@ const leaks = (bytes) => ["TestCam", "SERIAL123", "Model X"].filter((s) => Buffe
 
 /** The first file's line must say this. */
 const says = (r, wanted) => (wanted.test(r.line) ? "" : `line: ${r.line}`);
+/** What will be missing from the result is on that line before anything starts. */
+const warned = (p) => p.waitForSelector("#table .caution", { timeout: 5000 });
 
 // [name, page, files, setup, expect(result) -> error text or ""]
 const CASES = [
   ["compress jpg", "images/compress/", ["photo-gps.jpg"], null, (r) => (jpegHead(r.head) && !leaks(r.bytes).length ? "" : `metadata left: ${leaks(r.bytes)}`)],
   ["compress light jpg", "images/compress/", ["light-gps.jpg"], null, (r) => (leaks(r.bytes).length ? `metadata left: ${leaks(r.bytes)}` : says(r, /^Already as small as it gets$/))],
   ["compress light avif", "images/compress/", ["light-gps.avif"], null, (r) => (leaks(r.bytes).length ? `metadata left: ${leaks(r.bytes)}` : says(r, /^Already as small as it gets$/))],
-  ["compress cut jpg", "images/compress/", ["cut.jpg"], null, (r) => says(r, /Incomplete photo: the end of the file is missing\.$/)],
-  ["compress animated webp", "images/compress/", ["animated.webp"], null, (r) => says(r, /^[\d.]+ K?BAnimation: only the first frame is kept\.$/)],
+  ["compress cut jpg", "images/compress/", ["cut.jpg"], warned, (r) => says(r, /Incomplete photo: the end of the file is missing\.$/)],
+  ["compress animated webp", "images/compress/", ["animated.webp"], warned, (r) => says(r, /^[\d.]+ K?BAnimation: only the first frame is kept\.$/)],
   ["compress png->jpg alpha", "images/compress/", ["alpha.png"], async (p) => p.selectOption("#cmb-format", "jpg"), (r) => (jpegHead(r.head) ? "" : "not jpeg")],
   ["to-svg", "images/to-svg/", ["alpha.png"], null, (r) => (r.text.includes("<svg") ? "" : "no svg")],
   ["optimize-svg", "images/optimize-svg/", ["logo.svg"], null, (r) => (!r.text.includes("Inkscape") && r.text.includes("<svg") ? "" : "not optimized")],
@@ -76,6 +78,7 @@ const CASES = [
   ["split without a page", "pdf/split/", ["secret-page.pdf"], async (p) => { await p.check('input[value="extract"]'); await p.fill("#txt-ranges", "1, 3"); }, withoutSecret],
   ["from-images", "pdf/from-images/", ["photo-gps.jpg", "alpha.png"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["from-images tiff", "pdf/from-images/", ["photo-gps.jpg", "scan-3-pages.tiff"], null, (r) => { const n = pdfText(r).split("/Subtype /Image").length - 1; return n === 4 ? "" : `${n} pictures`; }],
+  ["from-images cut jpg", "pdf/from-images/", ["cut.jpg"], warned, (r) => (pdfHead(r.head) ? says(r, /Incomplete photo: the end of the file is missing\.$/) : "not pdf")],
   ["protect", "pdf/protect/", ["one-page.pdf"], async (p) => { await p.fill("#txt-password", "s3cret!"); await p.fill("#txt-confirm", "s3cret!"); }, (r) => (r.text.includes("/Encrypt") ? "" : "not encrypted")],
   ["compress pdf", "pdf/compress/", ["three-pages.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["ocr", "pdf/ocr/", ["scan.png"], null, (r) => (pdfHead(r.head) || /hello/i.test(r.text) ? "" : "no text")],
@@ -88,6 +91,10 @@ const CASES = [
   ["convert heic page jpg->png", "converters/jpg-to-png/", ["photo-gps.jpg"], null, (r) => (r.head.startsWith("89504e47") ? "" : "not png")],
   ["convert jpg->tiff (IM path, exif)", "converters/jpg-to-tiff/", ["photo-gps.jpg"], null, (r) => (!leaks(r.bytes).length ? "" : `metadata left: ${leaks(r.bytes)}`)],
   ["convert png->jpg alpha", "converters/png-to-jpg/", ["alpha.png"], null, (r) => (jpegHead(r.head) ? "" : "not jpeg")],
+  ["convert cut jpg", "converters/jpg-to-png/", ["cut.jpg"], warned, (r) => says(r, /^Done\s*Incomplete photo: the end of the file is missing\.$/)],
+  ["convert gif->webp animated", "converters/gif-to-webp/", ["animated.gif"], null, (r) => (r.text.split("ANMF").length === 7 ? says(r, /^Done$/) : "not 6 frames")],
+  ["convert webp->gif animated", "converters/webp-to-gif/", ["animated.webp"], null, (r) => (Buffer.from(r.bytes).toString("latin1").split("\x21\xf9\x04").length === 7 ? says(r, /^Done$/) : "not 6 frames")],
+  ["convert png->webp animated", "converters/png-to-webp/", ["animated.png"], warned, (r) => says(r, /^Done\s*Animation: only the first frame is kept\.$/)],
   ["convert webm->mp3", "converters/webm-to-mp3/", ["clip.webm"], null, (r) => (r.size > 1000 ? "" : "empty")],
   ["convert md->html", "converters/md-to-html/", ["notes.md"], null, (r) => (r.text.includes("<table") ? "" : "no table")],
   ["convert pdf->png", "converters/pdf-to-png/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) ? "" : "not zip")],

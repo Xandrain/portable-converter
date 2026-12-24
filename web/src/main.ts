@@ -12,6 +12,7 @@ import { shareBeside } from "./share";
 import { rememberControls } from "./remember";
 import { identify } from "./sniff";
 import { formatSize } from "./size";
+import { cutNote, inspect, keepsMoving, mayMove, stillNote, tooBigNote, type Facts } from "./inspect";
 import { detect, displayName, getFormat } from "./formats";
 import { ConversionMatrix, loadRules } from "./matrix";
 import { DirectorySink, outputPaths, ZipSink, type OutputSink } from "./output";
@@ -56,6 +57,8 @@ interface Entry extends InputFile {
   format: string;
   row: HTMLTableRowElement;
   job?: Job;
+  /** What the bytes of a picture say, once read. */
+  facts?: Facts;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -156,6 +159,7 @@ async function addInputs(dropped: InputFile[]): Promise<void> {
     ui.tbody.append(renderRow(entry));
   }
   if (entries.length) void keepOffline();
+  void inspectFiles();
   const notes: string[] = [];
   if (unknown) notes.push(escapeHtml(tn(unknown, "{n} file skipped (unknown format).", "{n} files skipped (unknown format).")));
   if (windowsOnly.size) {
@@ -269,6 +273,7 @@ function refresh(): void {
     (output.family === "video" || output.family === "audio") &&
     formats.some((f) => f === "gif" || ["video", "audio"].includes(getFormat(f).family))
   );
+  entries.forEach(showCaution);
   updateButtons();
 }
 
@@ -329,6 +334,30 @@ function setStatus(entry: Entry, text: string, state: string, title = ""): void 
   cell.textContent = text;
   cell.className = `status ${state ? `state-${state}` : ""}`;
   cell.title = title;
+  showCaution(entry);
+}
+
+/** Pictures are read one after the other: a cut photo or an animation is told before Convert. */
+async function inspectFiles(): Promise<void> {
+  for (const entry of entries.filter((e) => !e.facts && getFormat(e.format).family === "image")) {
+    entry.facts = await inspect(entry.file);
+    showCaution(entry);
+  }
+}
+
+/** What will be missing from the result in the format chosen now, under the file's status. */
+function caution({ facts, format }: Entry): string {
+  const output = ui.cmbFormat.value;
+  if (facts?.cut) return cutNote();
+  if (!facts?.animation || !output || getFormat(output).family === "video" || keepsMoving(facts.animation, format, output)) return "";
+  return mayMove(format, output) ? tooBigNote() : stillNote();
+}
+
+function showCaution(entry: Entry): void {
+  const cell = entry.row.querySelector("td.status");
+  cell?.querySelector(".caution")?.remove();
+  const text = caution(entry);
+  if (text) cell?.append(Object.assign(document.createElement("div"), { className: "caution", textContent: text }));
 }
 
 function convert(): void {

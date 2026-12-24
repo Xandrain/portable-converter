@@ -1,6 +1,7 @@
 // Video to GIF: Mediabunny decodes the frames with the browser's video decoder, gifski
 // (AGPL-3.0, with pngquant's libimagequant) builds palettes across frames.
 import encode from "gifski-wasm";
+import { reason } from "../download";
 
 export interface GifRequest {
   file: Blob;
@@ -62,6 +63,6 @@ self.onmessage = async (event: MessageEvent<GifRequest>) => {
     const data = await encode({ frames, width, height, fps: r.fps, quality: r.quality, repeat: 0 });
     post({ kind: "done", data, frames: frames.length, seconds: end - start }, [data.buffer]);
   } catch (err) {
-    post({ kind: "error", error: err instanceof Error ? err.message : String(err), vars: err instanceof GifError ? err.vars : undefined });
+    post({ kind: "error", error: await reason(err), vars: err instanceof GifError ? err.vars : undefined });
   }
 };

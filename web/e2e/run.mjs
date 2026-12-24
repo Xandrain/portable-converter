@@ -329,12 +329,13 @@ const PAGE_CASES = [
     const again = await press(p, "#btn-run");
     return /1 sur 1 terminé/.test(again) ? "" : `online again: ${again}`;
   }],
-  // The connection is cut while the engine comes, then the server is down, then all is well.
+  // The connection is cut while the engine comes, then the server is down, then it asks to wait, then all is well.
   ["errors download converter", "fr/converters/jpg-to-tiff/", async (p) => {
-    const reason = "Cet outil n’a pas pu être téléchargé. Vérifiez la connexion, puis réessayez.";
-    const answers = [(r) => r.abort(), (r) => r.fulfill({ status: 503, contentType: "text/html", body: "<!doctype html>" })];
+    const failed = "Cet outil n’a pas pu être téléchargé. Vérifiez la connexion, puis réessayez.";
+    const wait = "Trop de téléchargements en peu de temps. Attendez une minute, puis réessayez.";
+    const refuse = (status) => (r) => r.fulfill({ status, contentType: "text/html", body: "<!doctype html>" });
     await p.setInputFiles("#pick-files", FX("photo-gps.jpg"));
-    for (const answer of answers) {
+    for (const [answer, reason] of [[(r) => r.abort(), failed], [refuse(503), failed], [refuse(429), wait]]) {
       await p.context().route(/magick.*\.wasm/, answer);
       const said = await press(p, "#btn-convert");
       if (said !== `${reason}|1 en échec. ${reason}`) return said;

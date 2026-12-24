@@ -2,6 +2,7 @@
 // all the pages of a long scan would not fit in memory together.
 import { AlphaAction, ColorSpace, CompressionMethod, ImageMagick, initializeImageMagick, MagickColor, MagickFormat, MagickGeometry, MagickReadSettings } from "@imagemagick/magick-wasm";
 import wasmUrl from "@imagemagick/magick-wasm/magick.wasm?url";
+import { reason } from "../download";
 import { tiffPages } from "../tiff";
 import type { PageFormat } from "./tiff";
 
@@ -60,6 +61,6 @@ self.onmessage = async ({ data }: MessageEvent<TiffRequest>) => {
       post({ picture }, [picture.buffer as ArrayBuffer]);
     }
   } catch (err) {
-    post({ error: err instanceof Error ? err.message : String(err) });
+    post({ error: await reason(err) });
   }
 };

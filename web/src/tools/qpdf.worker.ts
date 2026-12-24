@@ -3,6 +3,7 @@
 // the memory start clean.
 import createModule from "@neslinesli93/qpdf-wasm";
 import wasmUrl from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
+import { reason } from "../download";
 import { mergeAll, openQpdf, QpdfFailure, takeEachPage, takePages, unlock, UnreadableFiles, type Lost } from "./qpdfJobs";
 
 export interface QpdfRequest {
@@ -57,7 +58,7 @@ self.onmessage = async (event: MessageEvent<QpdfRequest>) => {
     send();
     post({ ok: true, lost: [...lost] });
   } catch (err) {
-    const error = err instanceof Error ? err.message : String(err);
+    const error = await reason(err);
     post({ ok: false, error, code: err instanceof QpdfFailure ? err.code : -1, files: err instanceof UnreadableFiles ? err.files : undefined });
   }
 };

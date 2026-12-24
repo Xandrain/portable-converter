@@ -3,6 +3,7 @@
 import wasmUrl from "@visioncortex/vtracer/pkg/vtracer_wasm_bg.wasm?url";
 import { instantiate } from "vtracer-glue";
 import { fitInside } from "./compressPlan";
+import { reason } from "../download";
 
 export interface VectorizeRequest {
   file: Blob;
@@ -28,6 +29,6 @@ self.onmessage = async (event: MessageEvent<VectorizeRequest>) => {
     const svg = vtracer.vectorize_rgba(new Uint8Array(pixels.buffer), width, height, options);
     self.postMessage({ ok: true, svg } satisfies VectorizeResult);
   } catch (err) {
-    self.postMessage({ ok: false, error: err instanceof Error ? err.message : String(err) } satisfies VectorizeResult);
+    self.postMessage({ ok: false, error: await reason(err) } satisfies VectorizeResult);
   }
 };

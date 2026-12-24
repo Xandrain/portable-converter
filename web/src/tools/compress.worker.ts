@@ -2,6 +2,7 @@
 // with jSquash's Lanczos, encode with MozJPEG, libwebp, libavif or OxiPNG (jSquash,
 // Apache-2.0). Each encoder is loaded the first time it is needed.
 import { fitInside, type CompressRequest, type CompressResult } from "./compressPlan";
+import { reason } from "../download";
 
 async function draw(file: Blob): Promise<ImageData> {
   const bitmap = await createImageBitmap(file);
@@ -77,7 +78,7 @@ self.onmessage = async (event: MessageEvent<CompressRequest>) => {
     (self as unknown as Worker).postMessage(result, [data]);
   } catch (err) {
     const message = err instanceof Error ? err.message : typeof err === "object" && err && "message" in err ? String(err.message) : "";
-    const result: CompressResult = { ok: false, error: message || "This image cannot be read." };
+    const result: CompressResult = { ok: false, error: (await reason(message)) || "This image cannot be read." };
     (self as unknown as Worker).postMessage(result);
   }
 };

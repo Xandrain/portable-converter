@@ -5,6 +5,7 @@
 import * as ortWasm from "onnxruntime-web/wasm";
 import type { InferenceSession, Tensor } from "onnxruntime-common";
 import createPiperPhonemize from "piper-phonemize";
+import { reason } from "../download";
 import { mergeClusters, type Clusters } from "./clusters";
 
 declare const __PIPER_BASE__: string;
@@ -141,9 +142,9 @@ self.onmessage = (event: MessageEvent<PiperRequest>) => {
     load(m.model, m.config);
     Promise.all([voice!.session, voice!.config, phonemizer!]).then(
       () => post({ kind: "ready" }),
-      (error) => post({ kind: "error", error: error instanceof Error ? error.message : String(error) }),
+      async (error) => post({ kind: "error", error: await reason(error) }),
     );
     return;
   }
-  chain = chain.then(() => speak(m.id, m.text, m.speed).catch((error) => post({ kind: "error", id: m.id, error: error instanceof Error ? error.message : String(error) })));
+  chain = chain.then(() => speak(m.id, m.text, m.speed).catch(async (error) => post({ kind: "error", id: m.id, error: await reason(error) })));
 };

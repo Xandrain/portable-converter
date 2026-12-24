@@ -2,6 +2,7 @@
 // 8-bit) with Transformers.js (Apache-2.0) on onnxruntime-web, in a worker. Model and
 // runtime come from this site (R2 and static files), never from Hugging Face or a CDN.
 import { AutoProcessor, env, Florence2ForConditionalGeneration, RawImage, type Florence2Processor, type PreTrainedModel } from "@huggingface/transformers";
+import { reason } from "../download";
 
 declare const __MODELS__: string;
 declare const __ASR_BASE__: string;
@@ -77,6 +78,6 @@ self.onmessage = async (event: MessageEvent<DescribeRequest>) => {
     const text = ocr ? await run(processor, model, raw, "<OCR>") : "";
     post({ kind: "done", id, description, text });
   } catch (error) {
-    post({ kind: "error", id, error: error instanceof Error ? error.message : String(error) });
+    post({ kind: "error", id, error: await reason(error) });
   }
 };

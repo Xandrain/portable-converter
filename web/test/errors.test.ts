@@ -1,7 +1,8 @@
 // What people read when something fails: a reason for every failure we have seen, in the
 // words of each browser and library, and never the wrong one.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { errorText, friendlyError, isDownload, lengthText, Told, unreadable } from "../src/errors";
+import { errorText, reason } from "../src/download";
+import { friendlyError, isDownload, lengthText, Told, unreadable } from "../src/errors";
 import { crash } from "../src/worker";
 import { FR } from "../i18n/fr.mjs";
 
@@ -111,6 +112,38 @@ describe("other failures", () => {
 
   it("gives the length of a file as a person writes it", () => {
     expect([10, 9.98, 62.5, 3723, 0.4].map(lengthText)).toEqual(["0:10", "0:10", "1:02.5", "1:02:03", "0:00.4"].map((d) => `This file is ${d} long.`));
+  });
+
+  describe("a file that the server refused, asking to wait", () => {
+    const wait = "Too many downloads in a short time. Wait a minute, then try again.";
+    const html = "Aborted(CompileError: WebAssembly.instantiate(): expected magic word 00 61 73 6d, found 3c 21 64 6f @+0)";
+    /** What the browser noted: [HTTP status, seconds ago]. */
+    const noted = (...files: [number, number][]) =>
+      vi.spyOn(performance, "getEntriesByType").mockReturnValue(files.map(([responseStatus, ago]) => ({ startTime: performance.now() - ago * 1000, responseStatus }) as never));
+    afterEach(() => vi.restoreAllMocks());
+
+    it("is known by the status in the words, or by the one the browser keeps", () => {
+      expect(read(html)).toBe(NOT_DOWNLOADED);
+      noted([200, 2], [429, 1]);
+      expect(read(html)).toBe(wait);
+      expect(read("Premature end of JPEG file")).toBe("This file can't be read. It may be damaged.");
+    });
+
+    it("is forgotten after a minute", () => {
+      noted([429, 61], [503, 1]);
+      expect(read(html)).toBe(NOT_DOWNLOADED);
+    });
+
+    it("is told by a worker to its page", async () => {
+      expect(await reason(new Error(html))).toBe(html);
+      noted([429, 1]);
+      expect(await reason(new Error(html))).toBe(`HTTP 429: ${html}`);
+      expect(await reason("HTTP 429: /tools/a.onnx")).toBe("HTTP 429: /tools/a.onnx");
+      expect(await reason(new Error("not a JPEG"))).toBe("not a JPEG");
+      expect(await reason(5243960)).toBe("5243960");
+      vi.restoreAllMocks();
+      expect(read(`HTTP 429: ${html}`)).toBe(wait);
+    });
   });
 
   it("finds the text of anything thrown", () => {

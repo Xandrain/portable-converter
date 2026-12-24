@@ -1,7 +1,8 @@
 // A Web Worker and the requests it answers, one at a time. However a request ends (answer,
 // error in the worker, message that cannot be read, Cancel), its promise settles, and a
 // worker that stopped is replaced for the next one: no page waits for a dead worker.
-import { errorText, isDownload, NO_SCRIPT, Told } from "./errors";
+import { errorText } from "./download";
+import { isDownload, NO_SCRIPT, Told } from "./errors";
 
 /** Words of an engine that broke down, not of one that refuses a file: it cannot go on. */
 export const BROKEN = /unreachable|out of bounds|memory|abort|null function|indirect call|call stack|fetch|import|network/i;

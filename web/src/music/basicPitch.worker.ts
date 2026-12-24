@@ -3,6 +3,7 @@
 /// <reference lib="webworker" />
 import * as tf from "@tensorflow/tfjs";
 import { addPitchBendsToNoteEvents, BasicPitch, noteFramesToTime, outputToNotesPoly } from "@spotify/basic-pitch";
+import { reason } from "../download";
 
 declare const __BASIC_PITCH_MODEL__: string;
 
@@ -75,6 +76,6 @@ self.onmessage = async (event: MessageEvent<PitchRequest>) => {
     }
   } catch (error) {
     if (msg.type === "analyse") model = null; // it keeps a download that failed
-    reply({ type: "error", message: error instanceof Error ? error.message : String(error) });
+    reply({ type: "error", message: await reason(error) });
   }
 };

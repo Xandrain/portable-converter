@@ -11,7 +11,7 @@ import { stem } from "../output";
 import { buildCommand, outputDuration, parseProbe, parseProgress, trimWindow } from "./ffmpegArgs";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
-import { Told } from "../errors";
+import { isDownload, Told } from "../errors";
 
 declare const __FFMPEG_WASM__: string;
 
@@ -98,15 +98,17 @@ export const NOT_MEDIA = "Invalid data found when processing input";
 let instance: Promise<FFmpeg> | null = null;
 
 async function load(): Promise<FFmpeg> {
+  const wasmURL = new URL(__FFMPEG_WASM__, location.origin).href;
   try {
     const { FFmpeg } = await import("@ffmpeg/ffmpeg");
     const ff = new FFmpeg();
-    const wasmURL = new URL(__FFMPEG_WASM__, location.origin).href;
     await ff.load({ coreURL: new URL(coreURL, location.href).href, wasmURL });
     return ff;
   } catch (error) {
     instance = null;
-    throw error;
+    // Its worker is in the library, which loses the HTTP status: ask for it.
+    const response = isDownload(error) ? await fetch(wasmURL, { method: "HEAD" }).catch(() => null) : null;
+    throw response?.status === 429 ? new Error("HTTP 429", { cause: error }) : error;
   }
 }
 

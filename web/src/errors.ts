@@ -2,6 +2,7 @@
 // do. Engines fail with their own words ("Premature end of JPEG file", "moov atom not
 // found"); those become one of a few plain messages, and the engine's words stay
 // available as a tooltip for whoever wants the details.
+import { DOWNLOAD, errorText, tooMany } from "./download";
 import { t, timeText, translateMessage } from "./i18n";
 import { FR } from "../i18n/fr.mjs";
 
@@ -25,22 +26,6 @@ export class FileErrors extends Told {
   }
 }
 
-/** The text of anything thrown: Error, string, or an object with a message. */
-export function errorText(err: unknown): string {
-  if (err instanceof Error) return err.message;
-  if (typeof err === "string") return err;
-  if (err && typeof err === "object" && "message" in err && typeof err.message === "string") return err.message;
-  return "";
-}
-
-/**
- * An engine, a model or a voice that was not downloaded, as told by fetch() and import() in
- * Chrome, Firefox and Safari, by Emscripten and by the model libraries. Some only give the
- * HTTP status, or fail on the web page that a server sent instead of the file.
- */
-const DOWNLOAD =
-  /failed to fetch|load failed|network ?error|(internet|network) connection|imported module|module script failed|import ffmpeg|request failed|with status code|status code is not|ok status|HTTP [45]\d\d|\b[45]\d\d : http|fetching of the wasm|expected magic word|match magic number|\\0asm|trying to load file|locate file|access to file|config\.publicPath/i;
-
 /** What to throw for a worker that stops without a word: the browser could not download its script. */
 export const NO_SCRIPT = "Failed to fetch the script of the worker";
 
@@ -48,7 +33,7 @@ export const isDownload = (err: unknown): boolean => !(err instanceof Told) && D
 
 /** The same words for every engine: people do not know their names. */
 function notDownloaded(raw: string): string {
-  if (/(HTTP |code:? |Error:? \(?)429\b/.test(raw)) return t("Too many downloads in a short time. Wait a minute, then try again.");
+  if (tooMany(raw)) return t("Too many downloads in a short time. Wait a minute, then try again.");
   return globalThis.navigator?.onLine === false
     ? t("This tool is not on this device yet. Connect to the internet once: it then works offline.")
     : t("This tool could not be downloaded. Check your connection, then try again.");

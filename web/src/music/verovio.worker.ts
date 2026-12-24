@@ -5,6 +5,7 @@
 import createVerovioModule from "verovio/wasm";
 import * as verovio from "verovio/esm";
 import { VerovioToolkit } from "verovio/esm";
+import { reason } from "../download";
 
 export type ScoreRequest =
   | { type: "load"; id: number; data: string | ArrayBuffer; transpose: string }
@@ -81,6 +82,6 @@ self.onmessage = async (event: MessageEvent<ScoreRequest>) => {
       reply({ type: "mei", id: msg.id, mei: t.getMEI() });
     }
   } catch (error) {
-    reply({ type: "error", id: msg.id, message: error instanceof Error ? error.message : String(error) });
+    reply({ type: "error", id: msg.id, message: await reason(error) });
   }
 };

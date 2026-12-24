@@ -12,6 +12,7 @@ import {
   MagickReadSettings,
 } from "@imagemagick/magick-wasm";
 import wasmUrl from "@imagemagick/magick-wasm/magick.wasm?url";
+import { reason } from "../download";
 import { MAGICK_FORMAT, type JsquashPlan, type MagickPlan } from "./magickPlan";
 
 export interface MagickRequest {
@@ -124,7 +125,6 @@ self.onmessage = async (event: MessageEvent<MagickRequest>) => {
     const out = converted instanceof Uint8Array ? converted : await encodeJsquash(converted, plan.jsquash!);
     (self as unknown as Worker).postMessage({ data: out } satisfies MagickResponse, [out.buffer]);
   } catch (err) {
-    const text = err instanceof Error ? err.message : String(err);
-    (self as unknown as Worker).postMessage({ error: text } satisfies MagickResponse);
+    (self as unknown as Worker).postMessage({ error: await reason(err) } satisfies MagickResponse);
   }
 };

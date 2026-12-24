@@ -4,6 +4,7 @@
 // @ts-expect-error: the Emscripten module has no types of its own
 import createGs from "../../node_modules/@bentopdf/gs-wasm/assets/gs.js";
 import wasmUrl from "../../node_modules/@bentopdf/gs-wasm/assets/gs.wasm?url";
+import { reason } from "../download";
 
 export interface GsRequest {
   file: Blob;
@@ -72,6 +73,6 @@ self.onmessage = async (event: MessageEvent<GsRequest>) => {
     const data = gs.FS.readFile("/out.pdf") as Uint8Array;
     post({ kind: "done", data, damaged }, [data.buffer as ArrayBuffer]);
   } catch (err) {
-    post({ kind: "error", error: err instanceof Error ? err.message : String(err) });
+    post({ kind: "error", error: await reason(err) });
   }
 };

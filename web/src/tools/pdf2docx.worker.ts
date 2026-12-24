@@ -1,6 +1,8 @@
 // PDF to Word: pdf2docx (GPL-3.0) on PyMuPDF (AGPL-3.0), in Python compiled to
 // WebAssembly (Pyodide), packaged by BentoPDF. The same engine as the Windows app.
 // About 55 MB the first time; Pyodide stays loaded for the next files.
+import { reason } from "../download";
+
 declare const __PYODIDE_BASE__: string;
 
 export interface DocxRequest {
@@ -110,6 +112,6 @@ self.onmessage = async (event: MessageEvent<DocxRequest>) => {
     }
     post({ kind: "done", data, pages }, [data.buffer]);
   } catch (err) {
-    post({ kind: "error", error: err instanceof Error ? err.message : String(err) });
+    post({ kind: "error", error: await reason(err) });
   }
 };

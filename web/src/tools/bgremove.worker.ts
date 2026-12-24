@@ -2,6 +2,7 @@
 // (Apache-2.0), on onnxruntime-web, in a worker. Models and runtime are served by this
 // site (resources.json of BGREMOVAL_BASE, see vite.config.ts), never by a CDN.
 import { removeBackground } from "@imgly/background-removal";
+import { reason } from "../download";
 
 declare const __BGREMOVAL_BASE__: string;
 
@@ -30,6 +31,6 @@ self.onmessage = async (event: MessageEvent<BgRequest>) => {
     });
     post({ kind: "done", blob });
   } catch (error) {
-    post({ kind: "error", error: error instanceof Error ? error.message : String(error) });
+    post({ kind: "error", error: await reason(error) });
   }
 };

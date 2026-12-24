@@ -417,6 +417,7 @@ export const FR_PAGES = {
   "Works best on a clear subject. Hair may need touching up.": "Idéal avec un sujet net. Les cheveux peuvent demander une retouche.",
   "JPEG, PNG, WebP": "JPEG, PNG, WebP",
   "JPEG, PNG, WebP, GIF, BMP, AVIF": "JPEG, PNG, WebP, GIF, BMP, AVIF",
+  "JPEG, PNG, WebP, GIF, BMP, TIFF, AVIF": "JPEG, PNG, WebP, GIF, BMP, TIFF, AVIF",
   "Missing fonts are replaced by similar ones.": "Les polices absentes sont remplacées par des polices proches.",
   "PDF, JPEG, PNG, WebP, BMP, GIF, TIFF": "PDF, JPEG, PNG, WebP, BMP, GIF, TIFF",
   "Tick only the languages in the document.": "Cochez seulement les langues du document.",

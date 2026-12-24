@@ -18,7 +18,8 @@
         "@imagemagick/magick-wasm"
       ],
       "usedBy": [
-        "Converters: images, HEIC, ICO"
+        "Converters: images, HEIC, ICO",
+        "Images to PDF and OCR: TIFF files"
       ],
       "licenses": [
         {

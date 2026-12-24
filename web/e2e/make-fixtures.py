@@ -160,6 +160,12 @@ except OSError:
 ImageDraw.Draw(scan).text((40, 100), "Hello scanner 2026", fill="black", font=font)
 scan.save(p("scan.png"))
 
+# Three pages in one TIFF, compressed in a way that Tesseract does not read.
+sheets = [Image.new("L", (1000, 300), "white") for _ in range(3)]
+for sheet, word in zip(sheets, ("First", "Second", "Third")):
+    ImageDraw.Draw(sheet).text((40, 100), f"{word} sheet scanned", fill="black", font=font)
+sheets[0].save(p("scan-3-pages.tiff"), save_all=True, append_images=sheets[1:], compression="tiff_adobe_deflate")
+
 open(p("notes.md"), "w").write("# Title\n\nSome *Markdown* with a [link](https://example.com).\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
 open(p("letter.rtf"), "w").write(r"{\rtf1\ansi{\fonttbl\f0 Helvetica;}\f0\fs24 Hello \b RTF\b0  world.\par}")
 

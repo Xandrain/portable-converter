@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
+import { PDFDocument, type PDFRawStream } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 import { organizePlan, unchanged } from "../src/tools/organizePlan";
+import { plainPng } from "../src/tools/plainPng";
 import { explain, notKept, pageRanges } from "../src/tools/qpdf";
+import { isTiff, pagesOfTiff } from "../src/tools/tiff";
 
 describe("page ranges", () => {
   it("reads what people type", () => {
@@ -44,6 +49,81 @@ describe("qpdf messages", () => {
 });
 
 import { correctFilter, encoderArgs, parseMeasured, TARGETS } from "../src/tools/loudnorm";
+
+describe("TIFF pages", () => {
+  /** A TIFF without pixels: one list of tags per kind of picture (NewSubfileType), null for none. */
+  const tiff = (kinds: (number | null)[], { little = true, big = false, loop = false } = {}) => {
+    const [head, count, entry, link] = big ? [16, 8, 20, 8] : [8, 2, 12, 4];
+    const size = count + 2 * entry + link;
+    const view = new DataView(new ArrayBuffer(head + kinds.length * size));
+    const offset = (at: number, value: number) => (big ? view.setBigUint64(at, BigInt(value), little) : view.setUint32(at, value, little));
+    view.setUint16(0, little ? 0x4949 : 0x4d4d);
+    view.setUint16(2, big ? 43 : 42, little);
+    offset(big ? 8 : 4, head);
+    kinds.forEach((kind, i) => {
+      const at = head + i * size;
+      const tags = kind === null ? [[256, 100]] : [[254, kind], [256, 100]];
+      if (big) offset(at, tags.length);
+      else view.setUint16(at, tags.length, little);
+      tags.forEach(([tag, value], n) => {
+        view.setUint16(at + count + n * entry, tag, little);
+        view.setUint32(at + count + n * entry + (big ? 12 : 8), value, little);
+      });
+      offset(at + count + tags.length * entry, i + 1 < kinds.length ? at + size : loop ? head : 0);
+    });
+    return view.buffer;
+  };
+  it("knows a TIFF by its first bytes", () => {
+    for (const little of [true, false]) for (const big of [true, false]) expect(isTiff(new Uint8Array(tiff([0], { little, big })))).toBe(true);
+    expect(isTiff(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe(false);
+    expect(isTiff(new Uint8Array())).toBe(false);
+  });
+  it("counts the pages, without the small copies and the masks", () => {
+    for (const little of [true, false]) for (const big of [true, false]) expect(pagesOfTiff(tiff([null, 2, 0], { little, big }))).toEqual([0, 1, 2]);
+    expect(pagesOfTiff(tiff([1, 0, 1, 4, 2]))).toEqual([1, 4]);
+    expect(pagesOfTiff(tiff([1]))).toEqual([0]); // alone: it is the page
+    expect(pagesOfTiff(new Uint8Array(readFileSync("e2e/fixtures/scan-3-pages.tiff")).buffer)).toHaveLength(3);
+  });
+  it("survives a damaged file", () => {
+    expect(pagesOfTiff(tiff([0, 0], { loop: true }))).toEqual([0, 1]);
+    expect(pagesOfTiff(tiff([0, 0, 0]).slice(0, 50))).toEqual([0]);
+    expect(pagesOfTiff(tiff([0]).slice(0, 8))).toEqual([]);
+  });
+});
+
+describe("PNG in a PDF", () => {
+  const chunk = (name: string, data: Uint8Array) => {
+    const body = Buffer.concat([Buffer.from(name, "latin1"), data]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body));
+    return Buffer.concat([size, body, sum]);
+  };
+  /** A picture of 9 by 2 dots; its data in two chunks, as in large files. */
+  const png = (bits: number, type: number, row: number, ...more: Buffer[]) => {
+    const pixels = deflateSync(Buffer.alloc(2 * (row + 1), 1));
+    const head = Buffer.from([0, 0, 0, 9, 0, 0, 0, 2, bits, type, 0, 0, 0]);
+    return new Uint8Array(Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", head), ...more, chunk("IDAT", pixels.subarray(0, 5)), chunk("IDAT", pixels.subarray(5)), chunk("IEND", Buffer.alloc(0))]));
+  };
+  const embedded = async (bytes: Uint8Array) => {
+    const pdf = await PDFDocument.create();
+    const { ref, width, height } = plainPng(pdf, bytes);
+    const stream = pdf.context.lookup(ref) as PDFRawStream;
+    return { size: [width, height], dict: stream.dict.toString().replace(/\s+/g, " "), data: Buffer.from(stream.contents) };
+  };
+  it("keeps the bits and the compression of the picture", async () => {
+    const { size, dict, data } = await embedded(png(1, 0, 2));
+    expect(size).toEqual([9, 2]);
+    expect(dict).toContain("/ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 1 /Columns 9 >>");
+    expect(data).toEqual(deflateSync(Buffer.alloc(6, 1)));
+  });
+  it("keeps the colours: palette and profile", async () => {
+    expect((await embedded(png(8, 2, 27))).dict).toContain("/ColorSpace /DeviceRGB /BitsPerComponent 8");
+    expect((await embedded(png(1, 3, 2, chunk("PLTE", Buffer.from([0, 0, 0, 255, 10, 0]))))).dict).toContain("/ColorSpace [ /Indexed /DeviceRGB 1 <000000ff0a00> ]");
+    const profile = chunk("iCCP", Buffer.concat([Buffer.from("wide\0\0", "latin1"), deflateSync(Buffer.from("PROFILE"))]));
+    expect((await embedded(png(8, 2, 27, profile))).dict).toMatch(/\/ColorSpace \[ \/ICCBased \d+ 0 R \]/);
+  });
+});
 
 describe("loudnorm", () => {
   const log = ["[Parsed_loudnorm_0 @ 0x1] ", "{", '\t"input_i" : "-27.61",', '\t"input_tp" : "-4.47",', '\t"input_lra" : "18.06",', '\t"input_thresh" : "-39.20",', '\t"target_offset" : "0.58"', "}"];

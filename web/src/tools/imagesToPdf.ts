@@ -1,10 +1,14 @@
 // Images to PDF (pdf/from-images/): one page per image, in the order of the list.
-// JPEGs go in as they are (no new compression) unless they must be turned upright;
-// PNGs too; other formats are drawn by the browser and stored as PNG.
-import { concatTransformationMatrix, PDFDocument, popGraphicsState, pushGraphicsState } from "@cantoo/pdf-lib";
+// JPEGs go in as they are (no new compression), turned in the page if they must be; PNGs
+// too; other formats are drawn by the browser and stored as PNG. A TIFF gives one page per
+// page (tiff.ts).
+import { concatTransformationMatrix, drawObject, PDFDocument, popGraphicsState, pushGraphicsState } from "@cantoo/pdf-lib";
 import ExifReader from "exifreader";
 import { stem } from "../output";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
+import { plainPng } from "./plainPng";
+import { isTiff, tiffPages } from "./tiff";
+import { FileErrors, friendlyError } from "../errors";
 import { t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -57,32 +61,45 @@ function orientation(bytes: Uint8Array): number {
   }
 }
 
+const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8;
+const isPng = (bytes: Uint8Array) => bytes[0] === 0x89 && bytes[1] === 0x50;
+
+/** The pictures of a file, as JPEG or PNG, with the part of the file done before each one. */
+async function* pictures(file: File): AsyncGenerator<{ bytes: Uint8Array; ofTiff?: boolean; done: number }> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (isTiff(bytes)) {
+    for await (const { picture, index, count } of tiffPages(file, "PNG")) yield { bytes: picture, ofTiff: true, done: index / count };
+  } else yield { bytes: isJpeg(bytes) || isPng(bytes) ? bytes : await asPng(file), done: 0 };
+}
+
 mountTool({
   id: "images-to-pdf",
-  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "avif"],
+  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "avif", "tif", "tiff"],
   zipName: "images.zip",
   reorderable: true,
   settings: () => ({ size: pageSize.value, margin: Number(margin.value) }),
   async runAll(files, s, progress): Promise<ToolOutput[]> {
     const pdf = await PDFDocument.create();
     for (const [i, file] of files.entries()) {
-      progress(i / files.length);
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
-      const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
-      const turn = isJpeg ? orientation(bytes) : 1;
-      const image =
-        isJpeg ? await pdf.embedJpg(bytes)
-        : isPng ? await pdf.embedPng(bytes)
-        : await pdf.embedPng(await asPng(file));
-      const sideways = turn >= 5;
-      const { page, box } = layout(sideways ? image.height : image.width, sideways ? image.width : image.height, s.size, s.margin);
-      const sheet = pdf.addPage(page);
-      if (turn === 1) sheet.drawImage(image, box);
-      else {
-        sheet.pushOperators(pushGraphicsState(), concatTransformationMatrix(...upright(turn, box.x, box.y, box.width, box.height)));
-        sheet.drawImage(image, { x: 0, y: 0, width: 1, height: 1 });
-        sheet.pushOperators(popGraphicsState());
+      try {
+        for await (const { bytes, ofTiff, done } of pictures(file)) {
+          progress((i + done) / files.length);
+          const turn = isJpeg(bytes) ? orientation(bytes) : 1;
+          const image = isJpeg(bytes) ? await pdf.embedJpg(bytes) : ofTiff ? plainPng(pdf, bytes) : await pdf.embedPng(bytes);
+          const sideways = turn >= 5;
+          const { page, box } = layout(sideways ? image.height : image.width, sideways ? image.width : image.height, s.size, s.margin);
+          const sheet = pdf.addPage(page);
+          sheet.pushOperators(
+            pushGraphicsState(),
+            concatTransformationMatrix(...upright(turn, box.x, box.y, box.width, box.height)),
+            drawObject(sheet.node.newXObject("Image", image.ref)),
+            popGraphicsState(),
+          );
+          // Now: else the pixels of every page would wait in memory for save().
+          if ("embed" in image) await image.embed();
+        }
+      } catch (err) {
+        throw new FileErrors(new Map([[i, friendlyError(err, file).text]])); // only its row is marked
       }
     }
     const data = await pdf.save();

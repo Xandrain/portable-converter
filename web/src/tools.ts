@@ -185,7 +185,7 @@ export const TOOLS: Tool[] = [
     name: t("Put images into a PDF"),
     description: t("One page per image."),
     path: href("/tools/pdf/from-images/"),
-    accepts: ["jpg", "png", "webp", "gif", "bmp"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "tiff"],
     keywords: ["images", "image", "photos", "pictures", "scans", "jpg", "png", "to pdf", "make pdf", "create pdf", "combine"],
   },
   {

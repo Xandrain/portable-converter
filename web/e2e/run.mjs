@@ -67,6 +67,7 @@ const CASES = [
   ["organize without a page", "pdf/organize/", ["secret-page.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click('#pages li:nth-child(2) [title="Delete or restore page 2"]'); }, withoutSecret],
   ["split without a page", "pdf/split/", ["secret-page.pdf"], async (p) => { await p.check('input[value="extract"]'); await p.fill("#txt-ranges", "1, 3"); }, withoutSecret],
   ["from-images", "pdf/from-images/", ["photo-gps.jpg", "alpha.png"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["from-images tiff", "pdf/from-images/", ["photo-gps.jpg", "scan-3-pages.tiff"], null, (r) => { const n = pdfText(r).split("/Subtype /Image").length - 1; return n === 4 ? "" : `${n} pictures`; }],
   ["protect", "pdf/protect/", ["one-page.pdf"], async (p) => { await p.fill("#txt-password", "s3cret!"); await p.fill("#txt-confirm", "s3cret!"); }, (r) => (r.text.includes("/Encrypt") ? "" : "not encrypted")],
   ["compress pdf", "pdf/compress/", ["three-pages.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["ocr", "pdf/ocr/", ["scan.png"], null, (r) => (pdfHead(r.head) || /hello/i.test(r.text) ? "" : "no text")],
@@ -230,6 +231,10 @@ const PAGE_CASES = [
     const three = await runTool(p, "fr/pdf/split/", [FX("three-pages.pdf")]);
     const rows = [...one.rows, ...three.rows].join(" / ");
     return rows === "1 fichier, un par page / 3 fichiers, un par page" ? "" : rows;
+  }],
+  ["from-images damaged", "pdf/from-images/", async (p) => {
+    const { rows, bytes } = await runTool(p, "pdf/from-images/", [FX("photo-gps.jpg"), FX("corrupt.jpg"), FX("scan-3-pages.tiff")]);
+    return !bytes && !rows[0] && rows[1] && !rows[2] ? "" : rows.join("|");
   }],
   ["access hub", "accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
   ["access hub fr", "fr/accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],

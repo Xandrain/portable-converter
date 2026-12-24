@@ -379,6 +379,7 @@ export const FR = {
 
   // ---------------------------------------------------------------- licenses page (post-build.mjs)
   "Converters: images, HEIC, ICO": "Convertisseurs : images, HEIC, ICO",
+  "Images to PDF and OCR: TIFF files": "Images en PDF et OCR : fichiers TIFF",
   "ImageMagick, with libheif and libde265": "ImageMagick, avec libheif et libde265",
   "notices": "mentions",
   "Converters: JPEG, WebP and PNG output": "Convertisseurs : sortie JPEG, WebP et PNG",

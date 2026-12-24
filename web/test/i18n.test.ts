@@ -139,6 +139,11 @@ describe("translatePage", () => {
     expect(out).toContain('href="https://haineaux.com/tools/fr/pdf/merge/"');
   });
 
+  it("links to the French page of another site when it has one", () => {
+    const out = translatePage(page('<a href="https://www.europeana.eu/en">JPEG</a><a href="https://openverse.org/">PNG</a>'), "/tools/images/public-domain/", "fr", FR_PAGES);
+    expect(out).toContain('<a href="https://www.europeana.eu/fr">JPEG</a><a href="https://openverse.org/">PNG</a>');
+  });
+
   it("uses the words of the page when they differ", () => {
     expect(translatePage(page("<p>High</p>"), "/tools/images/to-svg/", "fr", dict)).toContain("<p>Élevé</p>");
     expect(translatePage(page("<p>High</p>"), "/tools/images/compress/", "fr", dict)).toContain("<p>Haute</p>");

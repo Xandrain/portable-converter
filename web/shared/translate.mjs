@@ -53,7 +53,9 @@ export function translator(dict, lang, page = "") {
   return { lookup, missing };
 }
 
-function localizeUrl(value, lang) {
+/** A page of the site in `lang`; another site too, when the dictionary knows its page in that language. */
+function localizeUrl(value, lang, dict) {
+  if (/^https:/.test(value) && dict[value]) return dict[value];
   if (value.startsWith(`${ORIGIN}/tools/`)) {
     const path = value.slice(ORIGIN.length);
     return isPage(path) ? ORIGIN + localize(path, lang) : value;
@@ -61,11 +63,11 @@ function localizeUrl(value, lang) {
   return isPage(value) ? localize(value, lang) : value;
 }
 
-function translateTag(tag, lang, lookup) {
+function translateTag(tag, lang, lookup, dict) {
   if (/^<html\b/i.test(tag)) return tag.replace(/\slang="[^"]*"/, ` lang="${lang}"`);
   // Alternate-language links keep their address.
   const keepLinks = /\shreflang="/.test(tag);
-  let out = tag.replace(/\s(href|action)="([^"]*)"/g, (m, name, value) => (keepLinks ? m : ` ${name}="${localizeUrl(value, lang)}"`));
+  let out = tag.replace(/\s(href|action)="([^"]*)"/g, (m, name, value) => (keepLinks ? m : ` ${name}="${localizeUrl(value, lang, dict)}"`));
   out = out.replace(/\s([a-z-]+)="([^"]*)"/g, (m, name, value) => {
     const readable =
       ATTRIBUTES.includes(name) ||
@@ -89,7 +91,7 @@ export function translatePage(html, path, lang, dict) {
     .map((part, i) => {
       if (i % 2 === 0) return lookup(part);
       if (part.startsWith("<!--") || /^<(script|style)\b/i.test(part)) return part;
-      return translateTag(part, lang, lookup);
+      return translateTag(part, lang, lookup, dict);
     })
     .join("");
   if (hasSwitch) out = out.replace(marker, () => langSwitch(path, lang));

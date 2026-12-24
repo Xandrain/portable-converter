@@ -3,16 +3,16 @@ name: Sheet music index
 # Downloads the catalogues of IMSLP, Mutopia and OpenScore (web/scripts/sheet-music/fetch.mjs)
 # into web/data/sheet-music/, commits them when they changed and, on main, redeploys the
 # site (a commit pushed with GITHUB_TOKEN does not start the Web workflow by itself).
-# Every Monday (decided 2026-12-10), by hand, and on a claude/** branch when the script
-# changes (to build the first index while the tool is being written).
+# Every Monday (decided 2026-12-10), and by hand.
+#
+# The Cloudflare token is given only to the step that uploads to R2. The npm packages are
+# installed before it, without their install scripts, and the actions are pinned to a commit
+# (see web.yml).
 
 on:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
-  push:
-    branches: ["claude/**"]
-    paths: ["web/scripts/sheet-music/**", ".github/workflows/sheet-music-index.yml"]
 
 concurrency:
   group: sheet-music-index-${{ github.ref }}
@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Download the catalogues
@@ -38,6 +38,7 @@ jobs:
       # Skipped when the Lieder repository has not changed; needs the Cloudflare secrets of
       # web.yml to upload the file to R2.
       - name: Convert the OpenScore Lieder to MusicXML
+        id: lieder
         if: vars.CLOUDFLARE_ACCOUNT_ID != ''
         run: |
           git clone --depth 1 https://github.com/OpenScore/Lieder /tmp/lieder
@@ -56,21 +57,23 @@ jobs:
             # The AppImage only has the X11 (xcb) Qt plugin: it runs in a virtual screen.
             QT_QPA_PLATFORM=xcb MSCORE=/tmp/squashfs-root/AppRun xvfb-run -a node web/scripts/sheet-music/lieder.mjs /tmp/lieder /tmp/lieder-out || echo "SOME_FAILED=1" >> "$GITHUB_ENV"
           fi
+          if [ -f /tmp/lieder-out/lieder.bin ]; then echo "new=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Install wrangler, for the upload
+        if: steps.lieder.outputs.new == 'yes'
+        working-directory: web
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Upload the Lieder file to R2
-        if: vars.CLOUDFLARE_ACCOUNT_ID != ''
+        if: steps.lieder.outputs.new == 'yes'
         working-directory: web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -f /tmp/lieder-out/lieder.bin ]; then
-            npm ci --no-audit --no-fund
-            node scripts/sheet-music/upload-lieder.mjs /tmp/lieder-out || {
-              # Not uploaded: keep the previous index files, so the site never points to a missing file.
-              git checkout -- data/sheet-music/openscore-files.tsv data/sheet-music/openscore-blob.txt 2>/dev/null || rm -f data/sheet-music/openscore-files.tsv data/sheet-music/openscore-blob.txt
-              echo "SOME_FAILED=1" >> "$GITHUB_ENV"
-            }
-          fi
+          node scripts/sheet-music/upload-lieder.mjs /tmp/lieder-out || {
+            # Not uploaded: keep the previous index files, so the site never points to a missing file.
+            git checkout -- data/sheet-music/openscore-files.tsv data/sheet-music/openscore-blob.txt 2>/dev/null || rm -f data/sheet-music/openscore-files.tsv data/sheet-music/openscore-blob.txt
+            echo "SOME_FAILED=1" >> "$GITHUB_ENV"
+          }
       - name: Commit the changes
         id: commit
         run: |

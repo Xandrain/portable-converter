@@ -113,12 +113,8 @@ mountTool({
       return [{ name: `${base}.txt`, blob: new Blob([texts.join("\n\f\n")], { type: "text/plain" }), note }];
     }
     // The text layers of every page in one PDF, laid over the original pages.
-    const inputs = layers.map((l, i) => ({ name: `t${i}.pdf`, data: new Blob([l as BlobPart]) }));
-    const [text] = await runQpdf({ inputs, args: ["--empty", "--pages", ...layers.flatMap((_, i) => [`/in/t${i}.pdf`, "1"]), "--", "/out/text.pdf"] });
-    const [out] = await runQpdf({
-      inputs: [{ name: "doc.pdf", data: file }, { name: "text.pdf", data: new Blob([text.data as BlobPart]) }],
-      args: ["/in/doc.pdf", "--overlay", "/in/text.pdf", "--", "/out/x.pdf"],
-    });
-    return [{ name: `${base} (searchable).pdf`, blob: pdfBlob(out.data), note }];
+    const text = await runQpdf(layers.map(pdfBlob), { args: ["--empty", "--pages", ...layers.flatMap((_, i) => [`/in/${i}.pdf`, "1"]), "--", "/out/text.pdf"] });
+    const { pdfs } = await runQpdf([file, text.pdfs[0]], { args: ["/in/0.pdf", "--overlay", "/in/1.pdf", "--", "/out/x.pdf"] });
+    return [{ name: `${base} (searchable).pdf`, blob: pdfs[0], note }];
   },
 });

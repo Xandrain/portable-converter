@@ -4,8 +4,8 @@
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { stem } from "../output";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
-import { organizeArgs, unchanged, type PageState } from "./organizePlan";
-import { pdfBlob, qpdfEngine, runQpdf } from "./qpdf";
+import { organizePlan, unchanged, type PageState } from "./organizePlan";
+import { notKept, qpdfEngine, runQpdf } from "./qpdf";
 import { t, tn } from "../i18n";
 import { Told } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
@@ -36,7 +36,7 @@ function render(): void {
   cards.forEach((c, i) => {
     c.li.classList.toggle("deleted", c.deleted);
     c.thumb.style.setProperty("--turn", `${c.rotate}deg`);
-    c.li.querySelector(".page-number")!.textContent = c.deleted ? `Page ${c.source}, deleted` : `Page ${c.source}`;
+    c.li.querySelector(".page-number")!.textContent = c.deleted ? t("Page {n}, deleted", { n: c.source }) : t("Page {n}", { n: c.source });
     c.li.dataset.index = String(i);
   });
   const kept = cards.filter((c) => !c.deleted).length;
@@ -151,7 +151,9 @@ tool = mountTool({
     if (!pages.length) throw new Told(t("Wait for the pages to show."));
     if (unchanged(pages)) throw new Told(t("Nothing changed yet: turn, move or delete pages first."));
     progress(null);
-    const [out] = await runQpdf({ inputs: [{ name: "0.pdf", data: file }], args: organizeArgs(pages, "/in/0.pdf", "/out/x.pdf") });
-    return [{ name: `${stem(file.name)} (organized).pdf`, blob: pdfBlob(out.data), note: `${pages.filter((p) => !p.deleted).length} pages` }];
+    const { range, turns } = organizePlan(pages);
+    const { pdfs, lost } = await runQpdf([file], { take: [range], turns });
+    const kept = pages.filter((p) => !p.deleted).length;
+    return [{ name: `${stem(file.name)} (organized).pdf`, blob: pdfs[0], note: [tn(kept, "{n} page", "{n} pages"), notKept(lost)].filter(Boolean).join(". ") }];
   },
 });

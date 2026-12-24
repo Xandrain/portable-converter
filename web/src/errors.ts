@@ -8,6 +8,13 @@ import { FR } from "../i18n/fr.mjs";
 /** A message already written for the reader, in the page's language: shown as it is. */
 export class Told extends Error {}
 
+/** What is wrong with some files of a run on all of them (merging), by place in the list. */
+export class FileErrors extends Told {
+  constructor(readonly files: Map<number, string>) {
+    super([...files.values()][0]);
+  }
+}
+
 /** The text of anything thrown: Error, string, or an object with a message. */
 export function errorText(err: unknown): string {
   if (err instanceof Error) return err.message;

@@ -9,7 +9,7 @@ import "./tool.css";
 import { fromFileList, type InputFile } from "../files";
 import { dropAnywhere } from "../drop";
 import { Eta } from "../eta";
-import { friendlyError } from "../errors";
+import { FileErrors, friendlyError } from "../errors";
 import { heavyNote, largeFileNote, unsupportedBrowser } from "../limits";
 import { CAN_PICK_FOLDER } from "../device";
 import { shareBeside } from "../share";
@@ -29,7 +29,7 @@ export interface ToolOutput {
   blob: Blob;
   /** The output is the input unchanged (already as small as it gets, nothing to remove). */
   unchanged?: boolean;
-  /** Shown in the Result column instead of the size change. */
+  /** Shown in the Result column instead of the size change; after "Done." for runAll. */
   note?: string;
 }
 
@@ -248,6 +248,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     const sink = new ZipSink();
     const used = new Set<string>();
     let failed = 0;
+    let merged = "";
     let before = 0;
     let after = 0;
     const total = entries.length;
@@ -277,10 +278,13 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
           const outputs = await spec.runAll(files(), settings, progressOf(0, 1));
           await store(outputs, "");
           entries.forEach((e) => setResult(e, t("Done"), "state-done"));
+          merged = [t("Done."), outputs.find((o) => o.note)?.note ?? ""].join(" ").trim();
         } catch (err) {
-          failed = total;
           const { text, details } = friendlyError(err);
-          entries.forEach((e) => setResult(e, text, "state-failed", details));
+          // Only the files at fault are marked, when that is known.
+          const faults = err instanceof FileErrors ? err.files : new Map(entries.map((_, i) => [i, text]));
+          failed = faults.size;
+          entries.forEach((e, i) => setResult(e, faults.get(i) ?? "", faults.has(i) ? "state-failed" : "", details));
         }
       } else {
         for (const [i, entry] of entries.entries()) {
@@ -320,7 +324,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       spec.finished?.(entries.filter((e) => e.outputs).map((e) => ({ file: e.file, outputs: e.outputs! })));
       const ok = total - failed;
       const parts = [];
-      if (ok) parts.push(spec.runAll ? t("Done.") : tn(ok, "{n} of {total} done.", "{n} of {total} done.", { total }));
+      if (spec.runAll) parts.push(...(merged ? [merged] : []));
+      else if (ok) parts.push(tn(ok, "{n} of {total} done.", "{n} of {total} done.", { total }));
       if (failed) parts.push(tn(failed, "{n} failed.", "{n} failed."));
       if (before && after && !spec.runAll && spec.totals !== false) parts.push(`${formatSize(before)} → ${formatSize(after)}.`);
       ui.summary.textContent = parts.join(" ");

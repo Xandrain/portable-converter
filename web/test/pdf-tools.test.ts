@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { organizeArgs, unchanged } from "../src/tools/organizePlan";
-import { explain, pageRanges } from "../src/tools/qpdf";
+import { organizePlan, unchanged } from "../src/tools/organizePlan";
+import { explain, notKept, pageRanges } from "../src/tools/qpdf";
 
 describe("page ranges", () => {
   it("reads what people type", () => {
@@ -20,20 +20,26 @@ describe("page ranges", () => {
 describe("organize", () => {
   const p = (source: number, rotate = 0, deleted = false) => ({ source, rotate, deleted });
   it("keeps the order, drops deleted pages, numbers rotations in the new order", () => {
-    expect(organizeArgs([p(3), p(1, 90), p(2, 0, true), p(4, 180), p(5, 90)], "in.pdf", "out.pdf")).toEqual([
-      "in.pdf", "--pages", ".", "3,1,4,5", "--", "--rotate=+90:2,4", "--rotate=+180:3", "out.pdf",
-    ]);
+    expect(organizePlan([p(3), p(1, 90), p(2, 0, true), p(4, 180), p(5, 90)])).toEqual({
+      range: "3,1,4,5", turns: ["--rotate=+90:2,4", "--rotate=+180:3"],
+    });
   });
   it("refuses an empty document and sees when nothing changed", () => {
-    expect(() => organizeArgs([p(1, 0, true)], "a", "b")).toThrow();
+    expect(() => organizePlan([p(1, 0, true)])).toThrow();
     expect(unchanged([p(1), p(2)])).toBe(true);
     expect(unchanged([p(2), p(1)])).toBe(false);
   });
 });
 
 describe("qpdf messages", () => {
-  it("explains a wrong password", () => {
-    expect(explain("qpdf: /in/0.pdf: invalid password")).toBe("Wrong password.");
+  it("explains what is wrong with a file", () => {
+    expect(explain("qpdf: /in/0.pdf: invalid password")).toBe("This PDF has a password: unlock it first.");
+    expect(explain("qpdf: /in/0.pdf: not a PDF file")).toBe("This file is not a PDF.");
+  });
+  it("says in one sentence what a new PDF does not keep", () => {
+    expect(notKept([])).toBeUndefined();
+    expect(notKept(["bookmarks", "tags"])).toBe("Not kept: the bookmarks of the other PDFs and the accessibility tags.");
+    expect(notKept(["all but pages"])).toContain("Only the pages");
   });
 });
 

@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 
 // Playwright from the project if installed, else the global one.
 const require = createRequire(import.meta.url);
@@ -31,6 +32,24 @@ const jpegHead = (h) => h.startsWith("ffd8ff");
 const pdfHead = (h) => h.startsWith("255044462d"); // %PDF-
 const zipHead = (h) => h.startsWith("504b0304");
 
+/** A PDF as text, its compressed streams included. */
+const pdfText = (r) => {
+  const streams = r.text.split(/\bstream\r?\n/).slice(1).map((s) => {
+    try {
+      return inflateSync(Buffer.from(s, "latin1")).toString("latin1");
+    } catch {
+      return "";
+    }
+  });
+  return [r.text, ...streams].join("\n");
+};
+/** Pages 1 and 3 of secret-page.pdf: all that page 2 had says SECRET, wherever it is kept. */
+const withoutSecret = (r) => {
+  const text = pdfText(r);
+  const missing = ["ONE", "THREE", "Kept title", "KEPT FILE"].filter((s) => !text.includes(s));
+  return missing.length ? `lost: ${missing}` : (/SECRET.{0,20}/.exec(text)?.[0] ?? "");
+};
+
 /** Byte offsets of EXIF GPS / camera strings left in a JPEG. */
 const leaks = (bytes) => ["TestCam", "SERIAL123", "Model X"].filter((s) => Buffer.from(bytes).includes(s));
 
@@ -45,6 +64,8 @@ const CASES = [
   ["merge", "pdf/merge/", ["three-pages.pdf", "one-page.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["split", "pdf/split/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) || pdfHead(r.head) ? "" : "bad")],
   ["organize", "pdf/organize/", ["three-pages.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click("#btn-rotate-all"); }, (r) => (pdfHead(r.head) ? "" : "not pdf")],
+  ["organize without a page", "pdf/organize/", ["secret-page.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click('#pages li:nth-child(2) [title="Delete or restore page 2"]'); }, withoutSecret],
+  ["split without a page", "pdf/split/", ["secret-page.pdf"], async (p) => { await p.check('input[value="extract"]'); await p.fill("#txt-ranges", "1, 3"); }, withoutSecret],
   ["from-images", "pdf/from-images/", ["photo-gps.jpg", "alpha.png"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["protect", "pdf/protect/", ["one-page.pdf"], async (p) => { await p.fill("#txt-password", "s3cret!"); await p.fill("#txt-confirm", "s3cret!"); }, (r) => (r.text.includes("/Encrypt") ? "" : "not encrypted")],
   ["compress pdf", "pdf/compress/", ["three-pages.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
@@ -164,7 +185,52 @@ const stored = (p) =>
 /** In the page: whether dropped files wait in IndexedDB; and makes them older. */
 const HANDED = `new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onupgradeneeded = () => r.result.createObjectStore("handoff"); r.onsuccess = () => { const g = r.result.transaction("handoff").objectStore("handoff").get("files"); g.onsuccess = () => { r.result.close(); resolve(Boolean(g.result)); }; }; })`;
 const AGE = `(minutes) => new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onsuccess = () => { const s = r.result.transaction("handoff", "readwrite").objectStore("handoff"); const g = s.get("files"); g.onsuccess = () => { s.put({ ...g.result, at: Date.now() - minutes * 60000 }, "files").onsuccess = () => { r.result.close(); resolve(); }; }; }; })`;
+/** Runs a tool on these files; the result (or null), the text of each row, the summary. */
+async function runTool(p, path, files, setup) {
+  await p.goto(`${BASE}/tools/${path}`, { waitUntil: "networkidle" });
+  await p.setInputFiles("#pick-files", files);
+  if (setup) await setup();
+  await p.click("#btn-run");
+  await p.waitForFunction(() => document.getElementById("btn-cancel").hidden && document.getElementById("summary").textContent, null, { timeout: 60_000 });
+  return p.evaluate(async () => {
+    const a = document.getElementById("download");
+    return {
+      bytes: a.hidden ? null : [...new Uint8Array(await (await fetch(a.href)).arrayBuffer())],
+      rows: [...document.querySelectorAll("#table tbody tr")].map((tr) => tr.cells[2].textContent),
+      summary: document.getElementById("summary").textContent.replaceAll("\u00A0", " "),
+    };
+  });
+}
 const PAGE_CASES = [
+  ["pdf passwords", "pdf/protect/", async (p) => {
+    const type = (password, ...ids) => async () => { for (const id of ids) await p.fill(id, password); };
+    const twice = type("s3cret!", "#txt-password", "#txt-confirm");
+    const first = await runTool(p, "pdf/protect/", [FX("one-page.pdf")], twice);
+    const locked = { name: "locked.pdf", mimeType: "application/pdf", buffer: Buffer.from(first.bytes) };
+    const again = await runTool(p, "pdf/protect/", [locked], twice);
+    if (!/already has a password.*Unlock a PDF/.test(again.rows[0])) return `protected twice: ${again.rows}`;
+    // Only the row of the PDF at fault is marked.
+    const merge = await runTool(p, "pdf/merge/", [FX("three-pages.pdf"), locked, FX("one-page.pdf")]);
+    if (merge.rows.join("|") !== "|This PDF has a password: unlock it first.|" || merge.summary !== "1 failed.") return `merge: ${merge.rows.join("|")} ${merge.summary}`;
+    const unlock = (file, password) => runTool(p, "pdf/unlock/", [file], type(password, "#txt-password"));
+    for (const [file, password, expected] of [[locked, "", "type it in the settings"], [locked, "no", "Wrong password."], [locked, "s3cret!", "Unlocked"], [FX("one-page.pdf"), "", "was not protected"]]) {
+      const { rows, bytes } = await unlock(file, password);
+      if (!rows[0].includes(expected)) return `unlock ${file.name} "${password}": ${rows}`;
+      if ((bytes === null) !== /Wrong|type it/.test(rows[0])) return `unlock ${file.name} "${password}": result`;
+    }
+    return "";
+  }],
+  ["pdf merge says what is lost", "pdf/merge/", async (p) => {
+    const { summary, bytes } = await runTool(p, "fr/pdf/merge/", [FX("three-pages.pdf"), FX("secret-page.pdf")]);
+    if (!bytes) return "no output";
+    return summary === "Terminé. Non conservés : les signets des autres PDF et les balises d’accessibilité." ? "" : `summary: ${summary}`;
+  }],
+  ["pdf split plural fr", "fr/pdf/split/", async (p) => {
+    const one = await runTool(p, "fr/pdf/split/", [FX("one-page.pdf")]);
+    const three = await runTool(p, "fr/pdf/split/", [FX("three-pages.pdf")]);
+    const rows = [...one.rows, ...three.rows].join(" / ");
+    return rows === "1 fichier, un par page / 3 fichiers, un par page" ? "" : rows;
+  }],
   ["access hub", "accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
   ["access hub fr", "fr/accessibility/", async (p) => ((await p.locator("#group-tools li").count()) >= 5 ? "" : "tools missing")],
   ["read aloud", "accessibility/read-aloud/", async (p) => ((await p.locator("#cmb-voice option").count()) >= 4 ? "" : "no voices")],

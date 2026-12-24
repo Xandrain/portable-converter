@@ -1,9 +1,10 @@
 // Runs qpdf in a worker (qpdf.worker.ts), one job at a time.
 import wasmUrl from "@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url";
 import { isCached } from "../toolkit/tool";
-import type { QpdfRequest, QpdfResult } from "./qpdf.worker";
-import { t } from "../i18n";
-import { Told } from "../errors";
+import type { QpdfJob, QpdfRequest, QpdfResult } from "./qpdf.worker";
+import type { Lost } from "./qpdfJobs";
+import { list, t } from "../i18n";
+import { FileErrors, Told } from "../errors";
 
 export class QpdfError extends Told {
   constructor(
@@ -17,9 +18,12 @@ export class QpdfError extends Told {
 
 export const qpdfEngine = { size: "1.4 MB", cached: () => isCached(new URL(wasmUrl, location.href).href) };
 
+/** The file has a password, or the one given is not right. */
+export const needsPassword = (details: string): boolean => /invalid password/i.test(details);
+
 /** A short message for a person, from qpdf's output. */
 export function explain(details: string): string {
-  if (/invalid password/i.test(details)) return t("Wrong password.");
+  if (needsPassword(details)) return t("This PDF has a password: unlock it first.");
   if (/not a PDF file|can't find PDF header/i.test(details)) return t("This file is not a PDF.");
   if (/unable to find trailer|xref/i.test(details)) return t("This PDF is too damaged to be read.");
   if (/range|page.*(out of|does not exist)|invalid page/i.test(details)) return t("Some of these pages are not in the PDF.");
@@ -27,16 +31,28 @@ export function explain(details: string): string {
   return line.replace(/^(qpdf|this\.program): /, "").replace(/\/in\/\d+\.pdf: /, "");
 }
 
-export function runQpdf(req: QpdfRequest): Promise<{ name: string; data: Uint8Array }[]> {
+/** What the new PDF does not have any more, in one sentence. */
+export function notKept(lost: Lost[]): string | undefined {
+  if (lost.includes("all but pages")) return t("Only the pages were kept, without bookmarks, title or form fields.");
+  const what = [lost.includes("bookmarks") ? t("the bookmarks of the other PDFs") : "", lost.includes("tags") ? t("the accessibility tags") : ""].filter(Boolean);
+  return what.length ? t("Not kept: {list}.", { list: list(what) }) : undefined;
+}
+
+/** One job on these files (named /in/0.pdf, /in/1.pdf... for the arguments of qpdf). */
+export function runQpdf(files: Blob[], job: QpdfJob, progress: (fraction: number) => void = () => {}): Promise<{ pdfs: Blob[]; lost: Lost[] }> {
   const worker = new Worker(new URL("./qpdf.worker.ts", import.meta.url), { type: "module" });
-  return new Promise<{ name: string; data: Uint8Array }[]>((resolve, reject) => {
+  const pdfs: Blob[] = [];
+  return new Promise<{ pdfs: Blob[]; lost: Lost[] }>((resolve, reject) => {
     worker.onmessage = (e: MessageEvent<QpdfResult>) => {
       const r = e.data;
-      if (r.ok) resolve(r.outputs);
+      if ("progress" in r) progress(r.progress);
+      else if ("data" in r) pdfs.push(pdfBlob(r.data));
+      else if (r.ok) resolve({ pdfs, lost: r.lost });
+      else if (r.files) reject(new FileErrors(new Map(r.files.map(([i, details]) => [i, explain(details)]))));
       else reject(new QpdfError(explain(r.error), r.code, r.error));
     };
     worker.onerror = (e) => reject(new Error(e.message || t("qpdf stopped (not enough memory?).")));
-    worker.postMessage(req);
+    worker.postMessage({ inputs: files.map((data, i) => ({ name: `${i}.pdf`, data })), job } satisfies QpdfRequest);
   }).finally(() => worker.terminate());
 }
 

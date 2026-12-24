@@ -1,6 +1,6 @@
 """Small test files for the end-to-end checks (e2e/run.mjs): one normal file per tool
 and the edge cases (empty, corrupt, wrong extension, no extension, odd name, EXIF/GPS,
-rotated photo, transparency). Run once: python3 e2e/make-fixtures.py (needs Pillow and
+rotated photo, transparency, a PDF page held by the rest of its document). Run once: python3 e2e/make-fixtures.py (needs Pillow and
 ffmpeg). The results are committed, so the checks do not need these tools."""
 import io, os, struct, subprocess, zipfile
 from PIL import Image, ImageDraw
@@ -44,32 +44,111 @@ open(p("logo.svg"), "w").write(
     '<metadata>Inkscape stuff</metadata><circle cx="50.000000" cy="50.000000" r="40.000000" fill="#2a7"/></svg>\n')
 
 
+def assemble(objs, version="1.4", trailer=""):
+    """The bytes of a PDF: objs[n] is the body of object n, 1 the catalog."""
+    out = io.BytesIO()
+    out.write(f"%PDF-{version}\n".encode())
+    offsets = {}
+    for n in sorted(objs):
+        offsets[n] = out.tell()
+        out.write(f"{n} 0 obj\n{objs[n]}\nendobj\n".encode("latin-1"))
+    xref, size = out.tell(), max(objs) + 1
+    out.write(f"xref\n0 {size}\n0000000000 65535 f \n".encode())
+    for n in range(1, size):
+        out.write(f"{offsets[n]:010d} 00000 n \n".encode() if n in offsets else b"0000000000 00000 f \n")
+    out.write(f"trailer\n<< /Size {size} /Root 1 0 R{trailer} >>\nstartxref\n{xref}\n%%EOF\n".encode())
+    return out.getvalue()
+
+
+def stream(data, entries=""):
+    return f"<< /Length {len(data)}{entries} >>\nstream\n{data}\nendstream"
+
+
 def pdf(text, pages=1):
     """A tiny PDF with one line of real text per page (Helvetica)."""
-    objs = ["<< /Type /Catalog /Pages 2 0 R >>", None, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    objs = {1: "<< /Type /Catalog /Pages 2 0 R >>", 3: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"}
     kids = []
     for i in range(pages):
-        stream = f"BT /F1 24 Tf 72 720 Td ({text} - page {i + 1}) Tj ET".encode()
-        objs.append(f"<< /Length {len(stream)} >>\nstream\n{stream.decode()}\nendstream")
-        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {len(objs)} 0 R /Resources << /Font << /F1 3 0 R >> >> >>")
-        kids.append(len(objs))
-    objs[1] = f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] /Count {pages} >>"
-    out = io.BytesIO()
-    out.write(b"%PDF-1.4\n")
-    offsets = []
-    for n, body in enumerate(objs, 1):
-        offsets.append(out.tell())
-        out.write(f"{n} 0 obj\n{body}\nendobj\n".encode())
-    xref = out.tell()
-    out.write(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode())
-    for o in offsets:
-        out.write(f"{o:010d} 00000 n \n".encode())
-    out.write(f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode())
-    return out.getvalue()
+        n = 4 + 2 * i
+        objs[n] = stream(f"BT /F1 24 Tf 72 720 Td ({text} - page {i + 1}) Tj ET")
+        objs[n + 1] = f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {n} 0 R /Resources << /Font << /F1 3 0 R >> >> >>"
+        kids.append(n + 1)
+    objs[2] = f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] /Count {pages} >>"
+    return assemble(objs)
+
+
+def secret_page():
+    """Three pages. All that is on page 2 says SECRET, and page 2 is held by everything that can
+    hold a page: shared resources, bookmarks, named places, a form over the three pages, tags,
+    notes, an attached file, thumbnails, private data. Without page 2, no SECRET may be left."""
+    kind = lambda type, subtype, more="": f" /Type /{type} /Subtype /{subtype}{more}"
+    o = {
+        1: "<< /Type /Catalog /Pages 2 0 R /Outlines 20 0 R /AcroForm 30 0 R /StructTreeRoot 40 0 R /MarkInfo << /Marked true >> /Metadata 80 0 R"
+           " /Dests << /old [4 0 R /Fit] /SECRET-old [5 0 R /Fit] >> /OpenAction [5 0 R /Fit] /Threads [70 0 R] /PieceInfo << /App << /Private 18 0 R >> >>"
+           " /Names << /Dests << /Names [(SECRET place) [5 0 R /Fit] (end) << /D [6 0 R /Fit] >> (start) [4 0 R /Fit]] >>"
+           " /EmbeddedFiles << /Names [(SECRET.txt) 62 0 R (kept.txt) 60 0 R] >> >> >>",
+        # one list of pictures and fonts for every page, as many programs write it
+        2: "<< /Type /Pages /Kids [4 0 R 5 0 R 6 0 R] /Count 3 /MediaBox [0 0 595 842] /Resources 3 0 R >>",
+        3: "<< /Font << /F1 7 0 R >> /XObject << /Im1 11 0 R /Im2 12 0 R /Im3 13 0 R /Fm2 14 0 R >> >>",
+        4: "<< /Type /Page /Parent 2 0 R /Contents 8 0 R /StructParents 0 /Annots [31 0 R 50 0 R 51 0 R 52 0 R] >>",
+        5: "<< /Type /Page /Parent 2 0 R /Contents 9 0 R /StructParents 1 /Annots [32 0 R 53 0 R 54 0 R] /B [72 0 R] /Thumb 15 0 R /Metadata 16 0 R"
+           " /PieceInfo << /App << /Private 17 0 R >> >> >>",
+        6: "<< /Type /Page /Parent 2 0 R /Contents 10 0 R /StructParents 2 /Annots [33 0 R] /B [73 0 R] >>",
+        7: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        14: stream("BT /F1 12 Tf 72 500 Td (SECRET drawing) Tj ET", kind("XObject", "Form", " /BBox [0 0 595 842] /Resources << /Font << /F1 7 0 R >> >>")),
+        15: stream(("SECRET thumbnail" * 12)[:192], " /Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8"),
+        16: stream("<x>SECRET description</x>", kind("Metadata", "XML")),
+        17: stream("SECRET private data of the page"), 18: stream("SECRET private data of the document"),
+        # bookmarks: under a page that goes, one that stays; and the other way round
+        20: "<< /Type /Outlines /First 21 0 R /Last 25 0 R /Count 6 >>",
+        21: "<< /Title (One) /Parent 20 0 R /Next 22 0 R /Dest [4 0 R /Fit] /First 26 0 R /Last 26 0 R /Count 1 >>",
+        22: "<< /Title (SECRET chapter) /Parent 20 0 R /Prev 21 0 R /Next 24 0 R /Dest [5 0 R /Fit] /First 23 0 R /Last 23 0 R /Count 1 >>",
+        23: "<< /Title (Three) /Parent 22 0 R /A << /S /GoTo /D (end) >> >>",
+        24: "<< /Title (SECRET by name) /Parent 20 0 R /Prev 22 0 R /Next 25 0 R /Dest (SECRET place) >>",
+        25: "<< /Title (Site) /Parent 20 0 R /Prev 24 0 R /A << /S /URI /URI (https://example.org/) >> >>",
+        26: "<< /Title (SECRET part) /Parent 21 0 R /A << /S /GoTo /D /SECRET-old >> >>",
+        # a form whose fields have one parent over the three pages, and the same form in XFA
+        30: "<< /Fields [34 0 R] /CO [31 0 R 32 0 R] /DR << /Font << /Helv 7 0 R >> >> /DA (/Helv 0 Tf 0 g) /XFA 38 0 R >>",
+        34: "<< /T (form) /Kids [31 0 R 32 0 R 33 0 R] >>", 38: stream("<data>SECRET answer</data>"),
+        # tags: a section over pages 1 and 2 with a paragraph across them, page 3 on its own
+        40: "<< /Type /StructTreeRoot /K 41 0 R /ParentTree 49 0 R /IDTree << /Names [(SECRET id) 45 0 R (three) 47 0 R] >> >>",
+        41: "<< /Type /StructElem /S /Document /P 40 0 R /K [42 0 R 45 0 R 47 0 R] >>",
+        42: "<< /Type /StructElem /S /Sect /P 41 0 R /T (SECRET section) /K [43 0 R 44 0 R] >>",
+        43: "<< /Type /StructElem /S /P /P 42 0 R /Pg 4 0 R /ActualText (SECRET text over two pages) /K [0 << /Type /MCR /Pg 5 0 R /MCID 0 >>] >>",
+        44: "<< /Type /StructElem /S /Figure /P 42 0 R /Pg 5 0 R /Alt (SECRET picture) /K 1 >>",
+        45: "<< /Type /StructElem /S /Annot /P 41 0 R /ID (SECRET id) /Alt (SECRET note) /K << /Type /OBJR /Pg 5 0 R /Obj 53 0 R >> >>",
+        47: "<< /Type /StructElem /S /P /P 41 0 R /Pg 6 0 R /ID (three) /Alt (Page three) /K [0 1] >>",
+        49: "<< /Nums [0 [43 0 R 43 0 R] 1 [43 0 R 44 0 R] 2 [47 0 R 47 0 R] 9 45 0 R] >>",
+        # page 1 mentions page 2: two links, and a button that hides its note
+        50: "<< /Type /Annot /Subtype /Link /Rect [72 300 200 320] /Dest [5 0 R /Fit] >>",
+        51: "<< /Type /Annot /Subtype /Link /Rect [72 330 200 350] /A << /S /GoTo /D (SECRET place) >> >>",
+        52: "<< /Type /Annot /Subtype /Link /Rect [72 360 200 380] /A << /S /Hide /T [53 0 R] >> >>",
+        53: "<< /Type /Annot /Subtype /Text /Rect [400 700 420 720] /P 5 0 R /Contents (SECRET note) /StructParent 9 >>",
+        54: "<< /Type /Annot /Subtype /FileAttachment /Rect [400 600 420 620] /P 5 0 R /FS 62 0 R /Contents (SECRET file) >>",
+        60: "<< /Type /Filespec /F (kept.txt) /EF << /F 61 0 R >> >>", 61: stream("KEPT FILE", " /Type /EmbeddedFile"),
+        62: "<< /Type /Filespec /F (SECRET.txt) /EF << /F 63 0 R >> >>", 63: stream("SECRET file", " /Type /EmbeddedFile"),
+        70: "<< /Type /Thread /F 72 0 R /I << /Title (SECRET thread) >> >>",
+        72: "<< /Type /Bead /T 70 0 R /N 73 0 R /V 73 0 R /P 5 0 R /R [0 0 9 9] >>", 73: "<< /Type /Bead /T 70 0 R /N 72 0 R /V 72 0 R /P 6 0 R /R [0 0 9 9] >>",
+        # Illustrator and InDesign put a picture of the first page here
+        80: stream('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about=""'
+                   ' xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:xmpGImg="http://ns.adobe.com/xap/1.0/g/img/">'
+                   '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">Kept title</rdf:li></rdf:Alt></dc:title><xmp:Thumbnails><rdf:Alt><rdf:li rdf:parseType="Resource">'
+                   '<xmpGImg:image>SECRET</xmpGImg:image></rdf:li></rdf:Alt></xmp:Thumbnails></rdf:Description></rdf:RDF></x:xmpmeta>', kind("Metadata", "XML")),
+        95: "<< /Title (Kept title) /Author (Kept author) >>",
+    }
+    for i, word in enumerate(["ONE", "SECRET", "THREE"]):
+        more = " /Fm2 Do" if i == 1 else ""
+        o[8 + i] = stream(f"/P << /MCID 0 >> BDC BT /F1 24 Tf 72 720 Td ({word}) Tj ET EMC /Figure << /MCID 1 >> BDC q 60 0 0 60 72 600 cm /Im{i + 1} Do Q EMC{more}")
+        o[11 + i] = stream((f"{word} picture " * 20)[:192], kind("XObject", "Image", " /Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8"))
+        o[31 + i] = (f"<< /Type /Annot /Subtype /Widget /FT /Tx /Parent 34 0 R /T ({word} field) /V ({word} answer) /P {4 + i} 0 R /Rect [72 400 300 420]"
+                     f" /DA (/Helv 12 Tf 0 g) /AP << /N {35 + i} 0 R >> >>")
+        o[35 + i] = stream(f"/Tx BMC BT /Helv 12 Tf 2 4 Td ({word} answer) Tj ET EMC", kind("XObject", "Form", " /BBox [0 0 228 20] /Resources << /Font << /Helv 7 0 R >> >>"))
+    return assemble(o, "1.7", " /Info 95 0 R")
 
 
 open(p("three-pages.pdf"), "wb").write(pdf("Hello from the test", 3))
 open(p("one-page.pdf"), "wb").write(pdf("Second file", 1))
+open(p("secret-page.pdf"), "wb").write(secret_page())
 
 # A scan: a picture of text, for OCR.
 scan = Image.new("RGB", (1000, 300), "white")

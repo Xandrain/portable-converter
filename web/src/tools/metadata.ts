@@ -1,8 +1,9 @@
 // Remove metadata (images/remove-metadata/): ExifReader says what the file holds, strip.ts
-// cuts it out without re-encoding the picture.
+// cuts it out without re-encoding the picture, and ExifReader reads the result again.
 import ExifReader from "exifreader";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
-import { strip } from "./strip";
+import { extras, notClean, orientationOf, strip, type Extra } from "./strip";
+import { cutNote, inspect } from "../inspect";
 import { list, t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -10,6 +11,21 @@ const keepProfile = $<HTMLInputElement>("chk-profile");
 const keepRotation = $<HTMLInputElement>("chk-rotation");
 
 type Tags = ReturnType<typeof ExifReader.load> & Record<string, Record<string, { description?: string; value?: unknown }> | undefined>;
+
+function read(bytes: Uint8Array): Tags {
+  try {
+    return ExifReader.load(bytes.buffer as ArrayBuffer, { expanded: true }) as Tags;
+  } catch {
+    return {} as Tags; // no metadata block ExifReader knows
+  }
+}
+
+/** What goes away with the metadata although it is a picture or a video. */
+const EXTRAS: Record<Extra, string> = {
+  video: t("the video of the motion photo"),
+  hdr: t("the HDR brightness map"),
+  picture: t("a second picture"),
+};
 
 /** What a person would recognise in the metadata: "GPS position", "camera (Canon EOS R5)"... */
 export function found(tags: Tags): string[] {
@@ -40,18 +56,19 @@ mountTool({
   zipName: "without-metadata.zip",
   totals: false,
   settings: () => ({ keepProfile: keepProfile.checked, keepRotation: keepRotation.checked }),
+  check: async (file) => ((await inspect(file)).cut ? cutNote() : ""),
   async run(file, s): Promise<ToolOutput[]> {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    let tags: Tags = {} as Tags;
-    try {
-      tags = ExifReader.load(bytes.buffer, { expanded: true }) as Tags;
-    } catch {
-      // No metadata block ExifReader knows: strip anyway.
-    }
-    const orientation = s.keepRotation ? Number(tags.exif?.Orientation?.value ?? 1) : undefined;
-    const stripped = strip(bytes, { keepProfile: s.keepProfile, orientation });
-    const what = found(tags);
-    const note = what.length ? t("Removed: {list}", { list: list(what) }) : stripped.length < bytes.length ? t("Removed: other metadata") : t("Nothing to remove");
-    return [{ name: file.name, blob: new Blob([stripped as BlobPart], { type: file.type }), note }];
+    const what = found(read(bytes));
+    const stripped = strip(bytes, { keepProfile: s.keepProfile, orientation: s.keepRotation ? orientationOf(bytes) : undefined });
+    // Checked by a reader that did not write the file: nothing left but the rotation.
+    const { exif, gps, xmp, iptc } = read(stripped);
+    if (gps || xmp || iptc || Object.keys(exif ?? {}).some((name) => name !== "Orientation")) throw notClean();
+    const more = extras(bytes).map((x) => EXTRAS[x]);
+    const notes = [
+      what.length || more.length ? t("Removed: {list}", { list: list(what.length ? what : more) }) : stripped.length < bytes.length ? t("Removed: other metadata") : t("Nothing to remove"),
+      what.length && more.length ? t("Also removed: {list}", { list: list(more) }) : "",
+    ].filter(Boolean);
+    return [{ name: file.name, blob: new Blob([stripped as BlobPart], { type: file.type }), note: notes.join(". ") }];
   },
 });

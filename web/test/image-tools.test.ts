@@ -1,11 +1,16 @@
 // Image tools: metadata removal (byte level), compression plan, partials.
 import { describe, expect, it } from "vitest";
-import { orientationSegment, strip, stripFormat } from "../src/tools/strip";
+import { readFileSync } from "node:fs";
+import ExifReader from "exifreader";
+import { find } from "../src/bytes";
+import { animation, inspect, isCut, keepsMoving, tiffPages } from "../src/inspect";
+import { extras, orientationOf, orientationSegment, strip, stripFormat } from "../src/tools/strip";
 import { fitInside, inputType, planFor } from "../src/tools/compressPlan";
 import { expandPartials } from "../shared/partials.mjs";
 
 const seg = (marker: number, body: number[]) => [0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff, ...body];
 const text = (s: string) => [...s].map((c) => c.charCodeAt(0));
+const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`../e2e/fixtures/${name}`, import.meta.url)));
 
 function jpeg(): Uint8Array {
   return new Uint8Array([
@@ -67,6 +72,95 @@ describe("strip metadata", () => {
 
   it("refuses other files", () => {
     expect(() => strip(new Uint8Array([1, 2, 3, 4]), { keepProfile: true })).toThrow();
+    expect(() => strip(fixture("corrupt.jpg"), { keepProfile: true })).toThrow("damaged");
+  });
+
+  it("keeps only the first picture of a motion photo and says what goes", () => {
+    const motion = fixture("motion.jpg");
+    const out = strip(motion, { keepProfile: true, orientation: orientationOf(motion) });
+    expect(orientationOf(motion)).toBe(6);
+    expect(orientationOf(out)).toBe(6);
+    expect(["TestCam", "ftyp", "+49.60"].map((s) => find(out, s))).toEqual([-1, -1, -1]);
+    expect(Object.keys(ExifReader.load(out.buffer as ArrayBuffer, { expanded: true }).exif ?? {})).toEqual(["Orientation"]);
+    expect(extras(motion)).toEqual(["picture", "video"]);
+    expect(extras(out)).toEqual([]);
+  });
+
+  it("tells an HDR brightness map from a second picture", () => {
+    const map = new Uint8Array([0xff, 0xd8, ...seg(0xe1, text('http://ns.adobe.com/xap/1.0/\0<x hdrgm:Version="1.0"/>')), 0xff, 0xda, 0, 2, 1, 0xff, 0xd9]);
+    expect(extras(new Uint8Array([...jpeg(), ...map]))).toEqual(["hdr"]);
+    expect(extras(new Uint8Array([...jpeg(), ...jpeg()]))).toEqual(["picture"]);
+    expect(extras(new Uint8Array([...jpeg(), ...text("SEFT, a few words of a phone")]))).toEqual([]);
+  });
+
+  it("drops the small copy inside a JFIF header", () => {
+    const jfif = [...text("JFIF"), 0, 1, 1, 0, 0, 1, 0, 1, 2, 1, 9, 9, 9, 8, 8, 8];
+    const out = strip(new Uint8Array([0xff, 0xd8, ...seg(0xe0, jfif), 0xff, 0xda, 0, 2, 1, 0xff, 0xd9]), { keepProfile: true });
+    expect([...out]).toEqual([0xff, 0xd8, ...seg(0xe0, [...jfif.slice(0, 12), 0, 0]), 0xff, 0xda, 0, 2, 1, 0xff, 0xd9]);
+  });
+
+  it("gives no file when a trace of metadata stays", () => {
+    const hidden = new Uint8Array([0xff, 0xd8, ...seg(0xe2, text("ICC_PROFILE\0\x01\x01<x:xmpmeta/>")), 0xff, 0xda, 0, 2, 1, 0xff, 0xd9]);
+    expect(() => strip(hidden, { keepProfile: true })).toThrow("no file was made");
+    expect(strip(hidden, { keepProfile: false }).length).toBe(9);
+  });
+
+  it("writes back the orientation of a PNG and of a WebP", () => {
+    const tiff = [...orientationSegment(6).slice(10)];
+    const png = fixture("alpha.png");
+    const turned = new Uint8Array([...png.slice(0, 33), 0, 0, 0, tiff.length, ...text("eXIf"), ...tiff, 0, 0, 0, 0, ...png.slice(33)]);
+    expect(orientationOf(turned)).toBe(6);
+    const out = strip(turned, { keepProfile: true, orientation: 6 });
+    expect(orientationOf(out)).toBe(6);
+    expect(out.length).toBe(turned.length); // the same block, with its checksum
+    expect(strip(turned, { keepProfile: true })).toEqual(png);
+    const webp = fixture("animated.webp");
+    const cleaned = strip(webp, { keepProfile: true, orientation: 8 });
+    expect(orientationOf(cleaned)).toBe(8);
+    expect(cleaned[20]).toBe(webp[20] | 0x08);
+    expect(animation(cleaned)).toEqual(animation(webp));
+  });
+
+  it("blanks the EXIF of an AVIF where it is", () => {
+    const at = (b: Uint8Array) => find(b, "TestCam");
+    const avif = fixture("light-gps.avif");
+    expect(at(avif)).toBeGreaterThan(0);
+    const out = strip(avif, { keepProfile: true });
+    expect([out.length, at(out)]).toEqual([avif.length, -1]);
+  });
+});
+
+describe("what a file holds", () => {
+  it("finds a photo cut short, and only that", async () => {
+    const photo = fixture("photo-gps.jpg");
+    expect(isCut(fixture("cut.jpg"))).toBe(true);
+    expect(isCut(photo.slice(0, -2))).toBe(true);
+    expect((await inspect(new Blob([fixture("cut.jpg")]))).cut).toBe(true);
+    // Zeros where the end should be: a copy that stopped.
+    expect((await inspect(new Blob([fixture("cut.jpg"), new Uint8Array(500)]))).cut).toBe(true);
+    // Healthy: as it is, a motion photo, bytes after the end, one that is no JPEG inside.
+    for (const parts of [[photo], [fixture("motion.jpg")], [photo, new Uint8Array(500)], [photo, new Uint8Array(500).fill(0xff)], [fixture("corrupt.jpg")]]) {
+      expect((await inspect(new Blob(parts as BlobPart[]))).cut).toBe(false);
+    }
+  });
+
+  it("counts the frames of an animation", async () => {
+    for (const name of ["animated.gif", "animated.webp", "animated.png"]) expect((await inspect(new Blob([fixture(name)]))).animation, name).toEqual({ frames: 6, width: 120, height: 80 });
+    expect((await inspect(new Blob([fixture("animated.avif")]))).animation?.frames).toBe(6);
+    for (const name of ["alpha.png", "small.webp", "photo-gps.jpg", "scan.png"]) expect((await inspect(new Blob([fixture(name)]))).animation, name).toBeNull();
+  });
+
+  it("keeps an animation moving between GIF and WebP, up to a size", () => {
+    const a = { frames: 100, width: 600, height: 400 };
+    expect(keepsMoving(a, "gif", "webp")).toBe(true);
+    expect(keepsMoving(a, "gif", "png")).toBe(false);
+    expect(keepsMoving(a, "png", "webp")).toBe(false);
+    expect(keepsMoving({ ...a, frames: 1000 }, "gif", "webp")).toBe(false);
+  });
+
+  it("finds the pages of a TIFF, not its smaller copies", () => {
+    expect(tiffPages(fixture("pages.tiff"))).toEqual([0, 2, 3]);
+    expect(tiffPages(new Uint8Array([0x49, 0x49, 0x2a, 0, 99, 0, 0, 0]))).toEqual([0]);
   });
 });
 

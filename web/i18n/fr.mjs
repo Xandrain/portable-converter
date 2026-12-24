@@ -180,6 +180,9 @@ export const FR = {
   "PNG stays lossless: the pixels are kept exactly, only the file gets smaller.":
     "Le PNG reste sans perte : les pixels sont gardés à l’identique, seul le fichier s’allège.",
   "This image cannot be read.": "Cette image ne peut pas être lue.",
+  "Incomplete photo: the end of the file is missing.": "Photo incomplète : la fin du fichier manque.",
+  "Animation: only the first frame is kept.": "Animation : seule la première image est gardée.",
+  "This animation is too large: only the first frame is kept.": "Animation trop lourde : seule la première image est gardée.",
   "The tracer stopped (image too big?).": "La vectorisation s’est arrêtée (image trop grande ?).",
   "{name} and its SVG": "{name} et son SVG",
   "Downloading the model: {loaded} of {total}…": "Téléchargement du modèle : {loaded} sur {total}…",
@@ -203,6 +206,12 @@ export const FR = {
   "a hidden preview image": "une image d’aperçu cachée",
   "Removed: {list}": "Retiré : {list}",
   "Removed: other metadata": "Retiré : d’autres métadonnées",
+  "Also removed: {list}": "Retiré aussi : {list}",
+  "the video of the motion photo": "la vidéo de la photo animée",
+  "the HDR brightness map": "la carte de luminosité HDR",
+  "a second picture": "une seconde image",
+  "Some metadata could not be removed, so no file was made. “Compress an image” rewrites the picture without it.":
+    "Des métadonnées n’ont pas pu être retirées : aucun fichier n’a été créé. « Compresser une image » réécrit l’image sans elles.",
   "Nothing to remove": "Rien à retirer",
 
   // ---------------------------------------------------------------- PDF

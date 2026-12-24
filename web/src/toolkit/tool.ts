@@ -31,6 +31,10 @@ export interface ToolOutput {
   unchanged?: boolean;
   /** Shown in the Result column instead of the size change; after "Done." for runAll. */
   note?: string;
+  /** Not all of what was in the file (one frame of an animation): no size is compared. */
+  partial?: boolean;
+  /** What `check` said no longer holds for this result ("" for nothing to say). */
+  caution?: string;
 }
 
 export type Progress = (fraction: number | null) => void;
@@ -44,10 +48,12 @@ export interface ToolSpec<S> {
   zipName: string;
   /** The page's settings, read when the run starts. */
   settings: () => S;
-  /** One file in, its results out. */
-  run?: (file: File, settings: S, progress: Progress) => Promise<ToolOutput[]>;
+  /** One file in, its results out. `signal`: the person pressed Cancel. */
+  run?: (file: File, settings: S, progress: Progress, signal: AbortSignal) => Promise<ToolOutput[]>;
   /** Every file at once (merging): replaces run. */
   runAll?: (files: File[], settings: S, progress: Progress) => Promise<ToolOutput[]>;
+  /** What the person should know about a file before the start ("Incomplete photo..."), or "". */
+  check?: (file: File) => Promise<string>;
   /** Called when the list changes (to show what was found in the files, enable settings...). */
   listChanged?: (files: File[]) => void;
   /** Size of the engine downloaded on first use, shown until it is cached ("4 MB"). */
@@ -70,6 +76,8 @@ interface Entry {
   folder: string;
   row: HTMLTableRowElement;
   outputs?: ToolOutput[];
+  /** From `check`: stays under the result. */
+  caution?: string;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -126,7 +134,8 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   let entries: Entry[] = [];
   let nextId = 1;
   let running = false;
-  let cancelled = false;
+  let cancel = new AbortController();
+  let checking = Promise.resolve();
   let downloadUrl: string | null = null;
   let results: { name: string; blob: Blob }[] = [];
 
@@ -134,9 +143,24 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
 
   function setResult(entry: Entry, text: string, cls = "", details = ""): void {
     const cell = entry.row.cells[2];
-    cell.textContent = text;
+    cell.replaceChildren(text);
+    showCaution(entry);
     cell.className = cls;
     cell.title = details;
+  }
+
+  function showCaution(entry: Entry): void {
+    const caution = entry.outputs?.[0]?.caution ?? entry.caution;
+    if (caution) entry.row.cells[2].append(el("div", { className: "caution" }, caution));
+  }
+
+  /** Reads the new files one after the other, while the person chooses the settings. */
+  async function checkFiles(): Promise<void> {
+    for (const entry of entries) {
+      if (entry.caution !== undefined) continue;
+      entry.caution = await spec.check!(entry.file).catch(() => "");
+      showCaution(entry);
+    }
   }
 
   async function addInputs(found: InputFile[]): Promise<void> {
@@ -194,6 +218,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     if (!ok.length) return;
     void keepOffline();
     changed();
+    if (spec.check) checking = checking.then(checkFiles);
   }
 
   function resetResults(): void {
@@ -242,11 +267,12 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     }
     resetResults();
     running = true;
-    cancelled = false;
+    cancel = new AbortController();
     ui.btnRun.disabled = ui.btnClear.disabled = true;
     ui.btnCancel.hidden = false;
     const sink = new ZipSink();
     const used = new Set<string>();
+    let done = 0;
     let failed = 0;
     let merged = "";
     let before = 0;
@@ -266,7 +292,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       for (const o of outputs) {
         const path = uniquePath(folder ? `${folder}/${o.name}` : o.name, used);
         results.push({ name: path.split("/").pop()!, blob: o.blob });
-        after += o.blob.size;
+        if (!o.partial) after += o.blob.size;
         await sink.write(path, o.blob);
       }
     };
@@ -277,6 +303,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
           before = entries.reduce((s, e) => s + e.file.size, 0);
           const outputs = await spec.runAll(files(), settings, progressOf(0, 1));
           await store(outputs, "");
+          done = total;
           entries.forEach((e) => setResult(e, t("Done"), "state-done"));
           merged = [t("Done."), outputs.find((o) => o.note)?.note ?? ""].join(" ").trim();
         } catch (err) {
@@ -288,21 +315,27 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
         }
       } else {
         for (const [i, entry] of entries.entries()) {
-          if (cancelled) {
+          if (cancel.signal.aborted) {
             setResult(entry, t("Cancelled"));
             continue;
           }
           setResult(entry, t("Working…"));
           try {
             if (!entry.file.size) throw new Error("empty");
-            const outputs = await spec.run!(entry.file, settings, progressOf(i, total));
+            const outputs = await spec.run!(entry.file, settings, progressOf(i, total), cancel.signal);
             entry.outputs = outputs;
-            before += entry.file.size;
+            const partial = outputs.some((o) => o.partial);
+            if (!partial) before += entry.file.size;
             await store(outputs, entry.folder);
+            done++;
             const size = outputs.reduce((s, o) => s + o.blob.size, 0);
             const note = outputs.find((o) => o.note)?.note;
-            setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? t("Already as small as it gets") : sizeChange(entry.file.size, size)), "state-done");
+            setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? t("Already as small as it gets") : partial ? formatSize(size) : sizeChange(entry.file.size, size)), "state-done");
           } catch (err) {
+            if (cancel.signal.aborted) {
+              setResult(entry, t("Cancelled"));
+              continue;
+            }
             failed++;
             const { text, details } = friendlyError(err, entry.file);
             setResult(entry, text, "state-failed", details);
@@ -322,13 +355,12 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
         showNext();
       }
       spec.finished?.(entries.filter((e) => e.outputs).map((e) => ({ file: e.file, outputs: e.outputs! })));
-      const ok = total - failed;
       const parts = [];
       if (spec.runAll) parts.push(...(merged ? [merged] : []));
-      else if (ok) parts.push(tn(ok, "{n} of {total} done.", "{n} of {total} done.", { total }));
+      else if (done) parts.push(tn(done, "{n} of {total} done.", "{n} of {total} done.", { total }));
       if (failed) parts.push(tn(failed, "{n} failed.", "{n} failed."));
       if (before && after && !spec.runAll && spec.totals !== false) parts.push(`${formatSize(before)} → ${formatSize(after)}.`);
-      ui.summary.textContent = parts.join(" ");
+      ui.summary.textContent = parts.join(" ") || t("Cancelled");
       ui.progress.value = 1;
       void showEngineNote();
     } finally {
@@ -395,7 +427,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   });
   ui.btnRun.addEventListener("click", () => void run());
   ui.btnCancel.addEventListener("click", () => {
-    cancelled = true;
+    cancel.abort();
     ui.btnCancel.hidden = true;
   });
   ui.btnRun.textContent = verb;

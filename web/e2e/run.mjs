@@ -53,6 +53,9 @@ const withoutSecret = (r) => {
 /** Byte offsets of EXIF GPS / camera strings left in a JPEG. */
 const leaks = (bytes) => ["TestCam", "SERIAL123", "Model X"].filter((s) => Buffer.from(bytes).includes(s));
 
+/** The first file's line must say this. */
+const says = (r, wanted) => (wanted.test(r.line) ? "" : `line: ${r.line}`);
+
 // [name, page, files, setup, expect(result) -> error text or ""]
 const CASES = [
   ["compress jpg", "images/compress/", ["photo-gps.jpg"], null, (r) => (jpegHead(r.head) && !leaks(r.bytes).length ? "" : `metadata left: ${leaks(r.bytes)}`)],
@@ -60,6 +63,7 @@ const CASES = [
   ["to-svg", "images/to-svg/", ["alpha.png"], null, (r) => (r.text.includes("<svg") ? "" : "no svg")],
   ["optimize-svg", "images/optimize-svg/", ["logo.svg"], null, (r) => (!r.text.includes("Inkscape") && r.text.includes("<svg") ? "" : "not optimized")],
   ["remove-metadata", "images/remove-metadata/", ["photo-gps.jpg"], null, (r) => (!leaks(r.bytes).length ? "" : `left: ${leaks(r.bytes)}`)],
+  ["remove-metadata motion photo", "images/remove-metadata/", ["motion.jpg"], null, (r) => (leaks(r.bytes).length || r.text.includes("ftyp") ? "second picture or video left" : says(r, /Also removed: a second picture and the video of the motion photo/))],
   ["remove-background", "images/remove-background/", ["alpha.png"], null, (r) => (r.head.startsWith("89504e47") ? "" : "not png")],
   ["merge", "pdf/merge/", ["three-pages.pdf", "one-page.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["split", "pdf/split/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) || pdfHead(r.head) ? "" : "bad")],
@@ -150,7 +154,8 @@ for (const [name, path, files, setup, expect] of CASES) {
       });
       if (dl) {
         const bytes = Uint8Array.from(dl.bytes);
-        const r = { name: dl.name, size: dl.size, bytes, head: Buffer.from(bytes.slice(0, 8)).toString("hex"), text: Buffer.from(bytes).toString("latin1") };
+        const line = (await page.textContent("#table tbody tr td:nth-child(3)")) ?? "";
+        const r = { name: dl.name, size: dl.size, bytes, line, head: Buffer.from(bytes.slice(0, 8)).toString("hex"), text: Buffer.from(bytes).toString("latin1") };
         row.output = `${dl.name} (${dl.size} B)`;
         if (process.env.SAVE) writeFileSync(`${process.env.SAVE}/${name.replace(/[^\w.-]+/g, "_")}-${dl.name.replace(/[^\w.-]+/g, "_")}`, bytes);
         if (expect) row.check = expect(r) || "ok";

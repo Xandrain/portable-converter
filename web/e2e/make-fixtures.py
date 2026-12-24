@@ -35,6 +35,32 @@ ImageDraw.Draw(rgba).ellipse((40, 40, 160, 160), fill=(200, 30, 30, 255))
 rgba.save(p("alpha.png"))
 Image.new("RGB", (64, 48), (90, 160, 90)).save(p("small.webp"))
 
+# What a phone or a camera can also give: a motion photo (a second photo and a video after
+# the first one, each with the GPS position), a photo cut short, one already light.
+second = io.BytesIO()
+img.resize((160, 100)).save(second, "JPEG", quality=80, exif=exif.tobytes())
+video = b"\0\0\0\x18ftypmp42\0\0\0\0mp42isom" + b"\0\0\0\x2amoov\0\0\0\x22udta\0\0\0\x1a\xa9xyz\0\x0e\x15\xc7+49.60+6.13/"
+open(p("motion.jpg"), "wb").write(data + second.getvalue() + video)
+open(p("cut.jpg"), "wb").write(data[: len(data) * 2 // 3])
+img.save(p("light-gps.jpg"), quality=10, exif=exif.tobytes())
+img.save(p("light-gps.avif"), quality=10, exif=exif.tobytes())
+
+# Animations of 6 frames, and a TIFF of 3 pages with a smaller copy of the first.
+frames = []
+for i in range(6):
+    frame = Image.new("RGB", (120, 80), (30, 60, 120))
+    ImageDraw.Draw(frame).ellipse((10 + 14 * i, 25, 40 + 14 * i, 55), fill=(250, 200, 60))
+    frames.append(frame)
+for name in ("animated.gif", "animated.webp", "animated.png", "animated.avif"):
+    frames[0].save(p(name), save_all=True, append_images=frames[1:], duration=120, loop=0)
+pages = []
+for i, side in enumerate((300, 75, 300, 300)):
+    page = Image.new("L", (side, side * 4 // 3), 255)
+    ImageDraw.Draw(page).rectangle((side // 10, side // 10, side // 10 + side // 5 * max(1, i), side // 5), fill=0)
+    page.encoderinfo = {"tiffinfo": {254: 1 if i == 1 else 2}}  # NewSubfileType: copy or page
+    pages.append(page)
+pages[0].save(p("pages.tiff"), save_all=True, append_images=pages[1:], compression="tiff_lzw", tiffinfo={254: 2}, dpi=(72, 72))
+
 open(p("empty.jpg"), "wb").close()
 open(p("corrupt.jpg"), "wb").write(b"\xff\xd8\xff\xe0" + os.urandom(2000))
 open(p("corrupt.pdf"), "wb").write(b"%PDF-1.7\n" + os.urandom(1500))

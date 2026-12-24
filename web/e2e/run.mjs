@@ -3,13 +3,14 @@
 // two privacy rules: no request leaves the site's origin, and the Content-Security-Policy
 // reports no violation. Needs a served build: `npx vite preview --port 4173` after
 // `npm run build`, then `node e2e/run.mjs [filter]`. Engines from R2 come from
-// node_modules (vite.config.ts); the Whisper models are not on npm, so transcription is
-// only checked up to its model download.
+// node_modules (vite.config.ts); the Whisper models are not on npm: transcription is
+// checked when the server has them (MODELS=<folder laid out like R2> npx vite preview).
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
+import { WHISPER } from "../shared/whisper.mjs";
 
 // Playwright from the project if installed, else the global one.
 const require = createRequire(import.meta.url);
@@ -220,6 +221,19 @@ const brokenWorker = async (p, event) => {
   const said = await p.textContent("#summary");
   return said.startsWith("3 converted, 1 failed") ? "" : said;
 };
+const transcribe = (p, file, language = "") => runTool(p, "media/transcribe/", [FX(file)], () => p.selectOption("#cmb-language", language));
+/** Transcribes while one file of the engine cannot be downloaded, then again without reloading the page. */
+const cutDownload = async (p, file) => {
+  // Without the service worker, whose requests are out of reach here.
+  await p.addInitScript(() => delete Navigator.prototype.serviceWorker);
+  await p.route(file, (route) => route.abort("connectionreset"));
+  const first = await transcribe(p, "speech-late.ogg");
+  if (first.summary !== "1 failed.") return `without the file: ${first.summary}`;
+  await p.unroute(file);
+  await p.click("#btn-run");
+  await p.waitForSelector("#download:not([hidden])", { timeout: 60_000 });
+  return "";
+};
 /** What the site has stored in this browser, "" for nothing. */
 const stored = (p) =>
   p.evaluate(async () => {
@@ -247,6 +261,10 @@ async function runTool(p, path, files, setup) {
   });
 }
 const PAGE_CASES = [
+  ["transcribe mute video", "media/transcribe/", async (p) => {
+    const { rows } = await transcribe(p, "mute.webm");
+    return rows[0] === "This file has no audio track that can be read." ? "" : rows[0];
+  }],
   ["pdf passwords", "pdf/protect/", async (p) => {
     const type = (password, ...ids) => async () => { for (const id of ids) await p.fill(id, password); };
     const twice = type("s3cret!", "#txt-password", "#txt-confirm");
@@ -468,6 +486,39 @@ const PAGE_CASES = [
     return "";
   }],
 ];
+/** Transcription, with the real models. The recording starts with 12 s of silence, then someone speaks German. */
+const TRANSCRIBE_CASES = [
+  ["transcribe", "media/transcribe/", async (p) => {
+    const { bytes, rows } = await transcribe(p, "speech-late.ogg");
+    const text = Buffer.from(bytes ?? []).toString();
+    if (!/^1\n00:00:1[12],\d+ --> .*\nGuten Tag/.test(text) || !/Dieses Werkzeug schreibt[^]*Dezember/.test(text)) return `text: ${text}`;
+    return /^<1 min, \d+ words\. Language found: German\.$/.test(rows[0]) ? "" : rows[0];
+  }],
+  ["transcribe luxembourgish", "media/transcribe/", async (p) => {
+    const asked = [];
+    p.context().on("request", (r) => asked.push(r.url()));
+    const { bytes, rows } = await transcribe(p, "speech-late.ogg", "lb");
+    if ((await p.textContent("#cmb-model")) !== "For Luxembourgish" || (await p.isEnabled("#cmb-model"))) return "list of models";
+    if (!asked.some((url) => url.includes(WHISPER.lb.repo)) || asked.some((url) => url.includes(WHISPER.base.repo))) return "wrong model";
+    if (!/Dezember/.test(Buffer.from(bytes ?? []).toString())) return `text: ${Buffer.from(bytes ?? [])}`;
+    if (/found/.test(rows[0])) return rows[0];
+    // The choice made for the other languages comes back.
+    await p.selectOption("#cmb-language", "fr");
+    await p.selectOption("#cmb-model", "small");
+    await p.selectOption("#cmb-language", "lb");
+    await p.selectOption("#cmb-language", "de");
+    return (await p.inputValue("#cmb-model")) === "small" ? "" : "model not brought back";
+  }],
+  ["transcribe nobody", "media/transcribe/", async (p) => {
+    const { rows } = await transcribe(p, "quiet.wav");
+    return rows[0] === "No speech was recognized in this file." ? "" : rows[0];
+  }],
+  ["transcribe cut model", "media/transcribe/", (p) => cutDownload(p, "**/decoder_model_merged_quantized.onnx")],
+  ["transcribe cut runtime", "media/transcribe/", (p) => cutDownload(p, "**/ort-wasm-simd-threaded.wasm")],
+];
+const model = `${BASE}/tools/engines/models/${WHISPER.lb.repo}/${WHISPER.lb.revision}/config.json`;
+if ((await fetch(model, { method: "HEAD" })).ok) PAGE_CASES.push(...TRANSCRIBE_CASES);
+else console.log("The server has no Whisper model: transcription left out.");
 for (const [name, path, check] of PAGE_CASES) {
   if (filter && !name.includes(filter)) continue;
   const ctx = await browser.newContext({ ...SCREEN });

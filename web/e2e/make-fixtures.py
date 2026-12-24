@@ -252,4 +252,9 @@ subprocess.run(ff + ["-f", "lavfi", "-i", "testsrc=size=320x240:rate=15:duration
                      "-c:v", "libvpx-vp9", "-b:v", "200k", "-c:a", "libopus", "-shortest", p("clip.webm")], check=True)
 subprocess.run(ff + ["-f", "lavfi", "-i", "sine=frequency=440:duration=4", "-af", "volume=0.1", p("quiet.wav")], check=True)
 subprocess.run(ff + ["-i", p("quiet.wav"), "-b:a", "96k", p("quiet.mp3")], check=True)
+# A video without sound.
+subprocess.run(ff + ["-f", "lavfi", "-i", "testsrc=size=160x90:rate=5:duration=1", "-c:v", "libvpx-vp9", "-b:v", "50k", p("mute.webm")], check=True)
+# speech-late.ogg is not made here: it is the site's own German voice (Read a text aloud, Thorsten,
+# CC0): "Guten Tag und willkommen. Dieses Werkzeug schreibt eine Aufnahme direkt im Browser auf. Der
+# Termin ist am vierundzwanzigsten Dezember um halb drei in Trier.", after 12 s of silence, in Opus.
 print("fixtures:", sorted(os.listdir(OUT)))

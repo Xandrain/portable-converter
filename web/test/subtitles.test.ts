@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutPoints, timecode, toSrt, toText, toVtt } from "../src/tools/subtitles";
+import { timecode, toSrt, toText, toVtt } from "../src/tools/subtitles";
 
 const segments = [
   { start: 0, end: 2.5, text: " Hello there." },
@@ -18,15 +18,5 @@ describe("subtitles", () => {
   });
   it("writes paragraphs at pauses", () => {
     expect(toText(segments)).toBe("Hello there. How are you?\n\nFine.\n");
-  });
-  it("cuts long audio in its quietest place", () => {
-    const rate = 100;
-    const audio = new Float32Array(rate * 1500).fill(0.5);
-    audio.fill(0, rate * 605, rate * 606); // silence 5 s after the 10-minute mark
-    const cuts = cutPoints(audio, rate);
-    expect(cuts.length).toBe(4);
-    expect(cuts[1] / rate).toBeGreaterThanOrEqual(605);
-    expect(cuts[1] / rate).toBeLessThanOrEqual(606);
-    expect(cutPoints(new Float32Array(rate * 100), rate)).toEqual([0, rate * 100]);
   });
 });

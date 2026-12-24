@@ -4,9 +4,10 @@ import { ffmpeg } from "../engines/media";
 import { stem } from "../output";
 import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
 import type { AsrChunk, AsrMessage, AsrRequest } from "./asr.worker";
-import { cutPoints, toSrt, toText, toVtt, type Segment } from "./subtitles";
+import { findLanguage, NOBODY, pieces, type Look } from "./speech";
+import { toSrt, toText, toVtt, type Segment } from "./subtitles";
 import { burnSubtitles } from "./burn";
-import { t, tn } from "../i18n";
+import { LANG, t, tn } from "../i18n";
 import { Told } from "../errors";
 import { Runner } from "../worker";
 
@@ -20,7 +21,8 @@ const status = $("summary");
 const RATE = 16000;
 const VIDEO = /\.(mp4|m4v|mov|mkv|webm|avi)$/i;
 
-const SIZES: Record<string, string> = { base: "105 MB (Whisper base)", small: "280 MB (Whisper small)" };
+type Model = keyof typeof WHISPER;
+const SIZES: Record<Model, string> = { base: "81 MB (Whisper base)", small: "253 MB (Whisper small)", lb: "107 MB (LuxASR)" };
 const show = (text: string) => (status.textContent = text);
 
 /** The audio track at 16 kHz, mono: by the browser, or by FFmpeg for what it cannot read (AVI...). */
@@ -58,21 +60,50 @@ async function decode(file: File, signal: AbortSignal): Promise<Float32Array> {
   }
 }
 
-const whisper = new Runner<AsrRequest, AsrMessage>(
-  () => new Worker(new URL("./asr.worker.ts", import.meta.url), { type: "module" }),
-  () => t("Whisper stopped (not enough memory?)."),
-);
+let worker: Worker | undefined;
+const newRunner = () =>
+  new Runner<AsrRequest, AsrMessage>(
+    () => (worker = new Worker(new URL("./asr.worker.ts", import.meta.url), { type: "module" })),
+    () => t("Whisper stopped (not enough memory?)."),
+  );
+let whisper = newRunner();
 
-function transcribePart(audio: Float32Array, s: { model: keyof typeof WHISPER; language: string }, onDownload: (loaded: number, total: number) => void, signal: AbortSignal): Promise<AsrChunk[]> {
-  const { repo, revision } = WHISPER[s.model];
-  const read = (m: AsrMessage): AsrChunk[] | undefined => {
+/** The words of a piece in `language`, or, for "", the first look at it. */
+async function ask<Answer extends Look | AsrChunk[]>(audio: Float32Array, model: Model, language: string, status: (m: AsrMessage) => void, signal: AbortSignal): Promise<Answer> {
+  const read = (m: AsrMessage): Answer | undefined => {
     if (m.kind === "error") throw new Error(m.error);
-    if (m.kind === "done") return m.chunks;
-    if (m.kind === "ready") show("Listening…");
-    else onDownload(m.loaded, m.total);
+    if (m.kind === "done") return m.chunks as Answer;
+    if (m.kind === "look") return m.look as Answer;
+    status(m);
   };
-  return whisper.run({ audio, repo, revision, language: s.language }, read, { transfer: [audio.buffer], signal });
+  signal.throwIfAborted();
+  try {
+    return await whisper.run({ audio, ...WHISPER[model], language }, read, { transfer: [audio.buffer], signal });
+  } catch (error) {
+    // Its libraries keep what failed (a download cut short): the next try gets a new worker.
+    worker?.terminate();
+    whisper = newRunner();
+    throw error;
+  }
 }
+
+/** "fr" -> "French", in the page's language. Whisper still writes Javanese the old way. */
+const languageName = (code: string) => new Intl.DisplayNames([LANG], { type: "language" }).of(code === "jw" ? "jv" : code) ?? code;
+
+/** Luxembourgish has its own model, the only one that writes it: the list then shows no other. */
+const models = [...model.options];
+const luxembourgish = new Option(t("For Luxembourgish"), "lb");
+let usual = model.value;
+function listModels(): void {
+  const own = language.value === "lb";
+  if (model.value !== "lb") usual = model.value;
+  model.replaceChildren(...(own ? [luxembourgish] : models));
+  model.value = own ? "lb" : usual;
+  model.disabled = own;
+}
+// Before mountTool, which brings back the last settings and keeps the new ones.
+language.addEventListener("change", listModels);
+listModels();
 
 const tool = mountTool({
   id: "transcribe",
@@ -85,51 +116,66 @@ const tool = mountTool({
   },
   engine: {
     get size() {
-      return SIZES[model.value];
+      return SIZES[model.value as Model];
     },
     cached: () => {
-      const { repo, revision } = WHISPER[model.value as keyof typeof WHISPER];
+      const { repo, revision } = WHISPER[model.value as Model];
       return isCached(new URL(`${__MODELS__}${repo}/${revision}/onnx/decoder_model_merged_quantized.onnx`, location.href).href);
     },
   },
-  settings: () => ({ model: model.value as keyof typeof WHISPER, language: language.value, format: format.value }),
+  settings: () => ({ model: model.value as Model, language: language.value, format: format.value }),
   async run(file, s, progress, signal): Promise<ToolOutput[]> {
     if (s.format === "burn" && !VIDEO.test(file.name)) throw new Told(t("Only a video can get its subtitles in the picture. Choose SRT or VTT for a recording."));
     progress(null);
     show(t("Reading the audio…"));
     const audio = await decode(file, signal);
     const duration = audio.length / RATE;
-    if (duration < 0.5) throw new Told(t("No sound in this file."));
-    // Long recordings go in parts of about 10 minutes, cut in a silence, for the progress bar.
-    const cuts = cutPoints(audio, RATE);
+    const parts = pieces(audio, RATE);
+    if (!parts.length) throw new Told(t("No sound in this file."));
+    const minutes = Math.round(duration / 60);
+    let found = "";
+    let now = 0;
+    const listening = () => {
+      const at = parts[now][0];
+      progress(parts.length > 1 ? at / audio.length : null);
+      const far = duration < 120 ? t("Listening…") : t("Listening… {n} of {total} minutes", { n: Math.floor(at / RATE / 60), total: minutes });
+      show(`${far} ${found}`.trim());
+    };
+    const status = (m: AsrMessage) => {
+      if (m.kind !== "download") return listening();
+      progress(m.loaded / m.total);
+      show(t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
+    };
+    const hear = <Answer extends Look | AsrChunk[]>(i: number, language: string) => ask<Answer>(audio.slice(...parts[(now = i)]), s.model, language, status, signal);
+    const looks: Promise<Look>[] = [];
+    const look = (i: number) => (looks[i] ??= hear<Look>(i, ""));
+    show(t("Loading Whisper…"));
+    const spoken = s.language || (await findLanguage(parts.length, look));
+    if (spoken && !s.language) found = t("Language found: {language}.", { language: languageName(spoken) });
     const segments: Segment[] = [];
-    for (let i = 0; i + 1 < cuts.length; i++) {
-      const part = audio.slice(cuts[i], cuts[i + 1]);
-      const offset = cuts[i] / RATE;
-      const partEnd = cuts[i + 1] / RATE;
-      progress(cuts.length > 2 ? cuts[i] / audio.length : null);
-      if (i === 0) show(t("Loading Whisper…"));
-      else show(t("Listening… {n} of {total} minutes", { n: Math.round(offset / 60), total: Math.round(duration / 60) }));
-      const chunks = await transcribePart(part, s, (loaded, total) => {
-        progress(loaded / total);
-        show(t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(loaded), total: formatSize(total) }));
-      }, signal);
-      for (const c of chunks) segments.push({ start: offset + c.start, end: Math.min(partEnd, offset + (c.end ?? partEnd - offset)), text: c.text });
+    for (let i = 0; spoken && i < parts.length; i++) {
+      if ((await look(i)).nobody > NOBODY) continue;
+      const [start, end] = parts[i].map((sample) => sample / RATE);
+      for (const c of await hear<AsrChunk[]>(i, spoken)) {
+        // Over a noise Whisper sometimes writes "..." and nothing else.
+        if (/[\p{L}\p{N}]/u.test(c.text)) segments.push({ start: start + c.start, end: Math.min(end, start + (c.end ?? end)), text: c.text });
+      }
     }
+    if (!segments.length) throw new Told(t("No speech was recognized in this file."));
+    const words = toText(segments).trim().split(/\s+/).length;
+    const note = `${minutes || "<1"} min, ${tn(words, "{n} word", "{n} words")}${found && `. ${found}`}`;
     if (s.format === "burn") {
       const srt = toSrt(segments);
       show(t("Writing the subtitles into the video…"));
       const video = await burnSubtitles(file, srt, (f) => progress(f), signal);
       return [
-        { name: `${stem(file.name)} (${t("subtitled")}).mp4`, blob: video },
+        { name: `${stem(file.name)} (${t("subtitled")}).mp4`, blob: video, note },
         { name: `${stem(file.name)}.srt`, blob: new Blob([srt], { type: "application/x-subrip;charset=utf-8" }) },
       ];
     }
     const text = s.format === "srt" ? toSrt(segments) : s.format === "vtt" ? toVtt(segments) : toText(segments);
     const type = s.format === "vtt" ? "text/vtt" : s.format === "srt" ? "application/x-subrip" : "text/plain";
-    const words = text.split(/\s+/).filter(Boolean).length;
-    return [{ name: `${stem(file.name)}.${s.format}`, blob: new Blob([text], { type: `${type};charset=utf-8` }), note: `${Math.round(duration / 60) || "<1"} min, ${tn(words, "{n} word", "{n} words")}` }];
+    return [{ name: `${stem(file.name)}.${s.format}`, blob: new Blob([text], { type: `${type};charset=utf-8` }), note }];
   },
 });
-model.addEventListener("change", () => tool.refresh());
-format.addEventListener("change", () => tool.refresh());
+for (const setting of [model, language, format]) setting.addEventListener("change", () => tool.refresh());

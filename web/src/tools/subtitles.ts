@@ -1,4 +1,4 @@
-// Subtitle and text files from timed speech segments, and where to cut long audio.
+// Subtitle and text files from timed speech segments.
 
 export interface Segment {
   start: number;
@@ -41,28 +41,4 @@ export function toText(segments: Segment[]): string {
     previous = s;
   }
   return parts.join("\n\n") + "\n";
-}
-
-/**
- * Where to cut audio of `length` samples into parts of about `target` samples: at the
- * quietest 100 ms within `window` samples of each mark, so that no word is cut.
- */
-export function cutPoints(samples: Float32Array, rate: number, targetSeconds = 600, windowSeconds = 10): number[] {
-  const target = targetSeconds * rate;
-  const window = windowSeconds * rate;
-  const block = Math.round(rate / 10);
-  const cuts = [0];
-  while (samples.length - cuts[cuts.length - 1] > target + window) {
-    const mark = cuts[cuts.length - 1] + target;
-    let best = mark;
-    let quietest = Infinity;
-    for (let at = mark - window; at + block <= mark + window; at += block) {
-      let energy = 0;
-      for (let i = at; i < at + block; i++) energy += samples[i] * samples[i];
-      if (energy < quietest) (quietest = energy), (best = at + Math.round(block / 2));
-    }
-    cuts.push(best);
-  }
-  cuts.push(samples.length);
-  return cuts;
 }

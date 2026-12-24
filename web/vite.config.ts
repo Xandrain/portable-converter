@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { createReadStream, readdirSync, existsSync, readFileSync } from "node:fs";
+import { createReadStream, readdirSync, existsSync, readFileSync, statSync } from "node:fs";
 import { expandPartials } from "./shared/partials.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -11,16 +11,22 @@ import { createHash } from "node:crypto";
 const LARGE = largeFiles();
 const url = (id: string) => ENGINES_PATH + LARGE.find((f) => f.id === id)!.key;
 
-/** Serve the R2 engine files from node_modules in `vite dev` and `vite preview`. */
+/**
+ * Serve the R2 engine files in `vite dev` and `vite preview`: from node_modules, or, for the
+ * models that are not on npm, from the folder MODELS, laid out like R2 (models/<repo>/<revision>/...).
+ */
 function localEngines(): Plugin {
   // Returns nothing: a returned function would run as a post-middleware hook.
   const serve = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }): void => {
     server.middlewares.use((req, res, next) => {
-      const file = LARGE.find((f) => req.url === ENGINES_PATH + f.key);
-      if (!file?.file) return next();
-      res.setHeader("Content-Type", file.type);
+      const entry = LARGE.find((f) => req.url === ENGINES_PATH + f.key);
+      const file = entry?.file ? fileURLToPath(entry.file) : entry && process.env.MODELS && `${process.env.MODELS}/${entry.key}`;
+      if (!entry) return next();
+      if (!file || !existsSync(file)) return void res.writeHead(404).end();
+      res.setHeader("Content-Type", entry.type);
+      res.setHeader("Content-Length", statSync(file).size);
       res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-      createReadStream(file.file).pipe(res);
+      createReadStream(file).pipe(res);
     });
   };
   return { name: "local-engines", configureServer: serve, configurePreviewServer: serve };

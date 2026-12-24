@@ -148,8 +148,9 @@ export const FR = {
   "78 MB (LibreOffice)": "78 MB (LibreOffice)",
   "136 MB (Pandoc and LibreOffice)": "136 MB (Pandoc et LibreOffice)",
   "55 MB (Python and pdf2docx)": "55 MB (Python et pdf2docx)",
-  "105 MB (Whisper base)": "105 MB (Whisper base)",
-  "280 MB (Whisper small)": "280 MB (Whisper small)",
+  "81 MB (Whisper base)": "81 MB (Whisper base)",
+  "253 MB (Whisper small)": "253 MB (Whisper small)",
+  "107 MB (LuxASR)": "107 MB (LuxASR)",
   "about 7 MB, and 1 to 3 MB per language": "environ 7 MB, puis 1 à 3 MB par langue",
 
   // Names of the zips of several results.
@@ -296,9 +297,13 @@ export const FR = {
   "Whisper stopped (not enough memory?).": "Whisper s’est arrêté (mémoire insuffisante ?).",
   "Reading the audio…": "Lecture de l’audio…",
   "No sound in this file.": "Aucun son dans ce fichier.",
+  "No speech was recognized in this file.": "Aucune parole n’a été reconnue dans ce fichier.",
   "Loading Whisper…": "Chargement de Whisper…",
-  "Listening… {n} of {total} minutes": "Écoute… {n} minutes sur {total}",
+  "Listening…": "Écoute…",
+  "Listening… {n} of {total} minutes": "Écoute… {n} sur {total} minutes",
   "Downloading Whisper: {loaded} of {total}…": "Téléchargement de Whisper : {loaded} sur {total}…",
+  "Language found: {language}.": "Langue trouvée : {language}.",
+  "For Luxembourgish": "Pour le luxembourgeois",
 
   // ---------------------------------------------------------------- engines (src/engines/)
   "Cannot read the media file information.": "Impossible de lire les informations du fichier.",
@@ -582,7 +587,6 @@ export const FR = {
   "Describe an image": "Décrire une image",
   "A suggested alt text for a picture, to check before you publish it.": "Une proposition de texte alternatif pour une image, à vérifier avant de la publier.",
   // transcription and phones
-  "Listening…": "À l’écoute…",
   "Share…": "Partager…",
   "On a phone or tablet this tool may run out of memory and stop. A computer is safer.": "Sur un téléphone ou une tablette, cet outil peut manquer de mémoire et s’arrêter. Un ordinateur est plus sûr.",
   "iPhone and iPad browsers cannot use MIDI keyboards. Record on the keyboard or in a music app, then open the MIDI file here.": "Les navigateurs d’iPhone et d’iPad ne savent pas utiliser un clavier MIDI. Enregistrez sur le clavier ou dans une app de musique, puis ouvrez ici le fichier MIDI.",

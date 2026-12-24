@@ -386,12 +386,14 @@ export const FR_PAGES = {
   "Drop recordings or videos here": "Déposez des enregistrements ou des vidéos ici",
   "Language": "Langue",
   "Detect it": "La détecter",
+  "For Luxembourgish, choose it in the list.": "Pour le luxembourgeois, choisissez-le dans la liste.",
   "Subtitles (SRT)": "Sous-titres (SRT)",
   "Subtitles for the web (VTT)": "Sous-titres pour le web (VTT)",
   "Text (TXT)": "Texte (TXT)",
   "Fast (Whisper base)": "Rapide (Whisper base)",
   "More accurate (Whisper small)": "Plus précis (Whisper small)",
-  "Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0).": "Fonctionne avec Whisper d’OpenAI (MIT) et Transformers.js (Apache-2.0).",
+  "Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). Luxembourgish: LuxASR model, University of Luxembourg (OpenMDW 1.0).":
+    "Fonctionne avec Whisper d’OpenAI (MIT) et Transformers.js (Apache-2.0). Luxembourgeois : modèle LuxASR, Université du Luxembourg (OpenMDW 1.0).",
 
   // ---------------------------------------------------------------- media/trim
   "Trim a video or audio file, no quality loss · haineaux.com": "Couper une vidéo ou un fichier audio · haineaux.com",

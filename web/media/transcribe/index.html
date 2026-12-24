@@ -23,7 +23,7 @@
           <section class="group" aria-labelledby="h-settings">
             <h2 id="h-settings">Settings</h2>
             <label class="field">Language
-              <select id="cmb-language">
+              <select id="cmb-language" aria-describedby="hint-language">
                 <option value="" selected>Detect it</option>
                 <option value="en">English</option>
                 <option value="fr">French</option>
@@ -35,6 +35,7 @@
                 <option value="pt">Portuguese</option>
               </select>
             </label>
+            <p class="hint" id="hint-language">For Luxembourgish, choose it in the list.</p>
             <label class="field">Make
               <select id="cmb-format">
                 <option value="srt" selected>Subtitles (SRT)</option>
@@ -52,7 +53,7 @@
             <p class="hint">Check names before sharing. If other people speak, get their agreement first.</p>
           </section>
           <!--#actions verb="Transcribe"-->
-          <p class="credit">Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). <a href="/tools/licenses/">Licenses</a></p>
+          <p class="credit">Runs on Whisper by OpenAI (MIT) with Transformers.js (Apache-2.0). Luxembourgish: LuxASR model, University of Luxembourg (OpenMDW 1.0). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
     </main>

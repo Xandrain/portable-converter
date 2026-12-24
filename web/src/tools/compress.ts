@@ -5,6 +5,7 @@ import { INPUTS, inputType, MIME, planFor, type CompressRequest, type CompressRe
 import { orientationOf, strip } from "./strip";
 import { cutNote, inspect, stillNote } from "../inspect";
 import { t } from "../i18n";
+import { Runner } from "../worker";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const format = $<HTMLSelectElement>("cmb-format");
@@ -13,21 +14,10 @@ const maxSide = $<HTMLSelectElement>("cmb-size");
 const levelHint = $("level-hint");
 const compare = $("compare");
 
-let worker: Worker | null = null;
-
-function compress(file: File, req: Omit<CompressRequest, "file">): Promise<ArrayBuffer> {
-  worker ??= new Worker(new URL("./compress.worker.ts", import.meta.url), { type: "module" });
-  const w = worker;
-  return new Promise((resolve, reject) => {
-    w.onmessage = (e: MessageEvent<CompressResult>) => (e.data.ok ? resolve(e.data.data) : reject(new Error(e.data.error)));
-    w.onerror = (e) => {
-      worker?.terminate();
-      worker = null;
-      reject(new Error(e.message || t("The encoder stopped (not enough memory?).")));
-    };
-    w.postMessage({ ...req, file } satisfies CompressRequest);
-  });
-}
+const encoder = new Runner<CompressRequest, CompressResult>(
+  () => new Worker(new URL("./compress.worker.ts", import.meta.url), { type: "module" }),
+  () => t("The encoder stopped (not enough memory?)."),
+);
 
 /** The file as it is, but without its metadata, like the others; null if some would stay. */
 async function cleaned(file: File, type: string): Promise<Blob | null> {
@@ -54,12 +44,16 @@ mountTool({
     const { animation, cut } = await inspect(file);
     return cut ? cutNote() : animation ? stillNote() : "";
   },
-  async run(file, s, progress): Promise<ToolOutput[]> {
+  async run(file, s, progress, signal): Promise<ToolOutput[]> {
     progress(null);
     const { animation } = await inspect(file);
     const input = inputType(file.name);
     const plan = planFor(input, s.target, s.level, s.maxSide);
-    const data = await compress(file, { inputType: input, plan });
+    const read = (m: CompressResult) => {
+      if (!m.ok) throw new Error(m.error);
+      return m.data;
+    };
+    const data = await encoder.run({ file, inputType: input, plan }, read, { signal });
     const blob = new Blob([data], { type: MIME[plan.format] });
     // Same format and size, and the original is already smaller: keep its picture data.
     const light = plan.format === input && !s.maxSide && blob.size >= file.size ? await cleaned(file, blob.type) : null;

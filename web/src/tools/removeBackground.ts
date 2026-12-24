@@ -3,6 +3,7 @@ import { showCompare } from "../toolkit/compare";
 import { formatSize, isCached, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import type { BgMessage, BgRequest } from "./bgremove.worker";
 import { t } from "../i18n";
+import { Runner } from "../worker";
 
 declare const __BGREMOVAL_BASE__: string;
 
@@ -22,7 +23,10 @@ async function modelCached(): Promise<boolean> {
   }
 }
 
-let worker: Worker | null = null;
+const finder = new Runner<BgRequest, BgMessage>(
+  () => new Worker(new URL("./bgremove.worker.ts", import.meta.url), { type: "module" }),
+  () => t("The model stopped (not enough memory?)."),
+);
 
 const tool = mountTool({
   id: "remove-background",
@@ -36,30 +40,19 @@ const tool = mountTool({
     cached: modelCached,
   },
   settings: () => ({ model: model.value as BgRequest["model"] }),
-  run(file, s, progress): Promise<ToolOutput[]> {
+  run(file, s, progress, signal): Promise<ToolOutput[]> {
     progress(null);
-    worker ??= new Worker(new URL("./bgremove.worker.ts", import.meta.url), { type: "module" });
-    const w = worker;
-    return new Promise((resolve, reject) => {
-      w.onmessage = (e: MessageEvent<BgMessage>) => {
-        const m = e.data;
-        if (m.kind === "download") {
-          progress(m.loaded / m.total);
-          status.textContent = t("Downloading the model: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) });
-          if (m.loaded === m.total) {
-            progress(null);
-            status.textContent = t("Finding the subject…");
-          }
-        } else if (m.kind === "error") reject(new Error(m.error));
-        else resolve([{ name: renamed(file.name, "png"), blob: m.blob, note: `PNG, ${formatSize(m.blob.size)}` }]);
-      };
-      w.onerror = (e) => {
-        w.terminate();
-        worker = null;
-        reject(new Error(e.message || t("The model stopped (not enough memory?).")));
-      };
-      w.postMessage({ file, model: s.model } satisfies BgRequest);
-    });
+    const read = (m: BgMessage): ToolOutput[] | undefined => {
+      if (m.kind === "error") throw new Error(m.error);
+      if (m.kind === "done") return [{ name: renamed(file.name, "png"), blob: m.blob, note: `PNG, ${formatSize(m.blob.size)}` }];
+      progress(m.loaded / m.total);
+      status.textContent = t("Downloading the model: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) });
+      if (m.loaded === m.total) {
+        progress(null);
+        status.textContent = t("Finding the subject…");
+      }
+    };
+    return finder.run({ file, model: s.model }, read, { signal });
   },
   finished(results) {
     const first = results.find((r) => r.outputs.length);

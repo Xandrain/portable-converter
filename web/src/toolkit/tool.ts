@@ -23,6 +23,7 @@ import { openPage } from "../open";
 import { keepOffline } from "../sw";
 import { TOOLS, toolsAccepting } from "../tools";
 import { href, sizeText, t, tn } from "../i18n";
+import { orCancelled } from "../worker";
 
 export interface ToolOutput {
   name: string;
@@ -283,7 +284,9 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     // Before the engine is downloaded, so that it is kept.
     await keepOffline();
     const eta = new Eta();
+    const { signal } = cancel;
     const progressOf = (index: number, count: number): Progress => (f) => {
+      if (signal.aborted) return;
       if (f === null) ui.progress.removeAttribute("value");
       else {
         ui.progress.value = (index + Math.min(1, Math.max(0, f))) / count;
@@ -303,28 +306,33 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
         entries.forEach((e) => setResult(e, t("Working…")));
         try {
           before = entries.reduce((s, e) => s + e.file.size, 0);
-          const outputs = await spec.runAll(files(), settings, progressOf(0, 1));
+          signal.throwIfAborted();
+          const outputs = await orCancelled(spec.runAll(files(), settings, progressOf(0, 1)), signal);
           await store(outputs, "");
           done = total;
           entries.forEach((e) => setResult(e, t("Done"), "state-done"));
           merged = [t("Done."), outputs.find((o) => o.note)?.note ?? ""].join(" ").trim();
         } catch (err) {
-          const { text, details } = friendlyError(err);
-          // Only the files at fault are marked, when that is known.
-          const faults = err instanceof FileErrors ? err.files : new Map(entries.map((_, i) => [i, text]));
-          failed = faults.size;
-          entries.forEach((e, i) => setResult(e, faults.get(i) ?? "", faults.has(i) ? "state-failed" : "", details));
+          if (signal.aborted) entries.forEach((e) => setResult(e, t("Cancelled")));
+          else {
+            const { text, details } = friendlyError(err);
+            // Only the files at fault are marked, when that is known.
+            const faults = err instanceof FileErrors ? err.files : new Map(entries.map((_, i) => [i, text]));
+            failed = faults.size;
+            entries.forEach((e, i) => setResult(e, faults.get(i) ?? "", faults.has(i) ? "state-failed" : "", details));
+          }
         }
       } else {
         for (const [i, entry] of entries.entries()) {
-          if (cancel.signal.aborted) {
+          if (signal.aborted) {
             setResult(entry, t("Cancelled"));
             continue;
           }
           setResult(entry, t("Working…"));
           try {
             if (!entry.file.size) throw new Error("empty");
-            const outputs = await spec.run!(entry.file, settings, progressOf(i, total), cancel.signal);
+            // Cancel ends the wait, even for an engine that cannot be stopped.
+            const outputs = await orCancelled(spec.run!(entry.file, settings, progressOf(i, total), signal), signal);
             entry.outputs = outputs;
             const partial = outputs.some((o) => o.partial);
             if (!partial) before += entry.file.size;
@@ -334,7 +342,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             const note = outputs.find((o) => o.note)?.note;
             setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? t("Already as small as it gets") : partial ? formatSize(size) : sizeChange(entry.file.size, size)), "state-done");
           } catch (err) {
-            if (cancel.signal.aborted) {
+            if (signal.aborted) {
               setResult(entry, t("Cancelled"));
               continue;
             }

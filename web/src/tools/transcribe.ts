@@ -8,6 +8,7 @@ import { cutPoints, toSrt, toText, toVtt, type Segment } from "./subtitles";
 import { burnSubtitles } from "./burn";
 import { t, tn } from "../i18n";
 import { Told } from "../errors";
+import { Runner } from "../worker";
 
 declare const __MODELS__: string;
 
@@ -23,7 +24,7 @@ const SIZES: Record<string, string> = { base: "105 MB (Whisper base)", small: "2
 const show = (text: string) => (status.textContent = text);
 
 /** The audio track at 16 kHz, mono: by the browser, or by FFmpeg for what it cannot read (AVI...). */
-async function decode(file: File): Promise<Float32Array> {
+async function decode(file: File, signal: AbortSignal): Promise<Float32Array> {
   try {
     const context = new OfflineAudioContext(1, 1, RATE);
     const buffer = await context.decodeAudioData(await file.arrayBuffer());
@@ -36,7 +37,7 @@ async function decode(file: File): Promise<Float32Array> {
     return mono;
   } catch {
     show(t("Reading the audio with FFmpeg…"));
-    const ff = await ffmpeg();
+    const ff = await ffmpeg(signal);
     const dir = `/asr${Date.now()}`;
     await ff.createDir(dir);
     await ff.mount("WORKERFS" as never, { files: [file] }, dir);
@@ -46,6 +47,9 @@ async function decode(file: File): Promise<Float32Array> {
       if (code !== 0) throw new Told(t("This file has no audio track that can be read."));
       const data = (await ff.readFile(out)) as Uint8Array;
       return new Float32Array(data.buffer, data.byteOffset, data.byteLength / 4);
+    } catch (error) {
+      ff.terminate();
+      throw error;
     } finally {
       await ff.deleteFile(out).catch(() => undefined);
       await ff.unmount(dir).catch(() => undefined);
@@ -54,27 +58,20 @@ async function decode(file: File): Promise<Float32Array> {
   }
 }
 
-let worker: Worker | null = null;
+const whisper = new Runner<AsrRequest, AsrMessage>(
+  () => new Worker(new URL("./asr.worker.ts", import.meta.url), { type: "module" }),
+  () => t("Whisper stopped (not enough memory?)."),
+);
 
-function transcribePart(audio: Float32Array, s: { model: keyof typeof WHISPER; language: string }, onDownload: (loaded: number, total: number) => void): Promise<AsrChunk[]> {
-  worker ??= new Worker(new URL("./asr.worker.ts", import.meta.url), { type: "module" });
-  const w = worker;
-  return new Promise((resolve, reject) => {
-    w.onmessage = (e: MessageEvent<AsrMessage>) => {
-      const m = e.data;
-      if (m.kind === "download") onDownload(m.loaded, m.total);
-      else if (m.kind === "ready") show("Listening…");
-      else if (m.kind === "error") reject(new Error(m.error));
-      else resolve(m.chunks);
-    };
-    w.onerror = (e) => {
-      w.terminate();
-      worker = null;
-      reject(new Error(e.message || t("Whisper stopped (not enough memory?).")));
-    };
-    const { repo, revision } = WHISPER[s.model];
-    w.postMessage({ audio, repo, revision, language: s.language } satisfies AsrRequest, [audio.buffer]);
-  });
+function transcribePart(audio: Float32Array, s: { model: keyof typeof WHISPER; language: string }, onDownload: (loaded: number, total: number) => void, signal: AbortSignal): Promise<AsrChunk[]> {
+  const { repo, revision } = WHISPER[s.model];
+  const read = (m: AsrMessage): AsrChunk[] | undefined => {
+    if (m.kind === "error") throw new Error(m.error);
+    if (m.kind === "done") return m.chunks;
+    if (m.kind === "ready") show("Listening…");
+    else onDownload(m.loaded, m.total);
+  };
+  return whisper.run({ audio, repo, revision, language: s.language }, read, { transfer: [audio.buffer], signal });
 }
 
 const tool = mountTool({
@@ -96,11 +93,11 @@ const tool = mountTool({
     },
   },
   settings: () => ({ model: model.value as keyof typeof WHISPER, language: language.value, format: format.value }),
-  async run(file, s, progress): Promise<ToolOutput[]> {
+  async run(file, s, progress, signal): Promise<ToolOutput[]> {
     if (s.format === "burn" && !VIDEO.test(file.name)) throw new Told(t("Only a video can get its subtitles in the picture. Choose SRT or VTT for a recording."));
     progress(null);
     show(t("Reading the audio…"));
-    const audio = await decode(file);
+    const audio = await decode(file, signal);
     const duration = audio.length / RATE;
     if (duration < 0.5) throw new Told(t("No sound in this file."));
     // Long recordings go in parts of about 10 minutes, cut in a silence, for the progress bar.
@@ -116,13 +113,13 @@ const tool = mountTool({
       const chunks = await transcribePart(part, s, (loaded, total) => {
         progress(loaded / total);
         show(t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(loaded), total: formatSize(total) }));
-      });
+      }, signal);
       for (const c of chunks) segments.push({ start: offset + c.start, end: Math.min(partEnd, offset + (c.end ?? partEnd - offset)), text: c.text });
     }
     if (s.format === "burn") {
       const srt = toSrt(segments);
       show(t("Writing the subtitles into the video…"));
-      const video = await burnSubtitles(file, srt, (f) => progress(f));
+      const video = await burnSubtitles(file, srt, (f) => progress(f), signal);
       return [
         { name: `${stem(file.name)} (${t("subtitled")}).mp4`, blob: video },
         { name: `${stem(file.name)}.srt`, blob: new Blob([srt], { type: "application/x-subrip;charset=utf-8" }) },

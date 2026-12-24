@@ -3,6 +3,7 @@
 import { type Engine, type OutputFile, type Task } from "./engines/types";
 import { t } from "./i18n";
 import { Told } from "./errors";
+import { orCancelled } from "./worker";
 
 export type JobState = "pending" | "running" | "done" | "failed" | "cancelled";
 
@@ -103,14 +104,17 @@ export class JobQueue {
     this.set(job, "running");
     try {
       await this.events.ready?.();
-      const outputs = await job.engine.convert(job.task, {
+      controller.signal.throwIfAborted();
+      const work = job.engine.convert(job.task, {
         signal: controller.signal,
         progress: (value) => {
+          if (job.state !== "running") return;
           job.progress = value;
           this.events.changed(job);
         },
       });
-      if (controller.signal.aborted) throw new DOMException("cancelled", "AbortError");
+      // Cancel ends the job even when its engine never answers.
+      const outputs = await orCancelled(work, controller.signal);
       if (!outputs.length) throw new Told(t("The engine produced no file."));
       await this.events.output(job, outputs);
       this.set(job, "done");

@@ -94,37 +94,45 @@ async function withMediabunny(task: Task, ctx: EngineContext): Promise<Blob | nu
 
 let instance: Promise<FFmpeg> | null = null;
 
-export function ffmpeg(): Promise<FFmpeg> {
-  instance ??= (async () => {
+async function load(): Promise<FFmpeg> {
+  try {
     const { FFmpeg } = await import("@ffmpeg/ffmpeg");
     const ff = new FFmpeg();
     const wasmURL = new URL(__FFMPEG_WASM__, location.origin).href;
     await ff.load({ coreURL: new URL(coreURL, location.href).href, wasmURL });
     return ff;
-  })().catch((error) => {
+  } catch (error) {
     instance = null;
     throw new Told(t("Could not load FFmpeg: {details}", { details: error instanceof Error ? error.message : String(error) }));
-  });
-  return instance;
+  }
 }
 
-/** Stop FFmpeg (it cannot be interrupted otherwise); the next task loads it again. */
-async function kill(): Promise<void> {
-  const current = instance;
+/**
+ * FFmpeg, loaded on first use, and again after `terminate()`: a file that failed may leave it
+ * broken. Cancel ends it, even while it loads: it cannot be interrupted otherwise.
+ */
+export async function ffmpeg(signal?: AbortSignal): Promise<FFmpeg> {
+  const loading = (instance ??= load());
+  const stop = () => {
+    if (instance === loading) instance = null;
+    void loading.then((ff) => ff.terminate(), () => {});
+  };
+  signal?.addEventListener("abort", stop, { once: true });
+  const ff = await loading;
+  signal?.throwIfAborted();
+  if (ff.loaded) return ff;
   instance = null;
-  (await current?.catch(() => null))?.terminate();
+  return ffmpeg(signal);
 }
 
 let counter = 0;
 
 async function withFFmpeg(task: Task, ctx: EngineContext): Promise<Blob> {
   ctx.progress(null);
-  const ff = await ffmpeg();
+  const ff = await ffmpeg(ctx.signal);
   const dir = `/job${++counter}`;
   const inPath = `${dir}/${task.file.name}`;
   const outPath = `/out${counter}${outputExtension(task.outputFormat)}`;
-  const onAbort = () => void kill();
-  ctx.signal.addEventListener("abort", onAbort, { once: true });
   const logs: string[] = [];
   let duration: number | null = null;
   const onLog = ({ message }: { message: string }) => {
@@ -145,7 +153,6 @@ async function withFFmpeg(task: Task, ctx: EngineContext): Promise<Blob> {
     const args = buildCommand(input, task.outputFormat, task.settings, info, inPath, outPath);
     ff.on("log", onLog);
     const code = await ff.exec(args);
-    if (ctx.signal.aborted) throw new DOMException("Canceled", "AbortError");
     if (code !== 0) {
       const last = logs.filter((l) => l && !l.includes("=")).slice(-3).join(" ");
       throw new Told(last ? t("FFmpeg failed: {details}", { details: last }) : t("FFmpeg failed."));
@@ -153,11 +160,11 @@ async function withFFmpeg(task: Task, ctx: EngineContext): Promise<Blob> {
     const data = (await ff.readFile(outPath)) as Uint8Array;
     return new Blob([data as BlobPart]);
   } catch (error) {
-    if (ctx.signal.aborted) throw new DOMException("Canceled", "AbortError");
+    ff.terminate();
     throw error;
   } finally {
-    ctx.signal.removeEventListener("abort", onAbort);
-    if (!ctx.signal.aborted) {
+    // Nothing to clean once FFmpeg is stopped.
+    if (ff.loaded) {
       ff.off("log", onLog);
       await ff.deleteFile(outPath).catch(() => {});
       await ff.unmount(dir).catch(() => {});

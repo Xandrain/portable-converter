@@ -8,8 +8,8 @@ import { Told } from "../errors";
 const FONT_URL = "/tools/fonts/ttf/atkinson-hyperlegible-next-semibold.ttf";
 
 /** The video with `srt` drawn on it, as an MP4 (H.264 and AAC). */
-export async function burnSubtitles(file: File, srt: string, onProgress: (fraction: number) => void): Promise<Blob> {
-  const ff = await ffmpeg();
+export async function burnSubtitles(file: File, srt: string, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<Blob> {
+  const ff = await ffmpeg(signal);
   const id = `burn${Date.now()}`;
   const dir = `/${id}`;
   const fonts = `/${id}-fonts`;
@@ -29,6 +29,9 @@ export async function burnSubtitles(file: File, srt: string, onProgress: (fracti
     if (code !== 0) throw new Told(t("FFmpeg could not write the subtitles into this video."));
     const data = (await ff.readFile(out)) as Uint8Array;
     return new Blob([new Uint8Array(data)], { type: "video/mp4" });
+  } catch (error) {
+    ff.terminate();
+    throw error;
   } finally {
     ff.off("progress", progress);
     for (const f of [out, sub, `${fonts}/atkinson.ttf`]) await ff.deleteFile(f).catch(() => undefined);

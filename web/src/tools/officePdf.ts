@@ -26,16 +26,16 @@ mountTool({
   heavy: true,
   engine: { size: markdown ? "136 MB (Pandoc and LibreOffice)" : OFFICE_SIZE, cached: () => isCached(officeCacheKey()) },
   settings: () => ({ password: password?.value ?? "" }),
-  async run(file, s, progress): Promise<ToolOutput[]> {
+  async run(file, s, progress, signal): Promise<ToolOutput[]> {
     progress(null);
     if (markdown) {
       show(t("Writing the document with Pandoc…"));
       const task: Task = { id: 0, file, folder: "", inputFormat: "md", outputFormat: "pdf", settings: {} as ConversionSettings };
-      const [out] = await markdownPdfEngine.convert(task, { progress, signal: new AbortController().signal });
+      const [out] = await markdownPdfEngine.convert(task, { progress, signal });
       return result(file, pdf(out.data));
     }
     const ext = extensionOf(file.name);
-    const data = await officeConvert(file, ext === "htm" ? "html" : ext, "pdf", { password: s.password, status: show });
+    const data = await officeConvert(file, ext === "htm" ? "html" : ext, "pdf", { password: s.password, status: show, signal });
     return result(file, pdf(data));
   },
 });

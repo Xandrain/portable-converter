@@ -9,100 +9,33 @@ import { joinTiffs, tiffPages } from "../tiff";
 import { pageName, stem } from "../output";
 import { t } from "../i18n";
 import { MOBILE } from "../device";
-import { Told } from "../errors";
-
-class MagickWorker {
-  private readonly worker = new Worker(new URL("./magick.worker.ts", import.meta.url), { type: "module" });
-  private next = 1;
-  private readonly pending = new Map<number, { resolve: (d: Uint8Array) => void; reject: (e: Error) => void }>();
-
-  constructor() {
-    this.worker.onmessage = (event: MessageEvent<MagickResponse>) => {
-      const job = this.pending.get(event.data.id);
-      if (!job) return;
-      this.pending.delete(event.data.id);
-      if ("error" in event.data) job.reject(new ConversionError(`ImageMagick: ${event.data.error}`));
-      else job.resolve(event.data.data);
-    };
-    this.worker.onerror = () => {
-      for (const job of this.pending.values()) job.reject(new Told(t("The image engine stopped.")));
-      this.pending.clear();
-    };
-  }
-
-  run(data: Uint8Array, plan: MagickPlan): Promise<Uint8Array> {
-    const id = this.next++;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ id, data, plan } satisfies MagickRequest, [data.buffer]);
-    });
-  }
-
-  terminate(): void {
-    this.worker.terminate();
-  }
-}
-
-/** A few workers, each converting one image at a time. */
-class MagickPool {
-  private readonly idle: MagickWorker[] = [];
-  private created = 0;
-  private readonly waiting: ((w: MagickWorker) => void)[] = [];
-
-  constructor(private readonly size: number) {}
-
-  async run(data: Uint8Array, plan: MagickPlan, signal?: AbortSignal): Promise<Uint8Array> {
-    const worker = await this.acquire();
-    let aborted = false;
-    const onAbort = () => {
-      // A worker cannot be interrupted: replace it.
-      aborted = true;
-      worker.terminate();
-      this.created--;
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-    try {
-      return await worker.run(data, plan);
-    } finally {
-      signal?.removeEventListener("abort", onAbort);
-      if (!aborted) this.release(worker);
-      else this.wake();
-    }
-  }
-
-  private acquire(): Promise<MagickWorker> {
-    const worker = this.idle.pop();
-    if (worker) return Promise.resolve(worker);
-    if (this.created < this.size) {
-      this.created++;
-      return Promise.resolve(new MagickWorker());
-    }
-    return new Promise((resolve) => this.waiting.push(resolve));
-  }
-
-  private release(worker: MagickWorker): void {
-    const next = this.waiting.shift();
-    if (next) next(worker);
-    else this.idle.push(worker);
-  }
-
-  private wake(): void {
-    const next = this.waiting.shift();
-    if (next) {
-      this.created++;
-      next(new MagickWorker());
-    }
-  }
-}
+import { Runner } from "../worker";
 
 // Each worker holds a whole decoded image (a 48 MP photo is about 200 MB): two at most
 // on a phone, whose tab is stopped far sooner than a computer's.
 const CONCURRENCY = Math.max(1, Math.min(MOBILE ? 2 : 4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
-export const magickPool = new MagickPool(CONCURRENCY);
+const runner = () =>
+  new Runner<MagickRequest, MagickResponse>(
+    () => new Worker(new URL("./magick.worker.ts", import.meta.url), { type: "module" }),
+    () => t("The image engine stopped."),
+  );
+const pool = Array.from({ length: CONCURRENCY }, runner);
+/** An animation is decoded whole: one at a time, in a worker that then gives its memory back. */
+const animations = runner();
+
+function magick(data: Uint8Array, plan: MagickPlan, signal?: AbortSignal): Promise<Uint8Array> {
+  // The first free worker: the others only start when several images are converted.
+  const chosen = plan.animated ? animations : pool.reduce((best, r) => (r.waiting < best.waiting ? r : best));
+  const read = (m: MagickResponse) => {
+    if ("error" in m) throw new ConversionError(`ImageMagick: ${m.error}`);
+    return m.data;
+  };
+  return chosen.run({ data, plan }, read, { transfer: [data.buffer], signal, close: plan.animated });
+}
 
 /** Convert image bytes with the plan for `output` and the task's settings. */
-export async function runMagick(data: Uint8Array, output: string, task: Task, signal?: AbortSignal): Promise<Uint8Array> {
-  return magickPool.run(data, magickPlan(output, task.settings), signal);
+export function runMagick(data: Uint8Array, output: string, task: Task, signal?: AbortSignal): Promise<Uint8Array> {
+  return magick(data, magickPlan(output, task.settings), signal);
 }
 
 export function single(task: Task, data: Uint8Array): OutputFile[] {
@@ -121,7 +54,7 @@ async function joinPdfs(files: Uint8Array[]): Promise<Uint8Array> {
 async function convertPages(task: Task, data: Uint8Array, plan: MagickPlan, pages: number[], ctx: EngineContext): Promise<OutputFile[]> {
   const files: Uint8Array[] = [];
   for (const frame of pages) {
-    files.push(await magickPool.run(data.slice(), { ...plan, frame }, ctx.signal));
+    files.push(await magick(data.slice(), { ...plan, frame }, ctx.signal));
     ctx.progress(files.length / pages.length);
   }
   if (plan.output === "pdf") return single(task, await joinPdfs(files));
@@ -145,6 +78,6 @@ export const imageEngine: Engine = {
     }
     const moving = animation(data);
     plan.animated = moving !== null && keepsMoving(moving, task.inputFormat, task.outputFormat);
-    return single(task, await magickPool.run(data, plan, ctx.signal));
+    return single(task, await magick(data, plan, ctx.signal));
   },
 };

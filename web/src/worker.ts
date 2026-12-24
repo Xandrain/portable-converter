@@ -1,0 +1,85 @@
+// A Web Worker and the requests it answers, one at a time. However a request ends (answer,
+// error in the worker, message that cannot be read, Cancel), its promise settles, and a
+// worker that stopped is replaced for the next one: no page waits for a dead worker.
+import { errorText, Told } from "./errors";
+
+/** Words of an engine that broke down, not of one that refuses a file: it cannot go on. */
+export const BROKEN = /unreachable|out of bounds|memory|abort|null function|indirect call|call stack|fetch|import|network/i;
+
+export interface RunOptions {
+  /** Buffers given to the worker instead of copied. */
+  transfer?: Transferable[];
+  /** Cancel. */
+  signal?: AbortSignal;
+  /** Ends the worker after the answer: what it used is freed at once. */
+  close?: boolean;
+}
+
+export class Runner<Job, Message> {
+  private worker: Worker | null = null;
+  private turn: Promise<unknown> = Promise.resolve();
+  /** Requests without an answer yet. */
+  waiting = 0;
+
+  /** `stopped`: what the person reads when the worker stops without a word. */
+  constructor(
+    private readonly create: () => Worker,
+    private readonly stopped: () => string,
+  ) {}
+
+  /** `read` gets each message: it returns the result, or nothing to wait for the next message, or throws. */
+  run<Result>(job: Job, read: (message: Message) => Result | undefined, options: RunOptions = {}): Promise<Result> {
+    this.waiting++;
+    const answer = this.turn.then(() => this.send(job, read, options)).finally(() => this.waiting--);
+    this.turn = answer.catch(() => {});
+    return answer;
+  }
+
+  private send<Result>(job: Job, read: (message: Message) => Result | undefined, { transfer = [], signal, close }: RunOptions): Promise<Result> {
+    return new Promise((resolve, reject) => {
+      signal?.throwIfAborted();
+      const worker = (this.worker ??= this.create());
+      const end = (stop?: boolean) => {
+        signal?.removeEventListener("abort", cancel);
+        worker.removeEventListener("messageerror", unreadable);
+        worker.onmessage = null;
+        if (!stop) return;
+        worker.terminate();
+        if (this.worker === worker) this.worker = null;
+      };
+      const fail = (error: unknown, stop = true) => {
+        end(stop);
+        reject(error);
+      };
+      const cancel = () => fail(signal!.reason);
+      const unreadable = () => fail(new Told(this.stopped()));
+      worker.onmessage = ({ data }: MessageEvent<Message>) => {
+        try {
+          const result = read(data);
+          if (result === undefined) return;
+          end(close);
+          resolve(result);
+        } catch (error) {
+          fail(error, close || BROKEN.test(errorText(error)));
+        }
+      };
+      worker.onerror = (event) => fail(event.message ? new Error(event.message) : new Told(this.stopped()));
+      worker.addEventListener("messageerror", unreadable); // Chrome has no "onmessageerror" on workers
+      signal?.addEventListener("abort", cancel);
+      try {
+        worker.postMessage(job, transfer);
+      } catch (error) {
+        fail(error);
+      }
+    });
+  }
+}
+
+/** `work`, or a rejection as soon as the person cancels: not every engine can be stopped. */
+export function orCancelled<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    work.then(resolve, reject);
+    if (signal.aborted) reject(signal.reason);
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+}

@@ -47,7 +47,7 @@ function trim(): void {
     accepts: TRIM_INPUTS,
     zipName: "trimmed.zip",
     settings: () => ({ ...readTimes(), exact: exact.checked }),
-    async run(file, s, progress): Promise<ToolOutput[]> {
+    async run(file, s, progress, signal): Promise<ToolOutput[]> {
       if (s.start === null && s.end === null) throw new Told(t("Type a start or an end time."));
       const mb = await import("mediabunny");
       const ext = extensionOf(file.name);
@@ -86,6 +86,7 @@ function trim(): void {
           throw new Told(t("This file cannot be cut in this browser."));
         }
         conversion.onProgress = (p) => progress(p);
+        signal.addEventListener("abort", () => void conversion.cancel(), { once: true });
         await conversion.execute();
         const blob = new Blob([target.buffer!], { type: format.mimeType });
         return [{ name: `${stem(file.name)} (${formatTime(start)}-${formatTime(end)}).${ext}`, blob, note: t("{duration} kept", { duration: formatTime(end - start) }) }];
@@ -109,9 +110,9 @@ function normalize(): void {
     totals: false,
     engine: { size: "32 MB", cached: () => isCached(new URL(__FFMPEG_WASM__, location.origin).href) },
     settings: () => TARGETS[target.value],
-    async run(file, goal, progress): Promise<ToolOutput[]> {
+    async run(file, goal, progress, signal): Promise<ToolOutput[]> {
       progress(null);
-      const ff = await ffmpeg();
+      const ff = await ffmpeg(signal);
       const n = ++job;
       const dir = `/norm${n}`;
       const inPath = `${dir}/${file.name}`;
@@ -141,6 +142,9 @@ function normalize(): void {
         const one = (v: number) => formatNumber(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         const note = t("Was {before} LUFS, now {after} LUFS ({change} dB)", { before: one(Number(measured.input_i)), after: formatNumber(goal.i), change: `${change >= 0 ? "+" : ""}${one(change)}` });
         return [{ name: file.name, blob: new Blob([data as BlobPart], { type: file.type }), note }];
+      } catch (error) {
+        ff.terminate();
+        throw error;
       } finally {
         ff.off("log", onLog);
         await ff.unmount(dir).catch(() => {});

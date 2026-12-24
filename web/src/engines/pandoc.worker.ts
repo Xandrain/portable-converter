@@ -5,12 +5,11 @@ import { createPandocInstance } from "pandoc-wasm/core";
 import type { PandocOptions } from "./pandocOptions";
 
 export interface PandocRequest {
-  id: number;
   wasmURL: string;
   options: PandocOptions;
   files: Record<string, Blob>;
 }
-export type PandocResponse = { id: number; data: Uint8Array; warnings: string } | { id: number; error: string };
+export type PandocResponse = { data: Uint8Array; warnings: string } | { error: string };
 
 interface Pandoc {
   convert(options: PandocOptions, stdin: string | null, files: Record<string, Blob>): Promise<{
@@ -28,7 +27,7 @@ async function load(url: string): Promise<Pandoc> {
 }
 
 self.onmessage = async (event: MessageEvent<PandocRequest>) => {
-  const { id, wasmURL, options, files } = event.data;
+  const { wasmURL, options, files } = event.data;
   try {
     pandoc ??= load(wasmURL);
     const instance = await pandoc.catch((error) => {
@@ -41,10 +40,10 @@ self.onmessage = async (event: MessageEvent<PandocRequest>) => {
       throw new Error(result.stderr.trim().split("\n").slice(-2).join(" ") || "no output");
     }
     const data = new Uint8Array(await out.arrayBuffer());
-    self.postMessage({ id, data, warnings: result.stderr } satisfies PandocResponse, { transfer: [data.buffer] });
+    self.postMessage({ data, warnings: result.stderr } satisfies PandocResponse, { transfer: [data.buffer] });
   } catch (error) {
     // The Haskell runtime may be left in a bad state: start a new one next time.
     pandoc = null;
-    self.postMessage({ id, error: error instanceof Error ? error.message : String(error) } satisfies PandocResponse);
+    self.postMessage({ error: error instanceof Error ? error.message : String(error) } satisfies PandocResponse);
   }
 };

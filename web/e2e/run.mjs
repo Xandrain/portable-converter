@@ -199,6 +199,26 @@ const voiceTerms = async (p, text) => {
   await p.selectOption("#cmb-voice", "piper:fr_FR-siwis-medium");
   return (await p.isVisible("#voice-terms")) ? "terms under the French voice" : "";
 };
+/** The first worker of the converter gets this event instead of its first request: that file fails, the others go on. */
+const brokenWorker = async (p, event) => {
+  await p.addInitScript((event) => {
+    let first = true;
+    const { Worker } = globalThis;
+    globalThis.Worker = class extends Worker {
+      postMessage(...args) {
+        if (!first) return super.postMessage(...args);
+        first = false;
+        this.dispatchEvent(new Event(event));
+      }
+    };
+  }, event);
+  await p.reload({ waitUntil: "networkidle" });
+  await p.setInputFiles("#pick-files", ["photo-gps.jpg", "alpha.png", "scan.png", "jpeg-named.png"].map(FX));
+  await p.click("#btn-convert");
+  await p.waitForFunction(() => /converted/.test(document.querySelector("#summary").textContent), null, { timeout: 30_000 });
+  const said = await p.textContent("#summary");
+  return said.startsWith("3 converted, 1 failed") ? "" : said;
+};
 /** What the site has stored in this browser, "" for nothing. */
 const stored = (p) =>
   p.evaluate(async () => {
@@ -321,6 +341,20 @@ const PAGE_CASES = [
   ["public domain fr", "fr/images/public-domain/", async (p) => ((await p.textContent("h1")) === "Images du domaine public" ? "" : "title")],
   ["read aloud terms", "accessibility/read-aloud/", (p) => voiceTerms(p, "For non-commercial use only.")],
   ["read aloud terms fr", "fr/accessibility/read-aloud/", (p) => voiceTerms(p, "Usage non commercial uniquement.")],
+  ["dead worker", "converters/jpg-to-webp/", (p) => brokenWorker(p, "error")],
+  ["unreadable answer", "converters/jpg-to-webp/", (p) => brokenWorker(p, "messageerror")],
+  // Cancel ends what is running, and the same files can be converted again.
+  ["cancel", "converters/webm-to-mp3/", async (p) => {
+    const over = () => p.waitForFunction(() => /converted/.test(document.querySelector("#summary").textContent), null, { timeout: 60_000 });
+    await p.setInputFiles("#pick-files", FX("clip.webm"));
+    await p.click("#btn-convert");
+    await p.click("#btn-cancel");
+    await over();
+    if (!(await p.textContent("#summary")).startsWith("0 converted, 1 cancelled")) return await p.textContent("#summary");
+    await p.click("#btn-convert");
+    await over();
+    return (await p.textContent("#summary")).startsWith("1 converted") ? "" : await p.textContent("#summary");
+  }],
   // Looking around stores nothing in the browser.
   ["visit stores nothing", "", async (p) => {
     for (const path of ["", "pdf/merge/", "converters/jpg-to-png/", "accessibility/read-aloud/", "accessibility/easy-read/", "accessibility/color-vision/", "accessibility/alt-text/", "text/clean/", "text/ai-check/", "images/public-domain/", "music/songbook/", "music/sheet-music/", "licenses/"]) {

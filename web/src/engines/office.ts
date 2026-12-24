@@ -11,6 +11,7 @@ import { stem } from "../output";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
 import { Told } from "../errors";
+import { BROKEN } from "../worker";
 
 declare const __OFFICE_BASE__: string;
 declare const __OFFICE_WASM__: string;
@@ -28,6 +29,7 @@ type Reply =
   | { type: "error"; id: number; error: string };
 
 let worker: Worker | null = null;
+/** Resolved when LibreOffice is ready in `worker`. */
 let starting: Promise<Worker> | null = null;
 let next = 1;
 const pending = new Map<number, { resolve: (r: Reply) => void; reject: (e: Error) => void; status?: (text: string) => void }>();
@@ -60,7 +62,6 @@ function fail(error: Error): void {
 
 /** The LibreOffice worker, started (and LibreOffice loaded) on first use. */
 function office(status?: (text: string) => void): Promise<Worker> {
-  if (worker) return Promise.resolve(worker);
   starting ??= (async () => {
     status?.(t("Downloading LibreOffice…"));
     const files: { wasm: string; data: string } = blobs ?? (await Promise.all([unpacked(__OFFICE_WASM__, "application/wasm"), unpacked(__OFFICE_DATA__, "application/octet-stream")]).then(
@@ -76,16 +77,19 @@ function office(status?: (text: string) => void): Promise<Worker> {
       if (!job) return;
       if (m.type === "progress") return;
       pending.delete(m.id);
-      if (m.type === "error") job.reject(new ConversionError(explain(m.error)));
-      else job.resolve(m);
+      if (m.type !== "error") return job.resolve(m);
+      job.reject(new ConversionError(explain(m.error)));
+      if (BROKEN.test(m.error)) stopOffice();
     };
-    w.onerror = () => fail(new Told(t("LibreOffice stopped (not enough memory?).")));
+    const dead = () => fail(new Told(t("LibreOffice stopped (not enough memory?).")));
+    w.onerror = dead;
+    w.addEventListener("messageerror", dead);
     worker = w;
     const base = new URL(__OFFICE_BASE__, location.href).href;
     await call(w, { type: "init", sofficeJs: `${base}soffice.js`, sofficeWasm: files.wasm, sofficeData: files.data, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false });
     return w;
   })();
-  starting.catch(() => (starting = null));
+  starting.catch(stopOffice);
   return starting;
 }
 
@@ -105,6 +109,7 @@ export function stopOffice(): void {
  */
 export async function officeConvert(input: Blob, inputExt: string, outputExt: string, options: { password?: string; status?: (text: string) => void; signal?: AbortSignal } = {}): Promise<Uint8Array> {
   const w = await office(options.status);
+  options.signal?.throwIfAborted();
   options.status?.("Converting…");
   const data = new Uint8Array(await input.arrayBuffer());
   const onAbort = () => stopOffice();

@@ -46,10 +46,22 @@ const DETAIL: Record<string, { onset: number; frame: number; minFrames: number }
 };
 
 function ask(msg: PitchRequest): void {
-  worker ??= new Worker(new URL("../music/basicPitch.worker.ts", import.meta.url), { type: "module" });
-  worker.onmessage = (e: MessageEvent<PitchResponse>) => void onWorker(e.data);
-  worker.onerror = () => fail(t("The note finder could not start in this browser."));
+  worker ??= start();
   worker.postMessage(msg, msg.type === "analyse" ? [msg.samples.buffer] : []);
+}
+
+function start(): Worker {
+  const w = new Worker(new URL("../music/basicPitch.worker.ts", import.meta.url), { type: "module" });
+  const dead = () => {
+    // The next recording gets a new worker.
+    w.terminate();
+    worker = null;
+    fail(t("The note finder could not start in this browser."));
+  };
+  w.onmessage = (e: MessageEvent<PitchResponse>) => void onWorker(e.data);
+  w.onerror = dead;
+  w.addEventListener("messageerror", dead);
+  return w;
 }
 
 function fail(message: string): void {

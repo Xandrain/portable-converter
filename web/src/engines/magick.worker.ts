@@ -15,12 +15,11 @@ import wasmUrl from "@imagemagick/magick-wasm/magick.wasm?url";
 import { MAGICK_FORMAT, type JsquashPlan, type MagickPlan } from "./magickPlan";
 
 export interface MagickRequest {
-  id: number;
   data: Uint8Array;
   plan: MagickPlan;
 }
 
-export type MagickResponse = { id: number; data: Uint8Array } | { id: number; error: string };
+export type MagickResponse = { data: Uint8Array } | { error: string };
 
 const ready = initializeImageMagick(new URL(wasmUrl, self.location.href));
 
@@ -118,14 +117,14 @@ function convert(data: Uint8Array, plan: MagickPlan): Uint8Array | Pixels {
 }
 
 self.onmessage = async (event: MessageEvent<MagickRequest>) => {
-  const { id, data, plan } = event.data;
+  const { data, plan } = event.data;
   try {
     await ready;
     const converted = convert(data, plan);
     const out = converted instanceof Uint8Array ? converted : await encodeJsquash(converted, plan.jsquash!);
-    (self as unknown as Worker).postMessage({ id, data: out } satisfies MagickResponse, [out.buffer]);
+    (self as unknown as Worker).postMessage({ data: out } satisfies MagickResponse, [out.buffer]);
   } catch (err) {
     const text = err instanceof Error ? err.message : String(err);
-    (self as unknown as Worker).postMessage({ id, error: text } satisfies MagickResponse);
+    (self as unknown as Worker).postMessage({ error: text } satisfies MagickResponse);
   }
 };

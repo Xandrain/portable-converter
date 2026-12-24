@@ -19,7 +19,7 @@ Ce fichier est mis à jour à chaque étape.
 | Spécification partagée | Formats, conversions et réglages décrits une seule fois dans `spec/` | [spec/README.md](spec/README.md) |
 | Nettoyer un texte | Nouveau groupe « Text » du hub, outil `/tools/text/clean/` (EN et FR) : caractères cachés, espaces bizarres, lettres stylisées ou sosies retirés, texte caché révélé | En ligne depuis le 16 déc. (main 7ee424d) |
 | Écrit par une IA ? | Page `/tools/text/ai-check/` (EN et FR) : deux boutons vers Pangram et GPTZero, chacun derrière un avertissement (le texte quitte l'appareil) et un second clic. Plus d'analyse sur l'appareil | En ligne depuis le 16 déc. |
-| Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | Sur la branche `claude/project-thread-gn9ofa`, en attente de ton accord |
+| Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | En ligne depuis le 24 déc. |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | [Passation](https://claude.ai/artifact/2ExVrCrPLWfdhJj3EW3rbJ) |
 
 ## Application Windows
@@ -292,7 +292,7 @@ Demande d'Alexandre : après l'[audit des détecteurs](https://claude.ai/artifac
 - **Analyse locale retirée le jour même** : une première version faisait tourner un petit modèle (Qwen2.5-0.5B, 520 Mo) dans le navigateur. Calibrée sur 252 textes, elle ne repérait que 13 textes IA sur 45, et un essai d'Alexandre sur un texte noté 71 % IA par un détecteur commercial n'a rien donné. Code, modèle (supprimé de R2 au déploiement), licence et calibrage retirés ; l'historique Git les garde (commit 3a5e683).
 - **Tests** : e2e EN et FR OK sur bureau, Pixel 7 et iPhone 15.
 
-## Images du domaine public (branche `claude/project-thread-gn9ofa`, 24 déc.)
+## Images du domaine public (en ligne depuis le 24 déc., commit 19f1c53)
 
 Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de 68 sources dans les fichiers du projet, `public-domain-gallery/`), plutôt qu'un moteur à nous (85 à 150 h, Arkivism couvre déjà presque tout), une page de liens incluant Arkivism. Tout en anglais, traduit en français.
 
@@ -301,7 +301,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
-- **24 déc. 2026** : page « Images du domaine public » (groupe Images) prête sur la branche `claude/project-thread-gn9ofa`, en attente de l'accord d'Alexandre pour la mise en ligne.
+- **24 déc. 2026** : page « Images du domaine public » (groupe Images) mise en ligne avec l'accord d'Alexandre, vérifiée sur haineaux.com.
 - **16 déc. 2026** : outil « Écrit par une IA ? » (groupe Text) mis en ligne avec l'accord d'Alexandre, puis réduit à une page de redirection vers Pangram et GPTZero (analyse locale trop faible).
 - **16 déc. 2026** : outil « Nettoyer un texte » (nouveau groupe Text) mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com.
 - **16 déc. 2026** : sous-titres en direct retirés du site à la demande d'Alexandre (retard de 16 s sur Pixel 7 Pro, inutilisable) : page EN/FR, code, textes, tests et autorisation micro supprimés ; la page Accessibilité commence par la transcription de fichiers.

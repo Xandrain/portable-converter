@@ -22,7 +22,7 @@ Ce fichier est mis à jour à chaque étape.
 | Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | En ligne depuis le 24 déc. |
 | Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés | En ligne depuis le 25 déc. |
 | Audit de décembre et lot 1 des corrections | Audit complet de `/tools` (24 déc., rapport tenu hors du dépôt), puis premier lot de corrections : scans blancs, position GPS cachée, messages, transcription, recherche de l'accueil, PDF | En ligne depuis le 25 déc. |
-| Lot 2, barre d'action sur téléphone | L'action, sa progression et le téléchargement restent en bas de l'écran du téléphone, dans tous les outils à fichiers ; le convertisseur attend qu'on télécharge et ne montre que les réglages utiles | Prête sur une branche, attend l'accord d'Alexandre |
+| Lot 2, barre d'action sur téléphone | L'action, sa progression et le téléchargement restent en bas de l'écran du téléphone, dans tous les outils à fichiers ; le convertisseur attend qu'on télécharge et ne montre que les réglages utiles | En ligne depuis le 25 déc. |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
@@ -304,7 +304,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
-- **25 déc. 2026** : lot 2 de l'audit, premier chantier : la barre d'action sur téléphone est prête sur une branche, pas en ligne, voir « Lot 2, barre d'action sur téléphone ».
+- **25 déc. 2026** : lot 2 de l'audit, premier chantier : la barre d'action sur téléphone, mise en ligne avec l'accord d'Alexandre, voir « Lot 2, barre d'action sur téléphone ».
 - **25 déc. 2026** : réparation pour Safari, mise en ligne avec l'accord d'Alexandre. Un fichier ajouté n'apparaissait pas dans la liste, ni son état, ni ses erreurs : Safari ne remarque pas qu'une liste vide se remplit quand une règle de style s'écrit `:has(:empty)` ([défaut connu](https://bugs.webkit.org/show_bug.cgi?id=239868)). Vu et corrigé dans WebKitGTK 2.52, le moteur de Safari sous Linux. Un test empêche ce défaut de revenir.
 - **25 déc. 2026** : premier usage d'un outil accéléré (cache hors ligne après le moteur), mis en ligne avec l'accord d'Alexandre et mesuré sur haineaux.com, voir « Mentions juridiques et stockage ».
 - **25 déc. 2026** : lot 1 des corrections de l'audit mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com, voir « Audit de décembre 2026 et lot 1 des corrections ».
@@ -377,9 +377,9 @@ Audit de tout `/tools` le 24 décembre : fonctions, parcours, téléphones simul
 
 ## Lot 2, barre d'action sur téléphone
 
-Premier chantier du lot 2 (point 9 du plan de l'audit). **Sur une branche, pas en ligne** : il attend l'accord d'Alexandre.
+Premier chantier du lot 2 (point 9 du plan de l'audit), en ligne depuis le 25 décembre avec l'accord d'Alexandre.
 
-| Sujet | En ligne aujourd'hui | Sur la branche |
+| Sujet | Avant | Maintenant |
 |---|---|---|
 | Téléphone : l'action | Sous les réglages, hors de l'écran ; la progression aussi | Une barre reste en bas de l'écran, avec le seul bouton utile : l'action, puis Annuler, puis Télécharger. Une ligne dit où en est le travail et le temps qui reste |
 | Téléphone : les réglages | Une colonne à traverser avant le bouton | Repliés en une ligne qui montre les valeurs choisies. Un champ obligatoire (mot de passe, pages, début et fin) reste ouvert |

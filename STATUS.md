@@ -303,6 +303,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
+- **25 déc. 2026** : réparation pour Safari, mise en ligne avec l'accord d'Alexandre. Un fichier ajouté n'apparaissait pas dans la liste, ni son état, ni ses erreurs : Safari ne remarque pas qu'une liste vide se remplit quand une règle de style s'écrit `:has(:empty)` ([défaut connu](https://bugs.webkit.org/show_bug.cgi?id=239868)). Vu et corrigé dans WebKitGTK 2.52, le moteur de Safari sous Linux. Un test empêche ce défaut de revenir.
 - **25 déc. 2026** : premier usage d'un outil accéléré (cache hors ligne après le moteur), mis en ligne avec l'accord d'Alexandre et mesuré sur haineaux.com, voir « Mentions juridiques et stockage ».
 - **25 déc. 2026** : lot 1 des corrections de l'audit mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com, voir « Audit de décembre 2026 et lot 1 des corrections ».
 - **25 déc. 2026** : recommandations juridiques (points 1 à 11) mises en ligne avec l'accord d'Alexandre, voir « Mentions juridiques et stockage ».

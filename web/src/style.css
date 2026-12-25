@@ -42,7 +42,7 @@ td .folder { color: var(--muted); font-size: 0.85rem; }
 td .link { font-size: 1rem; min-width: 28px; }
 .narrow { width: 3em; }
 /* Nothing to list yet: the drop zone says what to do. */
-.files:has(tbody:empty) { display: none; }
+.files:not(:has(tbody tr)) { display: none; }
 .state-done { color: var(--accent); font-weight: 600; }
 .state-failed { color: var(--error); font-weight: 600; }
 /* What to know about a file, before and after: an animation that will stop moving... */

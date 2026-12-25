@@ -309,10 +309,13 @@ export const FR = {
   "This file has no audio track.": "Ce fichier n’a pas de piste audio.",
   "This file has no video track.": "Ce fichier n’a pas de piste vidéo.",
   "The image engine stopped.": "Le moteur d’images s’est arrêté.",
-  "LibreOffice could not be downloaded (HTTP {status}).": "LibreOffice n’a pas pu être téléchargé (HTTP {status}).",
   "Downloading LibreOffice…": "Téléchargement de LibreOffice…",
   "Starting LibreOffice…": "Démarrage de LibreOffice…",
   "LibreOffice stopped (not enough memory?).": "LibreOffice s’est arrêté (mémoire insuffisante ?).",
+  "LibreOffice did not start. Close other tabs and apps, then try again.": "LibreOffice n’a pas démarré. Fermez d’autres onglets et applications, puis réessayez.",
+  "LibreOffice froze twice on this file. Open it in the program it comes from, save it again, then try once more.":
+    "LibreOffice s’est bloqué deux fois sur ce fichier. Ouvrez-le dans son logiciel, enregistrez-le à nouveau, puis réessayez.",
+  "This file is damaged. Copy or download it again, then try once more.": "Ce fichier est abîmé. Copiez-le ou téléchargez-le à nouveau, puis réessayez.",
   "LibreOffice could not open this file: it may be damaged, protected by a password, or not what its extension says.":
     "LibreOffice n’a pas pu ouvrir ce fichier : il est peut-être endommagé, protégé par un mot de passe, ou pas du type qu’annonce son extension.",
   "The document engine stopped.": "Le moteur de documents s’est arrêté.",

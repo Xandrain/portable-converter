@@ -7,6 +7,9 @@ import { isDownload, NO_SCRIPT, Told } from "./errors";
 /** Words of an engine that broke down, not of one that refuses a file: it cannot go on. */
 export const BROKEN = /unreachable|out of bounds|memory|abort|null function|indirect call|call stack|fetch|import|network/i;
 
+/** The engine says nothing any more, or did not start: its worker was stopped, a new one may do better. */
+export class Stuck extends Error {}
+
 /** The error of a worker that stopped. `stopped`: what the person reads when it does not say why. */
 export function crash(event: Event, stopped: string): Error {
   const { message } = event as ErrorEvent;
@@ -21,6 +24,8 @@ export interface RunOptions {
   signal?: AbortSignal;
   /** Ends the worker after the answer: what it used is freed at once. */
   close?: boolean;
+  /** The longest time without a message, in ms: past it, the worker is stopped (`Stuck`). */
+  silence?: number;
 }
 
 export class Runner<Job, Message> {
@@ -43,11 +48,16 @@ export class Runner<Job, Message> {
     return answer;
   }
 
-  private send<Result>(job: Job, read: (message: Message) => Result | undefined, { transfer = [], signal, close }: RunOptions): Promise<Result> {
+  private send<Result>(job: Job, read: (message: Message) => Result | undefined, { transfer = [], signal, close, silence }: RunOptions): Promise<Result> {
     return new Promise((resolve, reject) => {
       signal?.throwIfAborted();
       const worker = (this.worker ??= this.create());
+      // Counted second by second: a device that sleeps, or a page in the background, whose
+      // timers are slower, only gives the worker more time.
+      let quiet = 0;
+      const clock = silence && setInterval(() => (quiet += 1000) >= silence && fail(new Stuck("no answer")), 1000);
       const end = (stop?: boolean) => {
+        clearInterval(clock);
         signal?.removeEventListener("abort", cancel);
         worker.removeEventListener("messageerror", unreadable);
         worker.onmessage = null;
@@ -62,6 +72,7 @@ export class Runner<Job, Message> {
       const cancel = () => fail(signal!.reason);
       const unreadable = () => fail(new Told(this.stopped()));
       worker.onmessage = ({ data }: MessageEvent<Message>) => {
+        quiet = 0;
         try {
           const result = read(data);
           if (result === undefined) return;
@@ -69,7 +80,7 @@ export class Runner<Job, Message> {
           resolve(result);
         } catch (error) {
           // Libraries remember a failed download: only a new worker tries again.
-          fail(error, close || BROKEN.test(errorText(error)) || isDownload(error));
+          fail(error, close || error instanceof Stuck || BROKEN.test(errorText(error)) || isDownload(error));
         }
       };
       worker.onerror = (event) => fail(crash(event, this.stopped()));

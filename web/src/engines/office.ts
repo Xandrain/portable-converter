@@ -12,7 +12,8 @@ import { stem } from "../output";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
 import { t } from "../i18n";
 import { Told } from "../errors";
-import { BROKEN } from "../worker";
+import { Runner, Stuck } from "../worker";
+import { checkOfficeFile } from "./officeFile";
 
 declare const __OFFICE_BASE__: string;
 declare const __OFFICE_WASM__: string;
@@ -22,86 +23,47 @@ declare const __OFFICE_DATA__: string;
 export const OFFICE_SIZE = "78 MB (LibreOffice)";
 export const officeCacheKey = (): string => new URL(__OFFICE_WASM__, location.href).href;
 
+/** What the worker of the package takes and says. It loads LibreOffice only once, however often it is asked to. */
+type Job =
+  | { type: "init"; id: number; sofficeJs: string; sofficeWasm: string; sofficeData: string; sofficeWorkerJs: string; verbose: boolean }
+  | { type: "convert"; id: number; inputData: Uint8Array; inputExt: string; outputFormat: string; password?: string };
 type Reply =
-  | { type: "loaded" }
-  | { type: "ready"; id: number }
-  | { type: "progress"; id: number; progress: { percent: number; message: string } }
-  | { type: "result"; id: number; data: Uint8Array }
-  | { type: "error"; id: number; error: string };
+  | { type: "loaded" | "ready" }
+  | { type: "progress"; progress: { percent: number; message: string } }
+  | { type: "result"; data: Uint8Array }
+  | { type: "error"; error: string };
 
-let worker: Worker | null = null;
-/** Resolved when LibreOffice is ready in `worker`. */
-let starting: Promise<Worker> | null = null;
-let next = 1;
-const pending = new Map<number, { resolve: (r: Reply) => void; reject: (e: Error) => void; status?: (text: string) => void }>();
-let blobs: { wasm: string; data: string } | null = null;
+const libreOffice = new Runner<Job, Reply>(
+  () => new Worker(`${__OFFICE_BASE__}browser.worker.global.js`),
+  () => t("LibreOffice stopped (not enough memory?)."),
+);
 
-async function unpacked(url: string, type: string): Promise<string> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Told(t("LibreOffice could not be downloaded (HTTP {status}).", { status: response.status }));
-  let blob = await response.blob();
-  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  if (head[0] === 0x1f && head[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
-  return URL.createObjectURL(new Blob([blob], { type }));
-}
+/**
+ * The longest silence of a LibreOffice that works. It speaks at each step. On a computer it
+ * starts in 1 s (3 s when the machine is busy), then opens or writes at least 0.5 MB of text or
+ * 8 MB of photos a second. A slow phone gets fifteen times that, and a minute more.
+ */
+const START_MS = 45_000;
+const patience = (file: number, text: number): number => 60_000 + (3_000 * file + 30_000 * text) / 1e6;
 
-function call(w: Worker, message: Record<string, unknown>, transfer: Transferable[] = [], status?: (text: string) => void): Promise<Reply> {
-  const id = next++;
-  return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject, status });
-    w.postMessage({ ...message, id }, transfer);
-  });
-}
+/** Addresses of the two big files once unpacked, kept for the next start. */
+const unpacked = new Map<string, Promise<string>>();
 
-function fail(error: Error): void {
-  for (const job of pending.values()) job.reject(error);
-  pending.clear();
-  worker?.terminate();
-  worker = null;
-  starting = null;
-}
-
-/** The LibreOffice worker, started (and LibreOffice loaded) on first use. */
-function office(status?: (text: string) => void): Promise<Worker> {
-  starting ??= (async () => {
-    status?.(t("Downloading LibreOffice…"));
-    const files: { wasm: string; data: string } = blobs ?? (await Promise.all([unpacked(__OFFICE_WASM__, "application/wasm"), unpacked(__OFFICE_DATA__, "application/octet-stream")]).then(
-      ([wasm, data]) => ({ wasm, data }),
-    ));
-    blobs = files;
-    status?.(t("Starting LibreOffice…"));
-    const w = new Worker(`${__OFFICE_BASE__}browser.worker.global.js`);
-    w.onmessage = (e: MessageEvent<Reply>) => {
-      const m = e.data;
-      if (m.type === "loaded") return;
-      const job = pending.get(m.id);
-      if (!job) return;
-      if (m.type === "progress") return;
-      pending.delete(m.id);
-      if (m.type !== "error") return job.resolve(m);
-      job.reject(new ConversionError(explain(m.error)));
-      if (BROKEN.test(m.error)) stopOffice();
-    };
-    const dead = () => fail(new Told(t("LibreOffice stopped (not enough memory?).")));
-    w.onerror = dead;
-    w.addEventListener("messageerror", dead);
-    worker = w;
-    const base = new URL(__OFFICE_BASE__, location.href).href;
-    await call(w, { type: "init", sofficeJs: `${base}start.js`, sofficeWasm: files.wasm, sofficeData: files.data, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false });
-    return w;
-  })();
-  starting.catch(stopOffice);
-  return starting;
-}
-
-function explain(error: string): string {
-  if (/load/i.test(error)) return t("LibreOffice could not open this file: it may be damaged, protected by a password, or not what its extension says.");
-  return `LibreOffice: ${error}`;
-}
-
-/** Stops LibreOffice (canceling the running conversion); the next one starts it again. */
-export function stopOffice(): void {
-  fail(new DOMException("Canceled", "AbortError") as unknown as Error);
+function unpack(url: string, type: string): Promise<string> {
+  let address = unpacked.get(url);
+  if (!address) {
+    address = (async () => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`LibreOffice: HTTP ${response.status}`);
+      let blob = await response.blob();
+      const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+      if (head[0] === 0x1f && head[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+      return URL.createObjectURL(new Blob([blob], { type }));
+    })();
+    unpacked.set(url, address);
+    address.catch(() => unpacked.delete(url)); // the next try downloads it again
+  }
+  return address;
 }
 
 /**
@@ -109,18 +71,42 @@ export function stopOffice(): void {
  * rtf, txt, html...). `status` receives the loading steps on first use.
  */
 export async function officeConvert(input: Blob, inputExt: string, outputExt: string, options: { password?: string; status?: (text: string) => void; signal?: AbortSignal } = {}): Promise<Uint8Array> {
-  const w = await office(options.status);
-  options.signal?.throwIfAborted();
-  options.status?.("Converting…");
-  const data = new Uint8Array(await input.arrayBuffer());
-  const onAbort = () => stopOffice();
-  options.signal?.addEventListener("abort", onAbort, { once: true });
-  try {
-    const reply = await call(w, { type: "convert", inputData: data, inputExt, outputFormat: outputExt, password: options.password || undefined }, [data.buffer]);
-    return (reply as { data: Uint8Array }).data;
-  } finally {
-    options.signal?.removeEventListener("abort", onAbort);
+  const { password, status, signal } = options;
+  const { damaged, text } = await checkOfficeFile(input);
+  if (damaged) throw new Told(t("This file is damaged. Copy or download it again, then try once more."));
+  if (unpacked.size < 2) status?.(t("Downloading LibreOffice…"));
+  const [sofficeWasm, sofficeData] = await Promise.all([unpack(__OFFICE_WASM__, "application/wasm"), unpack(__OFFICE_DATA__, "application/octet-stream")]);
+  const base = new URL(__OFFICE_BASE__, location.href).href;
+  const init: Job = { type: "init", id: 1, sofficeJs: `${base}start.js`, sofficeWasm, sofficeData, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false };
+  // A LibreOffice that says nothing any more is replaced once for each file, without a word.
+  for (let last = false; ; last = true) {
+    let told = t("LibreOffice did not start. Close other tabs and apps, then try again.");
+    try {
+      await libreOffice.run(init, (m) => {
+        if (m.type === "progress") status?.(t("Starting LibreOffice…"));
+        if (m.type === "error") throw new Stuck(m.error);
+        return m.type === "ready" || undefined;
+      }, { signal, silence: START_MS });
+      told = t("LibreOffice froze twice on this file. Open it in the program it comes from, save it again, then try once more.");
+      status?.(t("Converting…"));
+      const inputData = new Uint8Array(await input.arrayBuffer());
+      return await libreOffice.run({ type: "convert", id: 1, inputData, inputExt, outputFormat: outputExt, password: password || undefined }, result, { transfer: [inputData.buffer], signal, silence: patience(input.size, text) });
+    } catch (error) {
+      if (!(error instanceof Stuck)) throw error;
+      if (last) throw new Told(told, { cause: error });
+    }
   }
+}
+
+const refused = (cause: string): Told => new Told(t("LibreOffice could not open this file: it may be damaged, protected by a password, or not what its extension says."), { cause });
+
+function result(m: Reply): Uint8Array | undefined {
+  if (m.type === "result") return m.data;
+  if (m.type !== "error") return;
+  // The file of another engine (Markdown, in the converter) stopped the worker just before.
+  if (/not initialized/.test(m.error)) throw new Stuck(m.error);
+  if (/load/i.test(m.error)) throw refused(m.error);
+  throw new ConversionError(`LibreOffice: ${m.error}`);
 }
 
 /** Input extension given to LibreOffice: it picks its import filter from it. */

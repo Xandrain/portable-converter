@@ -1,11 +1,11 @@
 // Requests to a Web Worker: whatever happens to the worker, the page gets an answer and the
 // next file a worker that works.
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { Engine } from "../src/engines/types";
 import { NO_SCRIPT, Told } from "../src/errors";
 import { JobQueue } from "../src/queue";
 import { defaultSettings } from "../src/settings";
-import { orCancelled, Runner } from "../src/worker";
+import { orCancelled, Runner, Stuck } from "../src/worker";
 
 type Message = { done: string } | { progress: number } | { error: string };
 
@@ -120,6 +120,27 @@ it("stops at Cancel, and works again after it", async () => {
   await soon();
   workers[1].say({ done: "C" });
   expect(await c).toBe("C");
+});
+
+it("stops a worker that says nothing for too long, from its own turn on", async () => {
+  const { workers, run } = setUp();
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const [a, b] = [run("a", { silence: 5000 }), run("b", { silence: 5000 })];
+  await soon();
+  vi.advanceTimersByTime(4000);
+  workers[0].say({ progress: 0.5 });
+  vi.advanceTimersByTime(4000);
+  expect(workers[0].ended).toBe(false);
+  vi.advanceTimersByTime(1000);
+  await expect(a).rejects.toBeInstanceOf(Stuck);
+  await soon();
+  expect(workers[0].ended).toBe(true);
+  vi.advanceTimersByTime(4000);
+  workers[1].say({ done: "B" });
+  expect(await b).toBe("B");
+  vi.advanceTimersByTime(60_000);
+  expect(workers[1].ended).toBe(false);
+  vi.useRealTimers();
 });
 
 it("ends the worker after the answer when asked to", async () => {

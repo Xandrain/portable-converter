@@ -377,6 +377,27 @@ const PAGE_CASES = [
     const { rows, bytes } = await runTool(p, "pdf/from-images/", [FX("photo-gps.jpg"), FX("corrupt.jpg"), FX("scan-3-pages.tiff")]);
     return !bytes && !rows[0] && rows[1] && !rows[2] ? "" : rows.join("|");
   }],
+  // LibreOffice used to try to open them without an end.
+  ["from-office damaged", "fr/pdf/from-office/", async (p) => {
+    const { rows, summary } = await runTool(p, "fr/pdf/from-office/", [FX("cut.docx"), FX("letter.docx"), FX("damaged.docx")]);
+    const damaged = "Ce fichier est abîmé. Copiez-le ou téléchargez-le à nouveau, puis réessayez.";
+    return rows[0] === damaged && rows[1].startsWith("PDF") && rows[2] === damaged ? "" : `${rows.join("|")} ${summary}`;
+  }],
+  ["from-office download, then Cancel", "pdf/from-office/", async (p) => {
+    await p.addInitScript(() => delete Navigator.prototype.serviceWorker); // its requests are out of reach here
+    const letter = [FX("letter.docx")];
+    await p.context().route(/soffice\.data/, (r) => r.fulfill({ status: 503, contentType: "text/html", body: "<!doctype html>" }));
+    const { rows } = await runTool(p, "pdf/from-office/", letter);
+    if (rows[0] !== "This tool could not be downloaded. Check your connection, then try again.") return `download: ${rows}`;
+    await p.context().unroute(/soffice\.data/);
+    await p.click("#btn-run");
+    await p.waitForFunction(() => /Starting/.test(document.querySelector("#summary").textContent), null, { timeout: 60_000 });
+    await p.click("#btn-cancel");
+    await p.waitForSelector("#btn-cancel", { state: "hidden" });
+    if (!(await p.locator("#download").isHidden())) return "a result after Cancel";
+    const again = await press(p, "#btn-run");
+    return /1 of 1 done/.test(again) ? "" : `after Cancel: ${again}`;
+  }],
   ["ocr tiff", "pdf/ocr/", async (p) => {
     let magick = 0;
     p.on("request", (r) => (magick += /magick.*\.wasm/.test(r.url())));

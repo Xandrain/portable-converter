@@ -116,6 +116,9 @@ const version = (pkg: string) => JSON.parse(readFileSync(nm(`${pkg}/package.json
 export const OCR_BASE = `ocr/${version("tesseract.js-core")}/`;
 export const PYODIDE_BASE = `pyodide/${version("@bentopdf/pymupdf-wasm")}/`;
 export const OFFICE_BASE = `libreoffice/${version("@bentopdf/libreoffice-wasm")}/`;
+/** Our own script, next to those of the package. A change of it is a new address: the service worker keeps files for good. */
+const OFFICE_START = fileURLToPath(new URL("src/engines/office.start.js", import.meta.url));
+const officeStart = `${OFFICE_BASE}start-${createHash("sha256").update(readFileSync(OFFICE_START)).digest("hex").slice(0, 10)}.js`;
 export const BGREMOVAL_BASE = `bgremoval/${version("@imgly/background-removal")}/`;
 export const TRANSFORMERS_ORT = "@huggingface/transformers/node_modules/onnxruntime-web";
 export const ASR_BASE = `asr/${version(TRANSFORMERS_ORT)}/`;
@@ -165,7 +168,7 @@ function servedFiles(): Served[] {
     ...["lstm", "simd-lstm", "relaxedsimd-lstm"].map((v) => ({ url: `${OCR_BASE}core/tesseract-core-${v}.wasm.js`, file: nm(`tesseract.js-core/tesseract-core-${v}.wasm.js`), type: js })),
     ...OCR_LANGUAGES.map((l) => ({ url: `${OCR_BASE}lang/${l}.traineddata.gz`, file: nm(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`), type: bin })),
     ...["soffice.js", "soffice.worker.js", "browser.worker.global.js"].map((f) => ({ url: OFFICE_BASE + f, file: nm(`@bentopdf/libreoffice-wasm/assets/${f}`), type: js })),
-    { url: OFFICE_BASE + "start.js", file: fileURLToPath(new URL("src/engines/office.start.js", import.meta.url)), type: js },
+    { url: officeStart, file: OFFICE_START, type: js },
     ...bgRemoval(),
     ...pdfjs(),
     ...["model.json", "group1-shard1of1.bin"].map((f) => ({ url: BASIC_PITCH_BASE + f, file: nm(`@spotify/basic-pitch/model/${f}`), type: f.endsWith(".json") ? "application/json" : bin })),
@@ -279,7 +282,7 @@ function toolPages(): Record<string, string> {
 export default defineConfig({
   base: "/tools/",
   plugins: [securityHeaders(), localEngines(), partials(), vtracerGlue(), piperGlue(), servedAssets(), dropOrtWasm(), sheetMusicIndex()],
-  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/"), __BASIC_PITCH_MODEL__: JSON.stringify(`/tools/${BASIC_PITCH_BASE}model.json`), __PIPER_BASE__: JSON.stringify(`/tools/${PIPER_BASE}`), __PDFJS_BASE__: JSON.stringify(`/tools/${PDFJS_BASE}`), __ENGINES__: JSON.stringify(ENGINES_PATH) },
+  define: { __OCR_BASE__: JSON.stringify(`/tools/${OCR_BASE}`), __PYODIDE_BASE__: JSON.stringify(`/tools/${PYODIDE_BASE}`), __PYODIDE_WHEELS__: JSON.stringify(PYODIDE_WHEELS), __FFMPEG_WASM__: JSON.stringify(url("ffmpegWasm")), __PANDOC_WASM__: JSON.stringify(url("pandocWasm")), __OFFICE_BASE__: JSON.stringify(`/tools/${OFFICE_BASE}`), __OFFICE_START__: JSON.stringify(`/tools/${officeStart}`), __OFFICE_WASM__: JSON.stringify(url("officeWasm")), __OFFICE_DATA__: JSON.stringify(url("officeData")), __BGREMOVAL_BASE__: JSON.stringify(`/tools/${BGREMOVAL_BASE}`), __ASR_BASE__: JSON.stringify(`/tools/${ASR_BASE}`), __ASR_WASM__: JSON.stringify(url("asrWasm")), __MODELS__: JSON.stringify(ENGINES_PATH + "models/"), __BASIC_PITCH_MODEL__: JSON.stringify(`/tools/${BASIC_PITCH_BASE}model.json`), __PIPER_BASE__: JSON.stringify(`/tools/${PIPER_BASE}`), __PDFJS_BASE__: JSON.stringify(`/tools/${PDFJS_BASE}`), __ENGINES__: JSON.stringify(ENGINES_PATH) },
   optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: {

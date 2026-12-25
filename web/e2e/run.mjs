@@ -228,7 +228,7 @@ const cutDownload = async (p, file) => {
   await p.addInitScript(() => delete Navigator.prototype.serviceWorker);
   await p.route(file, (route) => route.abort("connectionreset"));
   const first = await transcribe(p, "speech-late.ogg");
-  if (first.summary !== "1 failed.") return `without the file: ${first.summary}`;
+  if (first.summary !== "1 failed. This tool could not be downloaded. Check your connection, then try again.") return `without the file: ${first.summary}`;
   await p.unroute(file);
   await p.click("#btn-run");
   await p.waitForSelector("#download:not([hidden])", { timeout: 60_000 });

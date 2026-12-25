@@ -17,6 +17,7 @@ import { checkOfficeFile } from "./officeFile";
 import { readable } from "./officeTable";
 
 declare const __OFFICE_BASE__: string;
+declare const __OFFICE_START__: string;
 declare const __OFFICE_WASM__: string;
 declare const __OFFICE_DATA__: string;
 
@@ -82,7 +83,7 @@ export async function officeConvert(input: Blob, inputExt: string, outputExt: st
   if (unpacked.size < 2) status?.(t("Downloading LibreOffice…"));
   const [sofficeWasm, sofficeData] = await Promise.all([unpack(__OFFICE_WASM__, "application/wasm"), unpack(__OFFICE_DATA__, "application/octet-stream")]);
   const base = new URL(__OFFICE_BASE__, location.href).href;
-  const init: Job = { type: "init", id: 1, sofficeJs: `${base}start.js`, sofficeWasm, sofficeData, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false };
+  const init: Job = { type: "init", id: 1, sofficeJs: new URL(__OFFICE_START__, location.href).href, sofficeWasm, sofficeData, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false };
   // A LibreOffice that says nothing any more is replaced once for each file, without a word.
   for (let last = false; ; last = true) {
     let told = t("LibreOffice did not start. Close other tabs and apps, then try again.");

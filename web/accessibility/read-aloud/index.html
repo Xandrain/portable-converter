@@ -29,7 +29,6 @@
             <input id="pick-file" type="file" accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf" hidden />
           </section>
           <p class="drop-note">The text never leaves this device.</p>
-          <p id="status" class="note" aria-live="polite"></p>
         </div>
 
         <aside class="controls" aria-label="Settings">
@@ -49,15 +48,9 @@
             <p id="voice-terms" class="hint" hidden>For non-commercial use only.</p>
             <p id="voice-hint" class="hint"></p>
           </section>
-          <section class="actions" aria-label="Read">
-            <progress id="progress" max="1" value="0" hidden></progress>
-            <div class="action-buttons">
-              <button id="btn-stop" type="button" hidden>Stop</button>
-              <button id="btn-play" type="button" class="primary" disabled>Read aloud</button>
-            </div>
-            <p class="save-links"><button id="btn-save" type="button" class="link" disabled>Save as a WAV file</button></p>
-            <p class="hint">The saved file is synthetic speech made by AI, and is marked as such.</p>
-          </section>
+          <!--#actions verb="Read aloud" cancel="Stop" next="no" both="yes"-->
+          <p class="save-links"><button id="btn-save" type="button" class="link" disabled>Save as a WAV file</button></p>
+          <p class="hint">The saved file is synthetic speech made by AI, and is marked as such.</p>
           <p class="credit">Natural voices by Piper (MIT) with espeak-ng (GPL-3.0). <span id="voice-license"></span> <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>

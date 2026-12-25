@@ -14,7 +14,7 @@
     </header>
 
     <main class="wrap">
-      <div class="workspace">
+      <div class="workspace two-texts">
         <div class="input">
           <section id="drop" class="text-box" aria-label="Text">
             <div class="row between text-head">
@@ -29,6 +29,21 @@
             <input id="pick-file" type="file" accept=".txt,.md,.markdown,.csv,.srt,.vtt,.html,.htm,.json,text/*" hidden />
           </section>
           <p class="drop-note">The text never leaves this device.</p>
+        </div>
+
+        <div id="cleaned" class="cleaned empty">
+          <section aria-labelledby="h-result">
+            <div class="row between text-head">
+              <h2 id="h-result" class="text-label">Clean text</h2>
+              <button id="btn-copy" type="button" class="primary">Copy</button>
+            </div>
+            <textarea id="out" class="text-input clean-output" rows="9" spellcheck="false" aria-labelledby="h-result"></textarea>
+            <div class="row clean-actions">
+              <a id="btn-download" class="button" download="clean-text.txt" href="#" hidden>Download (.txt)</a>
+              <button id="btn-share" type="button" hidden>Share…</button>
+              <span id="copied" class="note" aria-live="polite"></span>
+            </div>
+          </section>
 
           <p id="summary" class="clean-summary" aria-live="polite"></p>
 
@@ -40,21 +55,6 @@
               <summary>Show where they were</summary>
               <div id="marked" class="marked" tabindex="0" aria-label="Your text, with the characters found shown in boxes"></div>
             </details>
-          </section>
-
-          <section id="result" class="clean-result" aria-labelledby="h-result" hidden>
-            <div class="row between text-head">
-              <h2 id="h-result" class="text-label">Clean text</h2>
-            </div>
-            <textarea id="out" class="text-input clean-output" rows="9" spellcheck="false" aria-labelledby="h-result"></textarea>
-            <div class="action-buttons clean-actions">
-              <button id="btn-copy" type="button" class="primary">Copy the clean text</button>
-            </div>
-            <div class="action-buttons clean-actions">
-              <a id="btn-download" class="button" download="clean-text.txt" href="#">Download (.txt)</a>
-              <button id="btn-share" type="button" hidden>Share…</button>
-            </div>
-            <p id="copied" class="note" aria-live="polite"></p>
           </section>
         </div>
 

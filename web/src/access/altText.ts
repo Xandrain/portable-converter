@@ -5,6 +5,7 @@ import "../toolkit/tool.css";
 import "../music/music.css";
 import "./access.css";
 import { FLORENCE } from "../../shared/florence.mjs";
+import { mountBar } from "../toolkit/bar";
 import { formatSize, isCached } from "../toolkit/tool";
 import { dropAnywhere } from "../drop";
 import { fromFileList } from "../files";
@@ -29,9 +30,7 @@ const task = $<HTMLSelectElement>("cmb-task");
 const ocr = $<HTMLInputElement>("chk-ocr");
 const results = $("results");
 const status = $("status");
-const progress = $<HTMLProgressElement>("progress");
-const btnSave = $<HTMLButtonElement>("btn-save");
-const show = (text: string) => (status.textContent = text);
+const bar = mountBar(saveAll, () => cancel.abort());
 
 interface Item {
   file: File;
@@ -39,58 +38,67 @@ interface Item {
   text: HTMLTextAreaElement;
 }
 const items: Item[] = [];
-const queue: { item: Item; id: number }[] = [];
+/** Pictures without a description yet. */
+const queue: Item[] = [];
 let busy = false;
+let cancel = new AbortController();
 let nextId = 1;
-let failure = "";
 
 const florence = new Runner<DescribeRequest, DescribeMessage>(
   () => new Worker(new URL("./describe.worker.ts", import.meta.url), { type: "module" }),
   () => t("Florence-2 stopped (not enough memory?)."),
 );
 
-function describe(item: Item, id: number): Promise<{ description: string; text: string }> {
-  const read = (m: DescribeMessage) => {
-    if (m.kind === "done") return m;
-    if (m.kind === "error") throw new Error(m.error);
-    progress.hidden = m.kind === "ready";
-    if (m.kind === "ready") return void show(t("Looking at {name}…", { name: item.file.name }));
-    progress.value = m.total ? m.loaded / m.total : 0;
-    show(t("Downloading Florence-2: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
-  };
-  return florence.run({ id, image: item.file, repo: FLORENCE.repo, revision: FLORENCE.revision, task: task.value, ocr: ocr.checked }, read);
+async function describeAll(): Promise<void> {
+  if (busy) return;
+  busy = true;
+  cancel = new AbortController();
+  const { signal } = cancel;
+  let failure = "";
+  let done = 0;
+  bar.start();
+  // Before the model is downloaded, so that it is kept.
+  await keepOffline();
+  while (queue.length && !signal.aborted) {
+    const item = queue.shift()!;
+    // More pictures may have been added since the last one.
+    const total = done + 1 + queue.length;
+    const read = (m: DescribeMessage) => {
+      if (m.kind === "done") return m;
+      if (m.kind === "error") throw new Error(m.error);
+      if (m.kind === "download") {
+        bar.status(t("Downloading Florence-2: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
+        bar.progress(m.total ? m.loaded / m.total : null);
+      } else {
+        bar.status(`${total > 1 ? `${done + 1}/${total} · ` : ""}${t("Looking at {name}…", { name: item.file.name })}`);
+        bar.progress(total > 1 ? done / total : null);
+      }
+    };
+    item.description.placeholder = t("Looking…");
+    try {
+      const job = { id: nextId++, image: item.file, repo: FLORENCE.repo, revision: FLORENCE.revision, task: task.value, ocr: ocr.checked };
+      const { description, text } = await florence.run(job, read, { signal });
+      item.description.value = description;
+      item.text.value = text;
+      item.text.closest("label")!.hidden = !text;
+    } catch (error) {
+      if (!signal.aborted) failure = friendlyError(error, item.file).text;
+      item.description.placeholder = signal.aborted ? "" : failure;
+    }
+    done++;
+    showSave();
+  }
+  queue.length = 0;
+  busy = false;
+  bar.end(signal.aborted ? t("Cancelled") : failure || t("Done. Check each description before you use it."), !signal.aborted && !!failure);
+  void refreshHint();
 }
 
-async function pump(): Promise<void> {
-  if (busy) return;
-  const next = queue.shift();
-  if (!next) {
-    show(failure || (items.length ? t("Done. Check each description before you use it.") : ""));
-    failure = "";
-    void refreshHint();
-    return;
-  }
-  busy = true;
-  const { item, id } = next;
-  item.description.placeholder = t("Looking…");
-  try {
-    // Before the model is downloaded, so that it is kept.
-    await keepOffline();
-    const r = await describe(item, id);
-    item.description.value = r.description;
-    item.text.value = r.text;
-    item.text.closest("label")!.hidden = !r.text;
-  } catch (error) {
-    item.description.placeholder = "";
-    progress.hidden = true;
-    failure = friendlyError(error, item.file).text;
-    show(failure);
-  } finally {
-    busy = false;
-    btnSave.disabled = !items.some((i) => i.description.value);
-    void pump();
-  }
+/** On a phone, the button to save waits for a first description. */
+function showSave(): void {
+  $("bar").toggleAttribute("data-idle", !items.some((i) => i.description.value));
 }
+results.addEventListener("input", showSave);
 
 function add(file: File): void {
   if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(file.name)) return;
@@ -120,18 +128,16 @@ function add(file: File): void {
   results.append(li);
   const item = { file, description, text };
   items.push(item);
-  queue.push({ item, id: nextId++ });
+  queue.push(item);
 }
 
 function addFiles(files: File[]): void {
   for (const f of files) add(f);
-  if (!items.length) {
-    show(t("No image among these files."));
-    return;
-  }
+  status.textContent = queue.length || busy ? "" : t("No image among these files.");
+  if (!queue.length) return;
   rememberTool(location.pathname);
   $("drop").classList.add("compact");
-  void pump();
+  void describeAll();
 }
 
 const picker = $<HTMLInputElement>("pick-file");
@@ -149,11 +155,12 @@ document.addEventListener("paste", (e) => {
 });
 void takeFiles(location.pathname).then((files) => files.length && addFiles(files.map((f) => f.file)));
 
-btnSave.addEventListener("click", () => {
+function saveAll(): void {
+  if (!items.length) return bar.say(t("Add a file first."));
   const cell = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const rows = [[t("File"), t("Alt text"), t("Text in the image")], ...items.map((i) => [i.file.name, i.description.value, i.text.value])];
   save("﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n", `${t("alt texts")}.csv`, "text/csv;charset=utf-8");
-});
+}
 
 async function refreshHint(): Promise<void> {
   const cached = await isCached(new URL(`${__MODELS__}${FLORENCE.repo}/${FLORENCE.revision}/onnx/decoder_model_merged_quantized.onnx`, location.href).href);

@@ -76,6 +76,7 @@ const ui = {
   dest: $("dest"),
   destFolderName: $("dest-folder-name"),
   settings: $("settings-group"),
+  btnRun: $("btn-run"),
   cmbQuality: $<HTMLSelectElement>("cmb-quality"),
   cmbResolution: $<HTMLSelectElement>("cmb-resolution"),
   cmbCompression: $<HTMLSelectElement>("cmb-compression"),
@@ -199,6 +200,8 @@ function listFormats(): void {
   ui.formatHint.hidden = !hints.length;
 }
 
+/** "JPG", for a person: an animated GIF is a GIF. */
+const shortName = (output: string) => outputExtension(output).slice(1).toUpperCase();
 /** What a file of this format becomes. */
 const outputOf = (input: string): string => (ui.cmbFormat.value === EACH ? menus.get(input)!.value : ui.cmbFormat.value);
 
@@ -229,6 +232,9 @@ const useful = (input: string, output: string) => usefulSettings(input, output, 
 function choiceChanged(): void {
   ui.formats.hidden = ui.cmbFormat.value !== EACH;
   const conversions = entries.length ? kinds().map((input) => [input, outputOf(input)]) : pair ? [[pair.input, pair.output]] : [];
+  // On a phone the button is always in view, the menu of formats is not.
+  const [format, ...others] = new Set(conversions.map(([, output]) => shortName(output)));
+  ui.btnRun.textContent = format && !others.length ? t("Convert to {format}", { format }) : t("Convert");
   const names = new Set(conversions.flatMap(([input, output]) => useful(input, output)));
   for (const [name, control] of SHOWN) control.closest("label")!.hidden = !names.has(name);
   ui.settings.hidden = !SHOWN.some(([name]) => names.has(name));
@@ -357,9 +363,8 @@ function convert(): void {
         // What is in a folder already does not stay in memory.
         if (!sink.label) results.push({ name: paths[i].split("/").pop()!, blob: data });
       }
-      const format = outputExtension(task.outputFormat).slice(1).toUpperCase();
       const size = formatSize(outputs.reduce((sum, o) => sum + o.data.size, 0));
-      made.set(task.id, `${outputs.length > 1 ? `${outputs.length} ` : ""}${format}, ${size}`);
+      made.set(task.id, `${outputs.length > 1 ? `${outputs.length} ` : ""}${shortName(task.outputFormat)}, ${size}`);
     },
     async finished() {
       const counts = queue!.counts();

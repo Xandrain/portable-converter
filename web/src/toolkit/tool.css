@@ -26,7 +26,8 @@ input[type="password"] { min-height: 36px; padding: 4px 8px; width: 100%; min-wi
 input:disabled { opacity: 0.5; }
 
 /* Organize a PDF: the page thumbnails. */
-.pages-box { margin-top: 36px; border-top: 2px solid var(--ink); padding-top: 16px; }
+.pages-box { grid-column: 1 / -1; border-top: 2px solid var(--ink); padding-top: 16px; }
+@media (min-width: 881px) { .pages-box + .controls { grid-area: 1 / 2; } }
 .pages { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 16px; }
 .page { display: grid; gap: 6px; justify-items: center; padding: 10px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: grab; }
 .page.dragging { opacity: 0.4; }

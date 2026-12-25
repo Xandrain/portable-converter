@@ -84,8 +84,16 @@ export class ScoreView {
   async render(): Promise<void> {
     const width = Math.max(320, this.stage.clientWidth);
     const r = await this.engine.ask<"pages">({ type: "render", width, zoom: this.zoom });
+    if (!this.loaded) return;
     this.stage.replaceChildren(...r.svgs.map((svg) => svgPage(svg)));
     this.lit.clear();
+  }
+
+  /** Nothing is open any more: a change of width does not bring the last score back. */
+  clear(): void {
+    this.stop();
+    this.loaded = false;
+    this.stage.replaceChildren();
   }
 
   /** Pages laid out for A4 paper, in `target` (shown only when printing). */
@@ -160,7 +168,8 @@ export class ScoreView {
     }
     if (first) {
       const box = first.getBoundingClientRect();
-      if (box.top < 60 || box.bottom > innerHeight - 40) first.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const bar = parseFloat(document.documentElement.style.getPropertyValue("--bar")) || 0;
+      if (box.top < 60 || box.bottom > innerHeight - bar - 40) first.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
   }
 }

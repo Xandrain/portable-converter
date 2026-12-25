@@ -9,7 +9,9 @@
 //   #settings   title="Settings": the title of the settings, which a phone folds in one line.
 //               What it folds follows it, in <div id="settings"> (src/toolkit/fold.ts)
 //   #actions    verb="Compress": the bar with the action, the progress and the download
-//               (src/toolkit/bar.ts), then the "Next:" line
+//               (src/toolkit/bar.ts), then the "Next:" line. For a page with its own list:
+//               cancel="Stop", next="no", idle="yes" (nothing to do before a file is open)
+//               and both="yes" (Play stays beside the download on a phone)
 //   #footer     home="yes" (link to haineaux.com instead of all tools), licenses="no"
 // The pages are written in English; cloudflare/post-build.mjs makes their French copies.
 import { fileURLToPath } from "node:url";
@@ -100,8 +102,8 @@ const PARTIALS = {
               <p id="settings-now" class="fold-now"></p>
             </div>`,
 
-  actions: ({ verb }) => `<p id="heavy-note" class="note" hidden></p>
-          <section id="bar" class="actions" aria-label="${esc(verb)}">
+  actions: ({ verb, cancel = "Cancel", next = "yes", idle, both }) => `<p id="heavy-note" class="note" hidden></p>
+          <section id="bar" class="actions${both ? " both" : ""}" aria-label="${esc(verb)}"${idle ? " data-idle" : ""}>
             <div class="state">
               <p id="engine-note" class="note" hidden></p>
               <div id="running" class="running" hidden>
@@ -111,12 +113,12 @@ const PARTIALS = {
               <p id="summary" class="summary" aria-live="polite"></p>
             </div>
             <div class="action-buttons">
-              <button id="btn-cancel" type="button" hidden>Cancel</button>
+              <button id="btn-cancel" type="button" hidden>${esc(cancel)}</button>
               <button id="btn-run" type="button" class="primary">${esc(verb)}</button>
               <a id="download" class="button primary" hidden download>Download</a>
             </div>
-          </section>
-          <p id="next" class="next" hidden></p>`,
+          </section>${next === "yes" ? `
+          <p id="next" class="next" hidden></p>` : ""}`,
 
   footer: ({ home, licenses }) => `<footer class="sitefoot">
       <div class="wrap">

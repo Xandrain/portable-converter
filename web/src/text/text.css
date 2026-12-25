@@ -2,6 +2,14 @@
 
 .clean-input, .clean-output { min-height: 11em; }
 .clean-summary { margin: 18px 0 0; min-height: 1.5em; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* The text and its clean copy side by side, the settings under the first. */
+@media (min-width: 881px) {
+  .two-texts { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .cleaned { grid-area: 1 / 2 / span 2; }
+  .two-texts .text-head { min-height: 40px; }
+  .two-texts h2.text-label { font: inherit; font-weight: 600; }
+}
+@media (max-width: 880px) { .cleaned.empty { display: none; } }
 
 .controls .check { display: flex; align-items: flex-start; margin: 6px 0; line-height: 1.35; }
 .controls .check input { margin-top: 3px; flex: none; }
@@ -40,10 +48,9 @@
 .chip.kept { background: transparent; border-style: dashed; border-color: var(--line-strong); color: var(--muted); }
 .chip.replaced { background: transparent; }
 
-.clean-result { margin-top: 26px; }
 .clean-actions { margin-top: 12px; }
-.clean-actions + .clean-actions > * { min-height: 42px; font-size: 1rem; }
-.clean-actions a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.clean-actions .note { margin: 0; }
+#btn-copy { min-width: 7em; }
 
 @media (max-width: 600px) {
   .text-head { flex-wrap: wrap; gap: 8px; }

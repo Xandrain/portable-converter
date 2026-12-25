@@ -18,8 +18,8 @@ export interface Bar {
   start(): void;
   /** What is being done now ("File 2 of 5"). */
   status(text: string): void;
-  /** From 0 to 1; null when it cannot be known. */
-  progress(fraction: number | null): void;
+  /** From 0 to 1; null when it cannot be known. `left`: said beside it instead of the time left. */
+  progress(fraction: number | null, left?: string): void;
   /** The file to download, or null for none. `count`: how many files it holds. */
   offer(file: { url: string; name: string } | null, count?: number): void;
   /** The run is over: how it went. */
@@ -55,10 +55,10 @@ export function mountBar(run: () => void, cancel: () => void): Bar {
     step = words;
   }
 
-  function progress(fraction: number | null): void {
+  function progress(fraction: number | null, left?: string): void {
     if (fraction === null) progressBar.removeAttribute("value");
     else progressBar.value = Math.min(1, Math.max(0, fraction));
-    $("left").textContent = fraction === null ? "" : eta.text(fraction) || formatNumber(progressBar.value, { style: "percent" });
+    $("left").textContent = left ?? (fraction === null ? "" : eta.text(fraction) || formatNumber(progressBar.value, { style: "percent" }));
   }
 
   function start(): void {

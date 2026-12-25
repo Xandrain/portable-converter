@@ -7,6 +7,8 @@ import "../toolkit/tool.css";
 import "../music/music.css";
 import "./access.css";
 import { VOICES, voiceFile } from "../../shared/piper.mjs";
+import { mountBar } from "../toolkit/bar";
+import { el } from "../toolkit/rows";
 import { formatSize, isCached } from "../toolkit/tool";
 import { dropAnywhere } from "../drop";
 import { rememberControls } from "../remember";
@@ -14,7 +16,7 @@ import { rememberTool } from "../recent";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
 import { takeFiles } from "../handoff";
-import { crash } from "../worker";
+import { crash, orCancelled } from "../worker";
 import { friendlyError, isDownload, Told } from "../errors";
 import { LANG, t } from "../i18n";
 import { newAudioContext } from "../audio";
@@ -33,16 +35,19 @@ const speedMenu = $<HTMLSelectElement>("cmb-speed");
 const voiceTerms = $("voice-terms");
 const voiceHint = $("voice-hint");
 const voiceLicense = $("voice-license");
-const status = $("status");
-const progress = $<HTMLProgressElement>("progress");
-const btnPlay = $<HTMLButtonElement>("btn-play");
-const btnStop = $<HTMLButtonElement>("btn-stop");
 const btnSave = $<HTMLButtonElement>("btn-save");
 const btnFile = $<HTMLButtonElement>("btn-file");
 const btnEdit = $<HTMLButtonElement>("btn-edit");
 const picker = $<HTMLInputElement>("pick-file");
 
-const show = (text: string) => (status.textContent = text);
+/** Reads, or makes the file: one at a time. */
+let saving: AbortController | null = null;
+let reading = false;
+const bar = mountBar(() => play(), () => (stop(), cancelSaving()));
+/** Beside Stop, while a text is read. */
+const btnPause = el("button", { type: "button", hidden: true, onclick: pause });
+$("btn-cancel").after(btnPause);
+
 const LANG_NAMES: Record<string, string> = { fr: t("French"), de: t("German"), en: t("English"), lb: t("Luxembourgish") };
 const PHONEMIZER_BYTES = 18_700_000;
 
@@ -103,29 +108,32 @@ const pending = new Map<number, { resolve: (a: { pcm: Float32Array; rate: number
 let ready: { resolve: () => void; reject: (e: Error) => void } | null = null;
 let nextId = 1;
 
+/** Fails all that waits. The next request gets a new worker: ONNX Runtime does not start twice. */
+function dropWorker(error: Error): void {
+  worker?.terminate();
+  worker = null;
+  loadedVoice = "";
+  ready?.reject(error);
+  ready = null;
+  for (const p of pending.values()) p.reject(error);
+  pending.clear();
+}
+
+/** The person stops or cancels: so does the download of the voice. */
+function stopLoading(): void {
+  if (ready) dropWorker(new Error("cancelled"));
+}
+
 function piperWorker(): Worker {
   if (worker) return worker;
   const w = new Worker(new URL("./piper.worker.ts", import.meta.url), { type: "module" });
-  /** Fails all that waits. The next request gets a new worker: ONNX Runtime does not start twice. */
-  const drop = (error: Error) => {
-    w.terminate();
-    if (worker !== w) return;
-    worker = null;
-    loadedVoice = "";
-    ready?.reject(error);
-    ready = null;
-    for (const p of pending.values()) p.reject(error);
-    pending.clear();
-  };
   const stopped = () => t("The voice stopped (not enough memory?).");
   const failed = (m: string) => (isDownload(m) ? new Error(m) : new Told(stopped(), { cause: m }));
   w.onmessage = (e: MessageEvent<PiperMessage>) => {
     const m = e.data;
     if (m.kind === "download") {
-      if (!ready) return; // sent before the failure on screen
-      progress.hidden = false;
-      progress.value = m.total ? m.loaded / m.total : 0;
-      show(t("Downloading the voice: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
+      bar.status(t("Downloading the voice: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
+      bar.progress(m.total ? m.loaded / m.total : null);
     } else if (m.kind === "ready") {
       ready?.resolve();
       ready = null;
@@ -135,10 +143,10 @@ function piperWorker(): Worker {
     } else if (m.id !== undefined) {
       pending.get(m.id)?.reject(failed(m.error));
       pending.delete(m.id);
-    } else drop(failed(m.error));
+    } else dropWorker(failed(m.error));
   };
-  w.onerror = (e) => drop(crash(e, stopped()));
-  w.addEventListener("messageerror", () => drop(new Told(stopped())));
+  w.onerror = (e) => dropWorker(crash(e, stopped()));
+  w.addEventListener("messageerror", () => dropWorker(new Told(stopped())));
   return (worker = w);
 }
 
@@ -149,13 +157,12 @@ async function loadVoice(id: string): Promise<void> {
   if (loadedVoice === id) return;
   const v = VOICES.find((x) => x.id === id)!;
   const w = piperWorker();
-  show(t("Loading the voice…"));
+  bar.status(t("Loading the voice…"));
   await new Promise<void>((resolve, reject) => {
     ready = { resolve, reject };
     w.postMessage({ kind: "load", model: __ENGINES__ + voiceFile(v, ".onnx").key, config: __ENGINES__ + voiceFile(v, ".onnx.json").key } satisfies PiperRequest);
   });
   loadedVoice = id;
-  progress.hidden = true;
   void refreshVoice();
 }
 
@@ -207,12 +214,37 @@ function showReader(text: string): void {
 
 function mark(i: number): void {
   spans.forEach((s, n) => s.classList.toggle("reading", n === i));
-  spans[i]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (!spans[i]) return;
+  spans[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+  bar.status(t("Reading…"));
+  // No time left: it would be wrong after a pause.
+  bar.progress((parts[i].start + parts[i].text.length) / txt.value.length, "");
 }
 
-function setPlaying(playing: boolean): void {
-  btnStop.hidden = !playing;
-  btnPlay.textContent = playing ? (paused ? t("Resume") : t("Pause")) : t("Read aloud");
+function showPause(): void {
+  btnPause.hidden = !reading;
+  btnPause.textContent = paused ? t("Resume") : t("Pause");
+}
+
+/** Reads from this sentence, with the voice chosen now. */
+function read(from: number): void {
+  const me = ++run;
+  void context?.close();
+  context = null;
+  paused = false;
+  reading = true;
+  bar.start();
+  showPause();
+  if (!piperVoice()) return playDevice(from, me);
+  playPiper(from, me).catch((error) => me === run && stop(friendlyError(error).text));
+}
+
+function pause(): void {
+  paused = !paused;
+  if (piperVoice()) void (paused ? context?.suspend() : context?.resume());
+  else if (paused) speechSynthesis.pause();
+  else speechSynthesis.resume();
+  showPause();
 }
 
 async function playPiper(from: number, me: number): Promise<void> {
@@ -222,7 +254,8 @@ async function playPiper(from: number, me: number): Promise<void> {
   await loadVoice(piperVoice()!.id);
   if (me !== run || context !== ctx) return;
   let when = context.currentTime + 0.05;
-  show(t("Reading…"));
+  bar.status(t("Working…"));
+  bar.progress(null);
   // Two sentences are prepared ahead of the one being read.
   for (let i = from; i < parts.length; i++) {
     for (let k = i; k < Math.min(parts.length, i + 3); k++) void synth(parts[k].text).catch(() => undefined);
@@ -235,11 +268,13 @@ async function playPiper(from: number, me: number): Promise<void> {
     source.connect(context.destination);
     when = Math.max(when, context.currentTime + 0.02);
     source.start(when);
-    const startAt = when;
-    const index = i;
-    // Marks the sentence when its sound starts.
-    const waitStart = Math.max(0, (startAt - context.currentTime) * 1000);
-    setTimeout(() => me === run && mark(index), waitStart);
+    // Marks the sentence when its sound starts: the clock of the sound stops during a pause.
+    const starts = when;
+    const clock = setInterval(() => {
+      if (me === run && ctx.currentTime < starts) return;
+      clearInterval(clock);
+      if (me === run) mark(i);
+    }, 50);
     when += buffer.duration + (/\n\s*$/.test(parts[i].text) ? 0.35 : 0.08);
     // Does not prepare more than a few seconds ahead.
     while (me === run && context && when - context.currentTime > 6) await new Promise((r) => setTimeout(r, 250));
@@ -250,11 +285,10 @@ async function playPiper(from: number, me: number): Promise<void> {
 
 function playDevice(from: number, me: number): void {
   const voice = deviceVoice();
-  if (!voice) return;
+  if (!voice) return stop();
   rememberTool(location.pathname);
   void keepOffline();
   speechSynthesis.cancel();
-  show(t("Reading…"));
   for (let i = from; i < parts.length; i++) {
     const u = new SpeechSynthesisUtterance(parts[i].text);
     u.voice = voice;
@@ -266,42 +300,29 @@ function playDevice(from: number, me: number): void {
   }
 }
 
-function stop(): void {
+/** Ends the reading. `failure`: why, when nobody asked for it. */
+function stop(failure = ""): void {
+  if (!reading) return;
   run++;
-  paused = false;
+  stopLoading();
+  reading = paused = false;
   void context?.close();
   context = null;
   if ("speechSynthesis" in globalThis) speechSynthesis.cancel();
   mark(-1);
-  setPlaying(false);
-  progress.hidden = true;
-  show("");
+  showPause();
+  bar.end(failure, !!failure);
 }
 
-btnPlay.addEventListener("click", () => {
-  if (!btnStop.hidden) {
-    // Pause or resume.
-    paused = !paused;
-    if (piperVoice()) void (paused ? context?.suspend() : context?.resume());
-    else if (paused) speechSynthesis.pause();
-    else speechSynthesis.resume();
-    setPlaying(true);
-    return;
-  }
+function play(): void {
   const text = txt.value;
-  if (!text.trim()) return;
+  if (!text.trim()) {
+    bar.say(t("Type or paste a text first."));
+    return txt.focus();
+  }
   showReader(text);
-  const me = ++run;
-  paused = false;
-  setPlaying(true);
-  if (piperVoice()) {
-    playPiper(0, me).catch((error) => {
-      stop();
-      show(friendlyError(error).text);
-    });
-  } else playDevice(0, me);
-});
-btnStop.addEventListener("click", stop);
+  read(0);
+}
 
 btnEdit.addEventListener("click", () => {
   stop();
@@ -314,31 +335,36 @@ btnEdit.addEventListener("click", () => {
 // A click on a sentence reads from there.
 reader.addEventListener("click", (e) => {
   const i = spans.indexOf(e.target as HTMLSpanElement);
-  if (i < 0) return;
-  const me = ++run;
-  void context?.close();
-  context = null;
-  paused = false;
-  setPlaying(true);
-  if (piperVoice()) playPiper(i, me).catch((error) => (stop(), show(friendlyError(error).text)));
-  else playDevice(i, me);
+  if (i >= 0 && !saving) read(i);
 });
+
+function cancelSaving(): void {
+  if (!saving) return;
+  stopLoading();
+  saving.abort();
+}
 
 btnSave.addEventListener("click", async () => {
   const v = piperVoice();
   const text = txt.value;
-  if (!v || !text.trim()) return;
-  btnSave.disabled = btnPlay.disabled = true;
+  if (!v || !text.trim() || saving) return;
+  stop();
+  saving = new AbortController();
+  const { signal } = saving;
+  btnSave.disabled = true;
+  bar.offer(null);
+  bar.start();
+  let said = "";
+  let failed = false;
   try {
-    await loadVoice(v.id);
+    await orCancelled(loadVoice(v.id), signal);
     const all = sentences(text, v.lang);
     const pieces: Float32Array[] = [];
     let rate = 22050;
-    progress.hidden = false;
     for (let i = 0; i < all.length; i++) {
-      progress.value = i / all.length;
-      show(t("Making the audio file: sentence {n} of {total}…", { n: i + 1, total: all.length }));
-      const r = await synth(all[i].text);
+      bar.status(t("Making the audio file: sentence {n} of {total}…", { n: i + 1, total: all.length }));
+      bar.progress(all[i].start / text.length);
+      const r = await orCancelled(synth(all[i].text), signal);
       rate = r.rate;
       pieces.push(r.pcm, new Float32Array(Math.round(rate * (/\n\s*$/.test(all[i].text) ? 0.35 : 0.08))));
     }
@@ -346,38 +372,34 @@ btnSave.addEventListener("click", async () => {
     const pcm = new Float32Array(length);
     let at = 0;
     for (const p of pieces) pcm.set(p, at), (at += p.length);
-    const url = URL.createObjectURL(wav(pcm, rate));
     const first = text.trim().split(/\s+/).slice(0, 6).join(" ").replace(/[\\/:*?"<>|]/g, "").slice(0, 60) || t("text");
-    const a = Object.assign(document.createElement("a"), { href: url, download: `${first}.wav` });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    bar.offer({ url: URL.createObjectURL(wav(pcm, rate)), name: `${first}.wav` });
     const seconds = Math.max(1, Math.round(length / rate));
-    show(seconds < 60 ? t("Saved: {seconds} s of audio.", { seconds }) : t("Saved: {minutes} min of audio.", { minutes: Math.round(seconds / 60) }));
+    said = seconds < 60 ? t("{seconds} s of audio.", { seconds }) : t("{minutes} min of audio.", { minutes: Math.round(seconds / 60) });
   } catch (error) {
-    show(friendlyError(error).text);
-  } finally {
-    progress.hidden = true;
-    btnPlay.disabled = !txt.value.trim();
-    void refreshVoice();
+    failed = !signal.aborted;
+    said = failed ? friendlyError(error).text : t("Cancelled");
   }
+  saving = null;
+  bar.end(said, failed);
+  void refreshVoice();
 });
 
 // ------------------------------------------------------------------ text in
 
 async function openFile(file: File): Promise<void> {
+  if (saving) return;
+  stop();
+  bar.say(t("Reading {name}…", { name: file.name }));
   try {
-    show(t("Reading {name}…", { name: file.name }));
-    stop();
     txt.value = (await readText(file)).trim();
     reader.hidden = true;
     txt.hidden = false;
     btnEdit.hidden = true;
     txt.dispatchEvent(new Event("input"));
-    show("");
+    bar.say("");
   } catch (error) {
-    show(friendlyError(error, file).text);
+    bar.say(friendlyError(error, file).text, true);
   }
 }
 
@@ -391,14 +413,17 @@ dropAnywhere($("drop"), (files) => files[0] && void openFile(files[0].file));
 void takeFiles(location.pathname).then((files) => files[0] && openFile(files[0].file));
 
 txt.addEventListener("input", () => {
-  btnPlay.disabled = !txt.value.trim();
-  btnSave.disabled = !piperVoice() || !txt.value.trim();
+  btnSave.disabled = !!saving || !piperVoice() || !txt.value.trim();
+  bar.changed();
 });
-voiceMenu.addEventListener("change", () => {
-  stop();
-  void refreshVoice();
-});
-speedMenu.addEventListener("change", stop);
+for (const menu of [voiceMenu, speedMenu]) {
+  menu.addEventListener("change", () => {
+    stop();
+    cancelSaving();
+    void refreshVoice();
+    bar.changed();
+  });
+}
 
 fillVoices();
 // A voice in the page's language by default.

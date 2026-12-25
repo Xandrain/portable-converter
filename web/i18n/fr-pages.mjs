@@ -502,7 +502,6 @@ export const FR_PAGES = {
   "Time": "Mesure",
   "Tempo": "Tempo",
   "Found from the recording. Change it if the bars look wrong.": "Trouvé dans l’enregistrement. Changez-le si les mesures semblent fausses.",
-  "Download the score": "Télécharger la partition",
   "Transpose it": "La transposer",
   "Notes found by Basic Pitch by Spotify (Apache-2.0), engraved by Verovio (LGPL-3.0).": "Notes trouvées par Basic Pitch de Spotify (Apache-2.0), gravure par Verovio (LGPL-3.0).",
   "Profile an improvisation from a MIDI file · haineaux.com": "Analyser une improvisation jouée en MIDI · haineaux.com",

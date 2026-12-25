@@ -80,7 +80,7 @@ select, input:not([type]) {
 /* The bar: the action, then its progress and Cancel, then the download (toolkit/bar.ts). */
 .actions { padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-.action-buttons > * { flex: 1; min-height: 46px; font-size: 1.05rem; }
+.action-buttons > * { flex: 1; min-height: 46px; font-size: 1.05rem; text-align: center; }
 /* Download is the main action once there is a result, until a setting changes. */
 .actions:not([data-changed]):has(#download:not([hidden])) #btn-run,
 .actions[data-changed] #download { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
@@ -93,7 +93,9 @@ select, input:not([type]) {
 .running { display: grid; gap: 6px; }
 .running p { margin: 0; display: flex; justify-content: space-between; gap: 12px; }
 #left { flex: none; }
-/* While it runs, the line above is for the eyes and the summary for screen readers. */
+/* While it runs, there is only its Cancel. */
+.actions:has(#running:not([hidden])) :is(#download, #download ~ button) { display: none; }
+/* The line above is for the eyes and the summary for screen readers. */
 .running:not([hidden]) + .summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 progress {
   appearance: none; width: 100%; height: 8px; border: none; border-radius: 2px;
@@ -132,16 +134,16 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .intro h1 { font-size: 1.8rem; }
   .workspace { gap: 20px; }
 
-  /* One large button to choose the files; with files in the list, it only adds some. */
+  /* One large button to choose the files; once some are open, it only adds others. */
   .drop { padding: 16px; }
   .drop-title { display: none; }
   .drop .row { flex-direction: column; gap: 4px; }
-  #btn-files { width: 100%; min-height: 52px; font-size: 1.1rem; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .drop :is(#btn-files, #btn-file) { width: 100%; min-height: 52px; font-size: 1.1rem; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   #btn-folder { min-height: 44px; border: none; background: none; color: var(--accent); }
-  .input:has(#table tbody tr) :is(.drop-note, .accepted) { display: none; }
-  .input:has(#table tbody tr) .drop { padding: 0; border: none; background: none; }
-  .input:has(#table tbody tr) .drop .row { flex-direction: row; }
-  .input:has(#table tbody tr) #btn-files { flex: 1; min-height: 44px; font-size: 1rem; background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
+  .input:has(#table tbody tr, .drop.compact) :is(.drop-note, .accepted) { display: none; }
+  .input:has(#table tbody tr, .drop.compact) .drop { display: block; padding: 0; border: none; background: none; }
+  .input:has(#table tbody tr, .drop.compact) .drop .row { flex-direction: row; }
+  .input:has(#table tbody tr, .drop.compact) .drop :is(#btn-files, #btn-file) { flex: 1; min-height: 44px; font-size: 1rem; background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
 
   /* A file on two lines: its name, its middle cut out, then its size and what became of it. */
   .files { margin-top: 20px; }
@@ -164,8 +166,13 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .row-buttons .link { min-width: 44px; min-height: 44px; }
 
   /* The settings: a title, the values chosen, and all of them once opened. */
-  .controls { background: none; padding: 0; }
+  .controls { background: none; padding: 0; display: flex; flex-direction: column; }
+  /* What to do with the result comes right under it. */
+  .next { order: -1; margin: 0 0 12px; }
   .group { padding: 10px 0; border-top: 1px solid var(--line); }
+  .group + .group { border-top: none; }
+  /* The converter: the formats depend on the files. */
+  .group:has(#cmb-format:disabled) { display: none; }
   .fold-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .fold-head h2 { margin: 0; }
   .fold-head .link { display: inline-flex; min-height: 32px; padding: 0; }
@@ -180,7 +187,7 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   /* Its height is in --bar: the end of the page and the field in use stay above it. */
   html { scroll-padding-bottom: calc(var(--bar, 0px) + 16px); }
   body { padding-bottom: var(--bar, 0px); }
-  .actions {
+  #bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; gap: 0;
     padding: 10px max(var(--edge), env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
     border-top: 1px solid var(--line-strong); background: var(--bg);
@@ -189,21 +196,23 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .state > :not([hidden], :empty) { margin-bottom: 8px; }
   .summary, .running { color: var(--ink); }
   .action-buttons > * { min-height: 48px; padding: 6px 10px; }
-  .actions[data-changed] #btn-run { flex-basis: 100%; }
-  /* Without a file there is nothing to do yet; once it is done, there is only the result to take. */
-  .workspace:has(#table tbody:empty) .actions, .actions:not([data-changed]):has(#download:not([hidden])) #btn-run { display: none; }
+  #bar[data-changed] #btn-run { flex-basis: 100%; }
+  /* Without a file there is nothing to do yet, but something may have to be said... */
+  .workspace:has(#table tbody:empty) #bar, #bar[data-idle] #btn-run, #bar[data-idle]:has(#running[hidden]):has(#summary:empty) { display: none; }
+  /* ...and once it is done, there is only the result to take. */
+  #bar:not(.both, [data-changed]):has(#download:not([hidden])) #btn-run { display: none; }
   /* The keyboard is open: its own key starts the action. */
-  .actions.typing { visibility: hidden; }
+  #bar.typing { visibility: hidden; }
   .long { display: none; }
   .short { display: inline; }
 }
 /* Room for one line: what is said on the left, the button on the right. */
 @media (min-width: 560px) and (max-width: 880px) {
-  .actions { flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; }
+  #bar { flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; }
   .state { flex: 1; }
   .state > :not([hidden], :empty) { margin: 2px 0; }
   .action-buttons { flex-wrap: nowrap; }
   .action-buttons > * { flex: none; min-width: 150px; }
 }
 /* A page enlarged a lot leaves no height for a bar: it goes back under the settings. */
-@media (max-width: 880px) and (max-height: 239px) { .actions { position: static; padding: 16px 0 0; border: none; } }
+@media (max-width: 880px) and (max-height: 239px) { #bar { position: static; padding: 16px 0 0; border: none; } }

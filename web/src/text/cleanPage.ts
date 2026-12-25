@@ -25,7 +25,7 @@ const foundList = $("found-list");
 const hiddenBox = $("hidden-text");
 const where = $<HTMLDetailsElement>("where");
 const marked = $("marked");
-const result = $("result");
+const cleaned = $("cleaned");
 const copied = $("copied");
 const btnPaste = $<HTMLButtonElement>("btn-paste");
 const btnClear = $<HTMLButtonElement>("btn-clear");
@@ -43,6 +43,9 @@ const checks = {
   markdown: $<HTMLInputElement>("chk-markdown"),
   joinLines: $<HTMLInputElement>("chk-join"),
 };
+
+/** On a phone, the share sheet sends the clean text straight to another app. */
+const CAN_SHARE = MOBILE && typeof navigator.share === "function";
 
 /** Above this, the marked-up view is not drawn (the list of what was found still is). */
 const MARK_LIMIT = 200_000;
@@ -137,10 +140,12 @@ let url = "";
 
 function run(): void {
   const text = txt.value;
-  btnClear.hidden = !text;
+  btnClear.hidden = download.hidden = !text;
+  btnShare.hidden = !text || !CAN_SHARE;
+  cleaned.classList.toggle("empty", !text);
   if (!text) {
-    summary.textContent = "";
-    found.hidden = result.hidden = true;
+    summary.textContent = out.value = "";
+    found.hidden = true;
     return;
   }
   rememberTool(location.pathname);
@@ -170,7 +175,6 @@ function run(): void {
     marked.replaceChildren();
     where.addEventListener("toggle", () => renderMarked(text, r.marks, new Map(r.findings.map((f) => [f.key, f.name]))), { once: true });
   }
-  result.hidden = false;
   if (out.value !== r.text) out.value = r.text;
   updateDownload();
 }
@@ -251,21 +255,18 @@ async function copy(text: string): Promise<boolean> {
 
 let copiedTimer = 0;
 btnCopy.addEventListener("click", async () => {
-  const ok = await copy(out.value);
-  copied.textContent = ok ? t("Copied. Paste it where you need it.") : t("Copying is blocked here: the clean text is selected, copy it from your menu.");
-  btnCopy.textContent = ok ? t("Copied") : t("Copy the clean text");
+  const text = out.value;
+  const ok = !!text && (await copy(text));
+  copied.textContent = !text ? t("Paste a text first.") : ok ? t("Copied. Paste it where you need it.") : t("Copying is blocked here: the clean text is selected, copy it from your menu.");
+  btnCopy.textContent = ok ? t("Copied") : t("Copy");
   clearTimeout(copiedTimer);
   copiedTimer = window.setTimeout(() => {
-    btnCopy.textContent = t("Copy the clean text");
+    btnCopy.textContent = t("Copy");
     copied.textContent = "";
   }, 2500);
 });
 
-// On a phone: the share sheet sends the clean text straight to another app.
-if (MOBILE && typeof navigator.share === "function") {
-  btnShare.hidden = false;
-  btnShare.addEventListener("click", () => void navigator.share({ text: out.value }).catch(() => undefined));
-}
+btnShare.addEventListener("click", () => void navigator.share({ text: out.value }).catch(() => undefined));
 
 checks.keepNoBreak.disabled = !checks.spaces.checked;
 rememberControls("clean-text", Object.values(checks));

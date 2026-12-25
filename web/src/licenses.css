@@ -3,6 +3,7 @@
 main p { max-width: 72ch; }
 table { margin: 20px 0; }
 td { vertical-align: top; }
+td a { display: inline-block; min-height: 24px; }
 td.version { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Phones: one block per component (the roles in the page keep it a table for screen readers). */
 @media (max-width: 720px) {

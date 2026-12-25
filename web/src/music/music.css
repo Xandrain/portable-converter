@@ -9,6 +9,7 @@
 .file-name { margin: 0 0 12px; overflow-wrap: anywhere; font-weight: 600; color: var(--ink); }
 .file-name.muted { font-weight: 400; color: var(--muted); }
 .save-links { margin: 0; text-align: center; font-size: 0.95rem; }
+#bar + .save-links { margin: 10px 0; }
 
 /* Engraved pages: white paper in both themes, so the score always reads as printed. */
 .score-stage { margin-top: 18px; display: grid; gap: 18px; }
@@ -86,7 +87,7 @@
 .score-page g.label { font-weight: normal; }
 .score-page ellipse, .score-page path, .score-page polygon, .score-page polyline, .score-page rect { stroke: currentColor; }
 .score-page g.placeholder { visibility: hidden; }
-.controls input[type="text"] { min-height: 36px; padding: 4px 8px; width: 100%; min-width: 0; border: 1px solid var(--line-strong); background: var(--bg); }
+.controls input:is([type="text"], [type="number"]) { min-height: 36px; padding: 4px 8px; width: 100%; min-width: 0; border: 1px solid var(--line-strong); background: var(--bg); }
 .chart { margin: 0; }
 .live-box { margin-top: 14px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); }
 .live select { width: auto; max-width: 260px; }

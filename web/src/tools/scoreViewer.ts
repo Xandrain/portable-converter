@@ -63,7 +63,7 @@ async function open(name: string, data: string | ArrayBuffer): Promise<void> {
     enable(true);
     rememberTool(location.pathname);
   } catch (error) {
-    stage.replaceChildren();
+    view.clear();
     status.textContent = friendlyError(error, undefined, t("This file could not be read as a score.")).text;
     status.classList.add("error");
   } finally {

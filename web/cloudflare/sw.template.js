@@ -33,9 +33,22 @@ self.addEventListener("message", (event) => {
   event.waitUntil(Promise.allSettled([self.clients.claim(), storeShell(), storeFiles(event.data.loaded ?? [])]));
 });
 
+// The first use of a tool asks for its engine and for this copy at the same moment. All at
+// once, these hundreds of small files made a new visitor wait several seconds more: they go
+// a few at a time, and none leaves while a page waits for a file.
+const AT_ONCE = 6;
+/** After this long they no longer wait: a browser stops a worker that is busy for minutes. */
+const LONGEST_WAIT_MS = 60_000;
+/** Files a page is waiting for. */
+let waitedFor = 0;
+let storing;
+
 /** Stores the pages and their entry files that are not stored yet. */
-async function storeShell() {
-  await storeMissing(SHELL_CACHE, SHELL);
+function storeShell() {
+  storing ??= storeMissing(SHELL_CACHE, SHELL).finally(() => {
+    storing = undefined;
+  });
+  return storing;
 }
 
 async function storeFiles(paths) {
@@ -45,7 +58,12 @@ async function storeFiles(paths) {
 async function storeMissing(name, paths) {
   const cache = await caches.open(name);
   const stored = new Set((await cache.keys()).map((request) => new URL(request.url).pathname));
-  await cache.addAll([...new Set(paths)].filter((path) => !stored.has(path)));
+  const missing = [...new Set(paths)].filter((path) => !stored.has(path));
+  const start = Date.now();
+  while (missing.length) {
+    while (waitedFor && Date.now() - start < LONGEST_WAIT_MS) await new Promise((resolve) => setTimeout(resolve, 100));
+    await cache.addAll(missing.splice(0, AT_ONCE));
+  }
 }
 
 self.addEventListener("activate", (event) => {
@@ -104,7 +122,15 @@ async function cacheFirst(event, name) {
   const cache = await caches.open(name);
   const cached = await cache.match(request.url);
   if (cached) return cached;
-  const response = await fetch(request);
-  if (response.status === 200) event.waitUntil(cache.put(request.url, response.clone()).catch(() => {}));
-  return response;
+  waitedFor++;
+  const arrived = () => void waitedFor--;
+  try {
+    const response = await fetch(request);
+    if (response.status === 200) event.waitUntil(cache.put(request.url, response.clone()).catch(() => {}).finally(arrived));
+    else arrived();
+    return response;
+  } catch (error) {
+    arrived();
+    throw error;
+  }
 }

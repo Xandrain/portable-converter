@@ -241,6 +241,20 @@ const stored = (p) =>
     if ((await navigator.serviceWorker.getRegistrations()).length) found.push("service worker");
     return found.join(", ");
   });
+/** Waits for the whole offline copy: the pages of /tools and their files, stored after the first result. */
+const offlineCopy = async (p) => {
+  const missing = () =>
+    p.evaluate(async () => {
+      const shell = JSON.parse(/^const SHELL = (.*);$/m.exec(await (await fetch("/tools/sw.js")).text())[1]);
+      const name = (await caches.keys()).find((key) => key.startsWith("tools-shell-"));
+      const kept = name ? (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname) : [];
+      return shell.filter((path) => !kept.includes(path)).length;
+    });
+  // Not waitForFunction: it takes the promise of an async condition for a yes.
+  for (const end = Date.now() + 60_000; await missing(); await p.waitForTimeout(300)) {
+    if (Date.now() > end) throw new Error("the offline copy is not complete after a minute");
+  }
+};
 /** In the page: whether dropped files wait in IndexedDB; and makes them older. */
 const HANDED = `new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onupgradeneeded = () => r.result.createObjectStore("handoff"); r.onsuccess = () => { const g = r.result.transaction("handoff").objectStore("handoff").get("files"); g.onsuccess = () => { r.result.close(); resolve(Boolean(g.result)); }; }; })`;
 const AGE = `(minutes) => new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onsuccess = () => { const s = r.result.transaction("handoff", "readwrite").objectStore("handoff"); const g = s.get("files"); g.onsuccess = () => { s.put({ ...g.result, at: Date.now() - minutes * 60000 }, "files").onsuccess = () => { r.result.close(); resolve(); }; }; }; })`;
@@ -321,7 +335,7 @@ const PAGE_CASES = [
   // The site is on the device, not the engine of this tool; then the connection comes back.
   ["errors offline tool", "fr/pdf/merge/", async (p) => {
     await runTool(p, "fr/pdf/merge/", [FX("three-pages.pdf"), FX("one-page.pdf")]);
-    await p.waitForFunction(async () => (await caches.match("/tools/fr/pdf/compress/")) !== undefined, null, { timeout: 30_000 });
+    await offlineCopy(p);
     await p.context().setOffline(true);
     const { rows, summary } = await runTool(p, "fr/pdf/compress/", [FX("three-pages.pdf")]);
     if (plain(rows[0]) !== OFFLINE || plain(summary) !== `1 en échec. ${OFFLINE}`) return `offline: ${rows} ${summary}`;
@@ -499,15 +513,34 @@ const PAGE_CASES = [
       await p.waitForSelector("#download:not([hidden])", { timeout: 60_000 });
     };
     await compress();
-    await p.waitForFunction(async () => {
-      const name = (await caches.keys()).find((k) => k.startsWith("tools-shell-"));
-      return name && (await (await caches.open(name)).match("/tools/fr/licenses/")) && (await (await caches.open(name)).match("/tools/"));
-    }, null, { timeout: 30_000 });
+    await offlineCopy(p);
     await p.context().setOffline(true);
     await p.reload();
     await compress();
     await p.goto(`${BASE}/tools/`);
     return (await p.textContent("#recent-list")) === "Compress an image" ? "" : `recent: ${await p.textContent("#recent-list")}`;
+  }],
+  // The first engine does not share the connection with the hundreds of files of the offline copy.
+  ["first use: the engine goes first", "converters/jpg-to-tiff/", async (p) => {
+    const asked = [];
+    p.context().on("request", (r) => r.serviceWorker() && asked.push({ at: Date.now(), path: new URL(r.url()).pathname }));
+    let from, to;
+    await p.context().route(/magick.*\.wasm/, async (route) => {
+      from ??= Date.now();
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      to ??= Date.now();
+      await route.continue();
+    });
+    await p.setInputFiles("#pick-files", FX("photo-gps.jpg"));
+    await p.click("#btn-convert");
+    await p.waitForSelector("#download:not([hidden])", { timeout: 60_000 });
+    if (!from) return "the engine was not asked for";
+    const during = asked.filter(({ at, path }) => at > from + 500 && at < to && !/magick/.test(path));
+    if (during.length) return `${during.length} files asked for while the engine came`;
+    await offlineCopy(p);
+    const paths = asked.map(({ path }) => path).filter((path) => path !== "/tools/sw.js");
+    const twice = paths.filter((path, i) => paths.indexOf(path) !== i);
+    return twice.length ? `asked for twice: ${twice.length} files, ${twice.slice(0, 3)}` : "";
   }],
   ["recently used", "accessibility/alt-text/", async (p) => {
     // Names stored by older versions lead nowhere and are dropped.

@@ -3,7 +3,7 @@
 Suivi de l'avancement de Universal Converter (application Windows portable et version web).
 Ce fichier est mis à jour à chaque étape.
 
-**Dernière mise à jour : 24 décembre 2026**
+**Dernière mise à jour : 25 décembre 2026**
 
 ## En bref
 
@@ -20,7 +20,7 @@ Ce fichier est mis à jour à chaque étape.
 | Nettoyer un texte | Nouveau groupe « Text » du hub, outil `/tools/text/clean/` (EN et FR) : caractères cachés, espaces bizarres, lettres stylisées ou sosies retirés, texte caché révélé | En ligne depuis le 16 déc. (main 7ee424d) |
 | Écrit par une IA ? | Page `/tools/text/ai-check/` (EN et FR) : deux boutons vers Pangram et GPTZero, chacun derrière un avertissement (le texte quitte l'appareil) et un second clic. Plus d'analyse sur l'appareil | En ligne depuis le 16 déc. |
 | Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | En ligne depuis le 24 déc. |
-| Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés. Sur la branche `legal-notices` | En attente de ton accord pour la mise en ligne |
+| Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés | En ligne depuis le 25 déc. |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
@@ -79,7 +79,7 @@ Demandés le 10 déc. après l'audit des outils inclusifs, avec l'allemand en pl
 
 - **Changement par rapport à l'audit** : les sous-titres en direct utilisent Whisper (déjà hébergé, couvre FR, DE, EN et LB) au lieu de sherpa-onnx (pas de modèle LB, et un moteur de plus à héberger).
 - **Micro** : `Permissions-Policy` est `microphone=()` partout depuis le retrait des sous-titres en direct (16 déc.).
-- **Voix luxembourgeoise** : les enregistrements marylux sont sous licence CC BY-NC-SA 4.0 (pas d'usage commercial). C'est indiqué sur la page et dans les licences. Nouvelle version du modèle en attente de mise en ligne, voir « Mentions juridiques ».
+- **Voix luxembourgeoise** : les enregistrements marylux sont sous licence CC BY-NC-SA 4.0 (pas d'usage commercial). C'est indiqué sur la page et dans les licences. Nouvelle version du modèle en ligne depuis le 25 décembre, voir « Mentions juridiques ».
 - **Modèles** : Piper et Florence-2 ne sont envoyés sur R2 qu'au déploiement de `main` ; ils n'ont donc pas pu être essayés ici (Hugging Face est bloqué dans cet environnement). Le phonétiseur, l'incrustation, le daltonisme et la lecture facilitée ont été vérifiés dans Chromium.
 - **Tests** : 119 tests unitaires (dont découpage de la parole, daltonisme, syllabes), 7 nouveaux cas e2e (pages EN et FR, aucune requête externe, aucune violation CSP).
 
@@ -119,7 +119,7 @@ Demandés le 10 déc. après l'audit des logiciels libres pour la musicothérapi
   - Les moteurs de plus de 25 Mio (ffmpeg-core.wasm 32 Mio, pandoc.wasm 58 Mio) sont dans le bucket R2 `universal-converter-engines`. La CI les y envoie et le Worker les sert sous `/tools/engines/` avec un cache en périphérie.
 - **Déploiement** : chaque push sur `main` qui touche `web/` ou `spec/` lance les tests, le build et le déploiement (`.github/workflows/web.yml`).
 - **Le site indique** qu'il est open source et que les fichiers ne quittent jamais l'ordinateur.
-- **Hors ligne** : après la première utilisation d'un outil, les pages s'ouvrent sans connexion (une simple visite n'enregistre rien ; en attente de mise en ligne, voir « Mentions juridiques »). Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
+- **Hors ligne** : après la première utilisation d'un outil, les pages s'ouvrent sans connexion (une simple visite n'enregistre rien, voir « Mentions juridiques »). Chaque moteur est gardé en cache dès qu'il a servi une fois. Le site peut aussi s'installer comme une application depuis le navigateur.
 - **Licences** : <https://haineaux.com/tools/licenses/>, avec les textes complets.
 - **Design** : guide permanent dans [docs/design-recipe.md](docs/design-recipe.md).
   - Accent vert profond (choisi le 9 déc.), défini en OKLCH, avec la liste des endroits où il a le droit d'apparaître en tête de `web/public/site.css` (styles communs aux trois pages).
@@ -302,6 +302,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
+- **25 déc. 2026** : recommandations juridiques (points 1 à 11) mises en ligne avec l'accord d'Alexandre, voir « Mentions juridiques et stockage ».
 - **24 déc. 2026** : page « Images du domaine public » (groupe Images) mise en ligne avec l'accord d'Alexandre, vérifiée sur haineaux.com.
 - **16 déc. 2026** : outil « Écrit par une IA ? » (groupe Text) mis en ligne avec l'accord d'Alexandre, puis réduit à une page de redirection vers Pangram et GPTZero (analyse locale trop faible).
 - **16 déc. 2026** : outil « Nettoyer un texte » (nouveau groupe Text) mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com.
@@ -322,11 +323,11 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
   - Recette de design enregistrée, puis refonte visuelle du site (accent vert, nouvelles polices, mise en page outil à gauche et réglages à droite).
 - **8 déc. 2026** : phases 0 à 4 de l'application Windows.
 
-## Mentions juridiques et stockage (branche `legal-notices`, 24 déc., pas encore en ligne)
+## Mentions juridiques et stockage (en ligne depuis le 25 déc.)
 
 Recommandations juridiques validées par Alexandre pour /tools, gratuit et sans but commercial.
 
-- **Voix luxembourgeoise** : modèle marylux à la révision a71e68e de `rhasspy/piper-voices` (affiné depuis hifi_tts_92, CC BY 4.0, et non plus depuis Lessac, limitée à la recherche). Révision propre à cette voix : les trois autres gardent la leur et ne sont pas retéléchargées. Après la mise en ligne, l'ancienne voix reste sur R2 jusqu'à l'accord d'Alexandre pour la supprimer.
+- **Voix luxembourgeoise** : modèle marylux à la révision a71e68e de `rhasspy/piper-voices` (affiné depuis hifi_tts_92, CC BY 4.0, et non plus depuis Lessac, limitée à la recherche). Révision propre à cette voix : les trois autres gardent la leur et ne sont pas retéléchargées. L'ancienne voix reste sur R2 jusqu'à l'accord d'Alexandre pour la supprimer.
 - **Phrases ajoutées** (EN et FR) : usage non commercial sous la voix luxembourgeoise, voix de synthèse près de « Save as a WAV file », droit de déverrouiller un PDF, accord des personnes enregistrées.
 - **Fichiers WAV** : après le son, un commentaire (LIST/INFO) et une fiche XMP (`_PMX`, IPTC `trainedAlgorithmicMedia`) disent que la voix est de synthèse. Lu jusqu'au bout dans Chromium, Firefox et WebKitGTK. Ces métadonnées se perdent si le fichier est converti : elles ne suffisent pas à elles seules à une obligation légale de marquage.
 - **Stockage** : une visite n'enregistre plus rien. Le cache hors ligne (environ 5 Mo) s'installe à la première utilisation d'un outil ; ceux qui l'ont déjà gardent les mises à jour. Les fichiers déposés sur l'accueil et jamais repris sont effacés par la première page de /tools ouverte plus de 5 minutes après. La liste « Recently used » a un bouton « Clear » et ne retient un outil qu'une fois utilisé.

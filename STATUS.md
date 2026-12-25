@@ -21,7 +21,7 @@ Ce fichier est mis à jour à chaque étape.
 | Écrit par une IA ? | Page `/tools/text/ai-check/` (EN et FR) : deux boutons vers Pangram et GPTZero, chacun derrière un avertissement (le texte quitte l'appareil) et un second clic. Plus d'analyse sur l'appareil | En ligne depuis le 16 déc. |
 | Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | En ligne depuis le 24 déc. |
 | Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés | En ligne depuis le 25 déc. |
-| Audit de décembre et lot 1 des corrections | Audit complet de `/tools` (24 déc., rapport tenu hors du dépôt), puis premier lot de corrections : scans blancs, position GPS cachée, messages, transcription, recherche de l'accueil, PDF. Sur une branche à part | En attente de ton accord pour la mise en ligne |
+| Audit de décembre et lot 1 des corrections | Audit complet de `/tools` (24 déc., rapport tenu hors du dépôt), puis premier lot de corrections : scans blancs, position GPS cachée, messages, transcription, recherche de l'accueil, PDF | En ligne depuis le 25 déc. |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
@@ -303,7 +303,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
-- **25 déc. 2026** : lot 1 des corrections de l'audit codé et testé sur une branche à part. Pas en ligne : en attente de l'accord d'Alexandre.
+- **25 déc. 2026** : lot 1 des corrections de l'audit mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com, voir « Audit de décembre 2026 et lot 1 des corrections ».
 - **25 déc. 2026** : recommandations juridiques (points 1 à 11) mises en ligne avec l'accord d'Alexandre, voir « Mentions juridiques et stockage ».
 - **24 déc. 2026** : page « Images du domaine public » (groupe Images) mise en ligne avec l'accord d'Alexandre, vérifiée sur haineaux.com.
 - **16 déc. 2026** : outil « Écrit par une IA ? » (groupe Text) mis en ligne avec l'accord d'Alexandre, puis réduit à une page de redirection vers Pangram et GPTZero (analyse locale trop faible).
@@ -337,9 +337,9 @@ Recommandations juridiques validées par Alexandre pour /tools, gratuit et sans 
 - **Page des licences** : sur téléphone, chaque composant s'affiche en bloc ; elle débordait en largeur.
 - **Plus tard** : pied de page avec les liens Legal, Privacy et Terms, quand Alexandre confirme que haineaux.com/legal est en ligne.
 
-## Audit de décembre 2026 et lot 1 des corrections (pas encore en ligne)
+## Audit de décembre 2026 et lot 1 des corrections
 
-Audit de tout `/tools` le 24 décembre : fonctions, parcours, téléphones simulés, sécurité, référencement. Il propose trois lots. Le lot 1 (corrections rapides) est codé et testé sur une branche à part. Il ne change pas la mise en page.
+Audit de tout `/tools` le 24 décembre : fonctions, parcours, téléphones simulés, sécurité, référencement. Il propose trois lots. Le lot 1 (corrections rapides) est en ligne depuis le 25 décembre, avec l'accord d'Alexandre. Il ne change pas la mise en page.
 
 | Sujet | Avant | Maintenant |
 |---|---|---|
@@ -361,11 +361,11 @@ Audit de tout `/tools` le 24 décembre : fonctions, parcours, téléphones simul
 | LibreOffice (Office et Markdown vers PDF) | Restait parfois bloqué sans fin, surtout sur un appareil occupé ou après quelques fichiers (6 essais sur 25). CSV vers PDF se bloquait à chaque fois | 0 blocage sur 25 dans les mêmes conditions. S'il ne répond plus, il est relancé une fois, puis la page le dit. Un fichier Office abîmé est annoncé tout de suite |
 | Noms des outils | Deux noms pour certains | Un seul partout ; titres d'onglet de 60 caractères et descriptions de 160 au plus |
 
-- **Contrôles du 25 décembre** : 349 tests unitaires et 90 contrôles dans le navigateur (contre 45 avant), tous réussis, sur ordinateur, iPhone 15 et Pixel 7 simulés. Pas encore essayé sur un vrai téléphone ni dans Safari.
+- **Contrôles du 25 décembre** : 349 tests unitaires et 90 contrôles dans le navigateur (contre 45 avant), tous réussis, sur ordinateur, iPhone 15 et Pixel 7 simulés. Après la mise en ligne, les fichiers publiés sont les mêmes, octet par octet, que ceux de la version testée. Les contrôles ont été refaits sur haineaux.com : 90 sur ordinateur, 42 en iPhone 15 et 42 en Pixel 7 simulés, tous réussis. Pas encore essayé sur un vrai téléphone ni dans Safari.
 - **Mise en ligne protégée** : le jeton Cloudflare n'est donné qu'aux trois étapes qui publient, les paquets s'installent sans lancer leurs scripts, les actions GitHub sont figées par leur empreinte. À faire suivre à la main quand une action sort une nouvelle version. `sheet-music-index.yml` ne se lance plus sur une branche.
 - **CI** : le contrôle de style de l'application Windows ne lit plus `web/`, il échouait depuis le 9 décembre à cause d'un fichier d'essai du site. Une seconde panne était cachée derrière : `THIRD_PARTY_NOTICES.md` n'était plus à jour après la mise à jour des moteurs du lundi. Le fichier est refait, et cette mise à jour le refera chaque fois.
 - **Licences** : ajout des décodeurs, polices et tables livrés avec pdf.js, du catalogue IMSLP (CC BY-SA 4.0) et du modèle LuxASR.
-- **À l'envoi** : 7 fichiers de plus sur R2 (106 Mo, modèle luxembourgeois).
+- **R2** : 8 fichiers de plus (le modèle luxembourgeois, et un moteur de transcription de 14 Mo au lieu de 27).
 - **LibreOffice** : le paquet n'est pas modifié. Un script à nous (`web/src/engines/office.start.js`) l'empêche de demander plus de fils d'exécution qu'il n'en a, ce qu'il attendait sans fin.
-- **Reste à décider** : le champ « Password » d'Office vers PDF n'ouvre aucun fichier protégé, même avec le bon mot de passe. C'est déjà le cas en ligne. Le réparer ou le retirer.
+- **Reste à décider** : le champ « Password » d'Office vers PDF n'ouvre aucun fichier protégé, même avec le bon mot de passe. C'était déjà le cas avant. Le réparer ou le retirer.
 - **Limites connues** : sur 5 vraies voix luxembourgeoises, 1 texte presque juste, 2 compréhensibles et 2 mauvais. La détection prend le luxembourgeois pour de l'allemand : la page dit de le choisir. Un PNG animé perd toujours son mouvement, avec un avertissement. Une page abîmée empêche de vérifier toutes les images d'un PDF : la page le dit.

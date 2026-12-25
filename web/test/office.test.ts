@@ -165,7 +165,7 @@ describe("LibreOffice that does not answer", () => {
   it.each<Way>(["never starts", "stops at the file"])("is replaced when it %s", async (way) => {
     ways = [way];
     const done = convert();
-    await wait(way === "never starts" ? 44 : 59);
+    await wait(44);
     expect(workers).toHaveLength(1);
     await wait(2);
     expect(await done).toHaveLength(3);
@@ -193,7 +193,7 @@ describe("LibreOffice that does not answer", () => {
     ways = ["slow", "slow"];
     const long = convert();
     for (let i = 0; i < 5; i++) {
-      await wait(50);
+      await wait(40);
       workers[0].say({ type: "progress" });
     }
     workers[0].say({ type: "result", data: new Uint8Array(1) });

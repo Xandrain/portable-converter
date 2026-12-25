@@ -42,10 +42,10 @@ const libreOffice = new Runner<Job, Reply>(
 /**
  * The longest silence of a LibreOffice that works. It speaks at each step. On a computer it
  * starts in 1 s (3 s when the machine is busy), then opens or writes at least 0.5 MB of text or
- * 8 MB of photos a second. A slow phone gets fifteen times that, and a minute more.
+ * 8 MB of photos a second. A slow phone gets fifteen times that, and 45 s more.
  */
 const START_MS = 45_000;
-const patience = (file: number, text: number): number => 60_000 + (3_000 * file + 30_000 * text) / 1e6;
+const patience = (file: number, text: number): number => START_MS + (3_000 * file + 30_000 * text) / 1e6;
 
 /** Addresses of the two big files once unpacked, kept for the next start. */
 const unpacked = new Map<string, Promise<string>>();

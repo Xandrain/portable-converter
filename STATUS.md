@@ -131,7 +131,7 @@ Demandés le 10 déc. après l'audit des logiciels libres pour la musicothérapi
   - Thème jour par défaut, aux couleurs de haineaux.com (#1a1917 sur #fafaf8). Un bouton « Night mode » dans la barre du haut passe au thème nuit. Le choix est gardé sur l'appareil et vaut pour les trois pages (`web/public/theme.js`).
   - Hub : une vraie capture du convertisseur au lieu d'une carte à icône.
   - Page du convertisseur : l'exemple mesuré avec une photo d'Alexandre a été retiré le 9 décembre (à sa demande).
-  - Pied de page : « These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: contact@haineaux.com »
+  - Pied de page : « These tools are offered free of charge by A. Haineaux, in Luxembourg. Contact: contact@haineaux.com », puis Legal, Privacy et Terms (depuis le 25 déc.)
 - **Lien vers l'exe** : un bouton « Get the Windows app », premier élément sous la barre du haut des pages de conversion (choix du 9 décembre), mène à la dernière release ; depuis l'étape 4 il est présenté pour les gros lots hors navigateur, puisque le site fait tout ce que fait l'exe.
 
 ### Français (9 déc.)
@@ -342,7 +342,7 @@ Recommandations juridiques validées par Alexandre pour /tools, gratuit et sans 
 - **Premier usage d'un outil** : le cache hors ligne partait en même temps que le moteur, et chaque fichier deux fois (490 demandes). Sur haineaux.com, le premier résultat arrivait après 7 à 9 s ; il arrive maintenant en 0,5 à 1,7 s (petits fichiers d'essai, ordinateur, iPhone 15 et Pixel 7 simulés, 25 déc.). Le cache s'installe par six fichiers, une seule fois, et laisse passer le moteur d'abord. Tests ajoutés : `web/test/sw.test.ts` et un contrôle dans le navigateur.
 - **Sources des moteurs** : chaque composant GPL, AGPL ou LGPL pointe vers le commit ou la version servie. Un test échoue si un paquet est mis à jour sans son lien. Deux limites : Ghostscript (le paquet ne dit pas de quel commit il est compilé, seulement la version 10.06.0) et FFmpeg (quelques bibliothèques, dont x264 et LAME, sont prises sur une branche et non à une version fixe). Pour piper-phonemize et espeak-ng, les commits sont déduits des dates et des instructions de compilation.
 - **Page des licences** : sur téléphone, chaque composant s'affiche en bloc ; elle débordait en largeur.
-- **Plus tard** : pied de page avec les liens Legal, Privacy et Terms, quand Alexandre confirme que haineaux.com/legal est en ligne.
+- **Pied de page** (25 déc.) : « These tools are offered free of charge by A. Haineaux, in Luxembourg. », puis les liens Legal, Privacy (`#privacy`) et Terms (`#liability`) ; lien Terms aussi sur Read aloud et Unlock. Les pages françaises mènent à la page anglaise `/legal/` : `/legal/fr/` n'existe pas encore. Quand elle sera en ligne, changer les adresses des pages françaises (`web/shared/partials.mjs` et les deux pages).
 
 ## Audit de décembre 2026 et lot 1 des corrections
 

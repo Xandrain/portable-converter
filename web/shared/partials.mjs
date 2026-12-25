@@ -120,9 +120,12 @@ const PARTIALS = {
           </section>${next === "yes" ? `
           <p id="next" class="next" hidden></p>` : ""}`,
 
+  // The legal page is in the portfolio, in English only for now: `hreflang` keeps its address
+  // in the French pages (translate.mjs). Its terms are the section "Liability".
   footer: ({ home, licenses }) => `<footer class="sitefoot">
       <div class="wrap">
-        <p>These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact: <a href="mailto:contact@haineaux.com">contact@haineaux.com</a></p>
+        <p>These tools are offered free of charge by A. Haineaux, in Luxembourg. Contact: <a href="mailto:contact@haineaux.com">contact@haineaux.com</a></p>
+        <p><a href="/legal/" hreflang="en">Legal</a> · <a href="/legal/#privacy" hreflang="en">Privacy</a> · <a href="/legal/#liability" hreflang="en">Terms</a></p>
         <p>Free software (GPL-3.0). <a href="https://github.com/Xandrain/portable-converter" target="_blank" rel="noopener">Source code</a>${licenses === "no" ? "" : ` · <a href="/tools/licenses/">Licenses</a>`} · ${home === "yes" ? `<a href="/">haineaux.com</a>` : `<a href="/tools/">All tools</a>`}</p>
       </div>
     </footer>`,

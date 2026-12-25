@@ -11,8 +11,11 @@ export const FR_PAGES = {
   "Tools": "Outils",
   "Switch between the day and night themes": "Passer du thème jour au thème nuit",
   "Night mode": "Mode nuit",
-  "These tools are offered by A. Haineaux, photographer and graphic designer in Luxembourg. Contact:":
-    "Ces outils vous sont proposés par A. Haineaux, photographe et graphiste au Luxembourg. Contact :",
+  "These tools are offered free of charge by A. Haineaux, in Luxembourg. Contact:":
+    "Ces outils sont offerts gratuitement par A. Haineaux, au Luxembourg. Contact :",
+  "Legal": "Mentions légales",
+  "Privacy": "Confidentialité",
+  "Terms": "Conditions",
   "Free software (GPL-3.0).": "Logiciel libre (GPL-3.0).",
   "Source code": "Code source",
   "Licenses": "Licences",

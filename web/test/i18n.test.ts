@@ -10,6 +10,7 @@ import { FR } from "../i18n/fr.mjs";
 import { FR_PAGES } from "../i18n/fr-pages.mjs";
 import { frenchTypography, langOfPath, localize, basePath, langSwitch } from "../shared/i18n.mjs";
 import { hasEnglish, translatePage } from "../shared/translate.mjs";
+import { expandPartials } from "../shared/partials.mjs";
 import { pairFromPath, pairTitle } from "../shared/pairs.mjs";
 
 const SRC = new URL("../src/", import.meta.url);
@@ -142,6 +143,14 @@ describe("translatePage", () => {
   it("links to the French page of another site when it has one", () => {
     const out = translatePage(page('<a href="https://www.europeana.eu/en">JPEG</a><a href="https://openverse.org/">PNG</a>'), "/tools/images/public-domain/", "fr", FR_PAGES);
     expect(out).toContain('<a href="https://www.europeana.eu/fr">JPEG</a><a href="https://openverse.org/">PNG</a>');
+  });
+
+  it("shows who offers the tools and the legal links at the foot of every page", () => {
+    const foot = expandPartials('<!--#footer home="no"-->');
+    const links = (html: string) => [...html.matchAll(/<a href="(\/legal\/[^"]*)"[^>]*>([^<]+)</g)].map((m) => `${m[2]} ${m[1]}`);
+    expect(foot).toContain("These tools are offered free of charge by A. Haineaux, in Luxembourg.");
+    expect(links(foot)).toEqual(["Legal /legal/", "Privacy /legal/#privacy", "Terms /legal/#liability"]);
+    expect(links(translatePage(foot, "/tools/", "fr", FR_PAGES))).toEqual(["Mentions légales /legal/", "Confidentialité /legal/#privacy", "Conditions /legal/#liability"]);
   });
 
   it("uses the words of the page when they differ", () => {

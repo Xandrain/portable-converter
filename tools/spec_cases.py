@@ -50,7 +50,18 @@ SELECTIONS = (
 )
 
 # File names whose detected input format is checked.
-DETECT = ("a.JPEG", "x.tif", "x.htm", "clip.gif", "x.heif", "x.avif", "x.psd", "a.m4a", "x.unknown", "noext")
+DETECT = (
+    "a.JPEG",
+    "x.tif",
+    "x.htm",
+    "clip.gif",
+    "x.heif",
+    "x.avif",
+    "x.psd",
+    "a.m4a",
+    "x.unknown",
+    "noext",
+)
 
 
 def build() -> dict:

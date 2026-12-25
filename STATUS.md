@@ -3,7 +3,7 @@
 Suivi de l'avancement de Universal Converter (application Windows portable et version web).
 Ce fichier est mis à jour à chaque étape.
 
-**Dernière mise à jour : 24 décembre 2026**
+**Dernière mise à jour : 25 décembre 2026**
 
 ## En bref
 
@@ -21,6 +21,7 @@ Ce fichier est mis à jour à chaque étape.
 | Écrit par une IA ? | Page `/tools/text/ai-check/` (EN et FR) : deux boutons vers Pangram et GPTZero, chacun derrière un avertissement (le texte quitte l'appareil) et un second clic. Plus d'analyse sur l'appareil | En ligne depuis le 16 déc. |
 | Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | En ligne depuis le 24 déc. |
 | Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés. Sur la branche `legal-notices` | En attente de ton accord pour la mise en ligne |
+| Audit de décembre et lot 1 des corrections | Audit complet de `/tools` (24 déc., rapport tenu hors du dépôt), puis premier lot de corrections : scans blancs, position GPS cachée, messages, transcription, recherche de l'accueil, PDF. Sur une branche à part, à la suite de `legal-notices` | En attente de ton accord pour la mise en ligne |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
@@ -56,7 +57,7 @@ Décision du 9 décembre 2026 : l'application est mise en pause (le projet open 
 | 2 | Outils légers. **En ligne** : gabarit commun des pages d'outils (`web/src/toolkit/`, morceaux HTML partagés dans `web/shared/partials.mjs`), groupe Images avec compresser une image (jSquash), image vers SVG (vtracer, paquet officiel), alléger un SVG (svgo), retirer les métadonnées (sans réencoder). groupe PDF avec fusionner, découper, organiser les pages (vignettes, pivoter, déplacer, supprimer), images vers PDF, protéger par mot de passe (AES-256), déverrouiller. qpdf fait toutes les opérations sur les pages (rien n'est recalculé, texte et liens intacts), pdf-lib sert seulement pour images vers PDF. Groupe Audio et vidéo avec vidéo vers GIF (gifski, AGPL, lien vers sa source sous le bouton), couper sans réencoder (Mediabunny), normaliser le volume (FFmpeg loudnorm en deux passes, −14, −16 ou −23 LUFS). Tous testés dans Chromium. Le convertisseur encode aussi JPEG, WebP et PNG avec jSquash depuis le 9 déc. (validé par Alexandre) : JPEG 7 % plus léger et plus fidèle (PSNR 47 dB contre 44 avec ImageMagick), PNG 6 % plus léger, WebP identique ; ImageMagick lit toujours les images et écrit TIFF, ICO, BMP, GIF, et garde la main sur les images à profil de couleur autre que sRGB | Fait |
 | 3 | PDF lourds. **En ligne** : compresser un PDF (Ghostscript 10 en WASM, AGPL, 15,5 Mo chargés au premier usage ; trois niveaux, −83 % à −94 % sur un PDF de photos ; le fichier d'origine est gardé si le résultat n'est pas plus léger ; un PDF protégé est refusé avec un message), OCR (tesseract.js 7, 8 langues dont le luxembourgeois ; une image donne un PDF cherchable ou du texte ; un PDF scanné reçoit une couche de texte invisible posée par qpdf sur les pages d'origine, sans les réencoder), PDF vers Word (pdf2docx et PyMuPDF sous Pyodide, 55 Mo au premier usage, champ mot de passe ; texte, gras et tableaux retrouvés dans le DOCX). Testés dans Chromium | Fait |
 | 4 | Office et Markdown vers PDF. **En ligne** : LibreOffice compilé en WASM (@bentopdf/libreoffice-wasm 2.3.1, MPL-2.0 ; 78 Mo gzippés sur R2, 247 Mo une fois décompressés dans la page). Pages « Office to PDF » (DOCX, DOC, ODT, RTF, TXT, HTML, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP ; champ mot de passe) et « Markdown to PDF » (Pandoc écrit un DOCX, LibreOffice l'imprime, comme dans l'exe). Le convertisseur fait aussi toutes les conversions LibreOffice de l'exe (documents Writer entre eux, tableurs et présentations vers PDF, Markdown vers PDF : 188 pages de conversion au lieu de 150). Pour un PDF, « PDF vers Word » et « compresser » renvoient aux pages d'outils, plus vers l'exe. Testé dans Chromium (3 s pour 4 fichiers une fois LibreOffice chargé) | Fait |
-| 5 | IA. **En ligne** : détourer une image (background-removal d'IMG.LY, AGPL, modèle ISNet Apache-2.0 en 88 Mo ou 44 Mo, servi par le site ; aperçu avant/après sur damier) et transcrire l'audio ou la vidéo (Whisper base 105 Mo ou small 280 Mo, avec Transformers.js ; SRT, VTT ou TXT ; langue détectée ou choisie, dont le luxembourgeois ; les longs enregistrements sont coupés toutes les 10 min dans un silence). Les modèles Whisper ne sont pas sur npm : la CI les télécharge depuis Hugging Face à une révision fixée et les copie sur R2. Vérifié sur le site : discours de 11 s transcrit mot pour mot en 15 s, téléchargement du modèle compris | Fait |
+| 5 | IA. **En ligne** : détourer une image (background-removal d'IMG.LY, AGPL, modèle ISNet Apache-2.0 en 88 Mo ou 44 Mo, servi par le site ; aperçu avant/après sur damier) et transcrire l'audio ou la vidéo (Whisper base 81 Mo ou small 253 Mo, avec Transformers.js ; SRT, VTT ou TXT ; langue détectée ou choisie, dont le luxembourgeois ; les longs enregistrements sont coupés toutes les 10 min dans un silence). Les modèles Whisper ne sont pas sur npm : la CI les télécharge depuis Hugging Face à une révision fixée et les copie sur R2. Vérifié sur le site : discours de 11 s transcrit mot pour mot en 15 s, téléchargement du modèle compris | Fait |
 
 - **Décidé le 9 déc.** : groupes `/tools/converters/`, `/tools/images/`, `/tools/pdf/`, `/tools/media/` ; pages en anglais d'abord, textes prêts pour une traduction française plus tard ; règle Cloudflare de limitation de débit sur `/tools/engines/` créée par Alexandre (20 requêtes par 10 s et par IP).
 - **Ancienne adresse** : `/tools/convert/` redirige vers `/tools/converters/`. Son service worker est remplacé par un fichier qui vide les anciens caches et se désinstalle (`web/cloudflare/sw-retire.js`).
@@ -302,6 +303,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
+- **25 déc. 2026** : lot 1 des corrections de l'audit codé et testé sur une branche à part, à la suite de `legal-notices`. Pas en ligne : en attente de l'accord d'Alexandre.
 - **24 déc. 2026** : page « Images du domaine public » (groupe Images) mise en ligne avec l'accord d'Alexandre, vérifiée sur haineaux.com.
 - **16 déc. 2026** : outil « Écrit par une IA ? » (groupe Text) mis en ligne avec l'accord d'Alexandre, puis réduit à une page de redirection vers Pangram et GPTZero (analyse locale trop faible).
 - **16 déc. 2026** : outil « Nettoyer un texte » (nouveau groupe Text) mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com.
@@ -333,3 +335,36 @@ Recommandations juridiques validées par Alexandre pour /tools, gratuit et sans 
 - **Sources des moteurs** : chaque composant GPL, AGPL ou LGPL pointe vers le commit ou la version servie. Un test échoue si un paquet est mis à jour sans son lien. Deux limites : Ghostscript (le paquet ne dit pas de quel commit il est compilé, seulement la version 10.06.0) et FFmpeg (quelques bibliothèques, dont x264 et LAME, sont prises sur une branche et non à une version fixe). Pour piper-phonemize et espeak-ng, les commits sont déduits des dates et des instructions de compilation.
 - **Page des licences** : sur téléphone, chaque composant s'affiche en bloc ; elle débordait en largeur.
 - **Plus tard** : pied de page avec les liens Legal, Privacy et Terms, quand Alexandre confirme que haineaux.com/legal est en ligne.
+
+## Audit de décembre 2026 et lot 1 des corrections (pas encore en ligne)
+
+Audit de tout `/tools` le 24 décembre : fonctions, parcours, téléphones simulés, sécurité, référencement. Il propose trois lots. Le lot 1 (corrections rapides) est codé sur une branche à part, à la suite de `legal-notices` : il se met en ligne avec elle ou après elle. Il ne change pas la mise en page.
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Scans en JPEG 2000, JBIG2 ou CCITT (PDF vers image, OCR, Organiser, Lecture) | Page blanche, « Terminé » | Lisibles : les décodeurs de pdf.js sont livrés et chargés seulement si un PDF en a besoin |
+| Supprimer les métadonnées, Compresser | Photo animée : GPS gardé dans la seconde image ; un JPEG déjà léger ressortait tel quel | Le fichier produit est relu avant d'annoncer « Retiré » ; la page dit quand une vidéo, une seconde image ou la carte HDR part |
+| JPEG incomplet, images animées | Moitié grise ou vue fixe, sans rien dire | Signalé sur la ligne avant de lancer. GIF vers WebP et WebP vers GIF gardent l'animation (jusqu'à 60 millions de pixels, 24 sur téléphone) |
+| TIFF de plusieurs pages | Première page seulement | Toutes les pages, dans le convertisseur, Images vers PDF et l'OCR |
+| Grands PNG (24 mégapixels et plus) | Blocage sans fin | 17 s pour 24 mégapixels |
+| Moteur qui s'arrête, Annuler | Page bloquée | Erreur affichée, Annuler immédiat, moteur neuf pour le fichier suivant |
+| Diviser, Organiser | Signets, titre et pièces jointes perdus | Gardés, et rien des pages retirées ne reste caché dans le fichier (texte, images, champs, signets) |
+| Fusionner, Protéger, Déverrouiller | Un PDF verrouillé marquait toute la liste ; « Wrong password. » sur un PDF déjà protégé | Seule la ligne fautive est marquée ; la page dit ce qui n'est pas repris, et si le PDF était déjà protégé ou ne l'était pas |
+| Images vers PDF | Photo verticale : PDF dix fois trop lourd | Poids des photos, TIFF accepté |
+| Messages d'erreur | 14 échecs sur 16 vagues en français | La raison précise, dans les deux langues, près du bouton ou sur la ligne |
+| Hors ligne ou téléchargement coupé | « mémoire insuffisante ? » | Un message commun à tous les moteurs, et réessayer marche sans recharger |
+| Transcrire | « La détecter » supposait l'anglais ; luxembourgeois illisible | Langue lue dans le son et affichée ; silences sautés ; modèle LuxASR (Université du Luxembourg, OpenMDW 1.0) pour le luxembourgeois |
+| Recherche de l'accueil | 98 recherches justes sur 167 | 166 sur 167, une faute de frappe pardonnée ; test automatique |
+| Zone de dépôt | AVIF, MusicXML, ABC, MIDI refusés | Acceptés, avec TIFF et sous-titres ; un test compare la liste à chaque outil |
+| Lecture à voix haute en allemand | « ei » et « au » dits en deux sons | Sons fusionnés comme le demande la voix : 18 % de mots mal compris avant, 11 % après (12 phrases) |
+| LibreOffice (Office et Markdown vers PDF) | Restait parfois bloqué sans fin, surtout sur un appareil occupé ou après quelques fichiers (6 essais sur 25). CSV vers PDF se bloquait à chaque fois | 0 blocage sur 25 dans les mêmes conditions. S'il ne répond plus, il est relancé une fois, puis la page le dit. Un fichier Office abîmé est annoncé tout de suite |
+| Noms des outils | Deux noms pour certains | Un seul partout ; titres d'onglet de 60 caractères et descriptions de 160 au plus |
+
+- **Contrôles du 25 décembre** : 349 tests unitaires et 90 contrôles dans le navigateur (contre 45 avant), tous réussis, sur ordinateur, iPhone 15 et Pixel 7 simulés. Pas encore essayé sur un vrai téléphone ni dans Safari.
+- **Mise en ligne protégée** : le jeton Cloudflare n'est donné qu'aux trois étapes qui publient, les paquets s'installent sans lancer leurs scripts, les actions GitHub sont figées par leur empreinte. À faire suivre à la main quand une action sort une nouvelle version. `sheet-music-index.yml` ne se lance plus sur une branche.
+- **CI** : le contrôle de style de l'application Windows ne lit plus `web/`, il échouait depuis le 9 décembre à cause d'un fichier d'essai du site. Une seconde panne était cachée derrière : `THIRD_PARTY_NOTICES.md` n'était plus à jour après la mise à jour des moteurs du lundi. Le fichier est refait, et cette mise à jour le refera chaque fois.
+- **Licences** : ajout des décodeurs, polices et tables livrés avec pdf.js, du catalogue IMSLP (CC BY-SA 4.0) et du modèle LuxASR.
+- **À l'envoi** : 7 fichiers de plus sur R2 (106 Mo, modèle luxembourgeois).
+- **LibreOffice** : le paquet n'est pas modifié. Un script à nous (`web/src/engines/office.start.js`) l'empêche de demander plus de fils d'exécution qu'il n'en a, ce qu'il attendait sans fin.
+- **Reste à décider** : le champ « Password » d'Office vers PDF n'ouvre aucun fichier protégé, même avec le bon mot de passe. C'est déjà le cas en ligne. Le réparer ou le retirer.
+- **Limites connues** : sur 5 vraies voix luxembourgeoises, 1 texte presque juste, 2 compréhensibles et 2 mauvais. La détection prend le luxembourgeois pour de l'allemand : la page dit de le choisir. Un PNG animé perd toujours son mouvement, avec un avertissement. Une page abîmée empêche de vérifier toutes les images d'un PDF : la page le dit.

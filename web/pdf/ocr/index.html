@@ -21,25 +21,27 @@
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
-            <label class="field">Make
-              <select id="cmb-output">
-                <option value="pdf" selected>A searchable PDF</option>
-                <option value="txt">The text only (.txt)</option>
-              </select>
-            </label>
-            <fieldset class="choices langs">
-              <legend>Languages of the text</legend>
-              <label class="check"><input type="checkbox" name="lang" value="eng" /> English</label>
-              <label class="check"><input type="checkbox" name="lang" value="fra" /> French</label>
-              <label class="check"><input type="checkbox" name="lang" value="deu" /> German</label>
-              <label class="check"><input type="checkbox" name="lang" value="ltz" /> Luxembourgish</label>
-              <label class="check"><input type="checkbox" name="lang" value="nld" /> Dutch</label>
-              <label class="check"><input type="checkbox" name="lang" value="spa" /> Spanish</label>
-              <label class="check"><input type="checkbox" name="lang" value="ita" /> Italian</label>
-              <label class="check"><input type="checkbox" name="lang" value="por" /> Portuguese</label>
-            </fieldset>
-            <p class="hint">Tick only the languages in the document.</p>
+            <!--#settings-->
+            <div id="settings">
+              <label class="field">Make
+                <select id="cmb-output">
+                  <option value="pdf" selected>A searchable PDF</option>
+                  <option value="txt">The text only (.txt)</option>
+                </select>
+              </label>
+              <fieldset class="choices langs">
+                <legend>Languages of the text</legend>
+                <label class="check"><input type="checkbox" name="lang" value="eng" /> English</label>
+                <label class="check"><input type="checkbox" name="lang" value="fra" /> French</label>
+                <label class="check"><input type="checkbox" name="lang" value="deu" /> German</label>
+                <label class="check"><input type="checkbox" name="lang" value="ltz" /> Luxembourgish</label>
+                <label class="check"><input type="checkbox" name="lang" value="nld" /> Dutch</label>
+                <label class="check"><input type="checkbox" name="lang" value="spa" /> Spanish</label>
+                <label class="check"><input type="checkbox" name="lang" value="ita" /> Italian</label>
+                <label class="check"><input type="checkbox" name="lang" value="por" /> Portuguese</label>
+              </fieldset>
+              <p class="hint">Tick only the languages in the document.</p>
+            </div>
           </section>
           <!--#actions verb="Read the text"-->
           <p class="credit">Runs on Tesseract through tesseract.js (Apache-2.0), PDF.js and qpdf. <a href="/tools/licenses/">Licenses</a></p>

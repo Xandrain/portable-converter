@@ -83,8 +83,8 @@ export function list(items: string[]): string {
 }
 
 /**
- * A size written in English in the code ("1.4 MB", "136 MB (Pandoc and LibreOffice)") in
- * the page's language: "1,4 Mo", "136 Mo (Pandoc et LibreOffice)".
+ * A size written in English in the code ("1.4 MB", "about 10 MB") in the page's language:
+ * "1,4 Mo", "environ 10 Mo".
  */
 export function sizeText(en: string): string {
   const text = t(en);

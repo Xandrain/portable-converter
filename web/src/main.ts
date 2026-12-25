@@ -1,54 +1,56 @@
+// The converter (converters/, and the page of each conversion): files in, a format, files out.
 import "./style.css";
+import "./toolkit/tool.css";
 import "./engines";
+import { byBrowser } from "./engines/media";
 import { engineAvailable, getEngine } from "./engines/registry";
-import type { Task } from "./engines/types";
-import { canPickDirectories, filterInputs, fromFileList, type InputFile } from "./files";
-import { dropAnywhere } from "./drop";
-import { Eta } from "./eta";
-import { friendlyError, isDownload } from "./errors";
-import { largeFileNote, unsupportedBrowser } from "./limits";
+import { canPickDirectories, filterInputs, type InputFile } from "./files";
+import { BadSetting, friendlyError, isDownload } from "./errors";
+import { largeFileNote } from "./limits";
 import { CAN_PICK_FOLDER } from "./device";
-import { shareBeside } from "./share";
 import { rememberControls } from "./remember";
 import { identify } from "./sniff";
 import { formatSize } from "./size";
 import { cutNote, inspect, keepsMoving, mayMove, stillNote, tooBigNote, type Facts } from "./inspect";
-import { detect, displayName, getFormat } from "./formats";
+import { detect, displayName, getFormat, outputExtension } from "./formats";
 import { ConversionMatrix, loadRules } from "./matrix";
 import { DirectorySink, outputPaths, ZipSink, type OutputSink } from "./output";
-import { JobQueue, STATE_LABELS, type Job, summaryText } from "./queue";
-import { defaultSettings, parseTime, type ConversionSettings } from "./settings";
+import { JobQueue, STATE_LABELS, summaryText } from "./queue";
+import type { ConversionSettings } from "./settings";
 import { FAMILIES, FORMATS, SETTINGS, type Setting } from "./spec";
 import formatsJson from "@spec/formats.json";
 import { pairFromPath, pairPath } from "../shared/pairs.mjs";
-import { takeFiles } from "./handoff";
 import { rememberTool } from "./recent";
 import { openPage } from "./open";
 import { keepOffline } from "./sw";
+import { mountBar } from "./toolkit/bar";
+import { mountFold } from "./toolkit/fold";
+import { showNext, type Result } from "./toolkit/next";
+import { mountPicker } from "./toolkit/pick";
+import { el, fileRow, removeButton, setCaution, setStatus } from "./toolkit/rows";
+import { readTimes } from "./toolkit/times";
 import { PAIRS } from "./tools";
+import { onlyUseful, usefulSettings } from "./usefulSettings";
 import { href, list, t, tn, tx } from "./i18n";
 
 openPage();
 
+const pair = pairFromPath(location.pathname, formatsJson);
 /**
- * Output format chosen by the page address: /tools/converters/jpg-to-png/ or
- * /tools/converters/?to=png (from the hub). Selected as soon as files allow it.
+ * The output format to choose as soon as the files allow it: the one of the page's address,
+ * /tools/converters/jpg-to-png/ or /tools/converters/?to=png (from the hub), then the one
+ * that the person chooses.
  */
-const preset: string | null =
-  pairFromPath(location.pathname, formatsJson)?.output ?? new URLSearchParams(location.search).get("to");
-let formatChosen = false;
+let wish: string | null = pair?.output ?? new URLSearchParams(location.search).get("to");
 
 /** Conversions of a PDF done by a tool page rather than by this converter. */
 const PDF_TOOLS: Record<string, { name: string; what: string; path: string }> = {
   docx: { name: t("Convert a PDF to Word"), what: t("To get an editable Word document"), path: href("/tools/pdf/to-word/") },
   pdf: { name: t("Compress a PDF"), what: t("To make a PDF smaller"), path: href("/tools/pdf/compress/") },
 };
-const RELEASES = "https://github.com/Xandrain/portable-converter/releases/latest";
+const APP = { link: `<a href="https://github.com/Xandrain/portable-converter/releases/latest" target="_blank" rel="noopener">`, end: "</a>" };
 
-/** What this browser can convert now (engines loaded on demand, but registered). */
 const web = new ConversionMatrix(loadRules("web"), engineAvailable);
-/** Every route planned for the web version, registered or not ("coming soon"). */
-const webPlanned = new ConversionMatrix(loadRules("web"));
 /** Routes of the Windows app, to point to it for what the web version cannot do. */
 const desktop = new ConversionMatrix(loadRules("desktop"));
 
@@ -56,286 +58,232 @@ interface Entry extends InputFile {
   id: number;
   format: string;
   row: HTMLTableRowElement;
-  job?: Job;
   /** What the bytes of a picture say, once read. */
   facts?: Facts;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ui = {
-  drop: $("drop"),
-  inputArea: $("input-area"),
-  accepted: $("accepted"),
-  btnFiles: $<HTMLButtonElement>("btn-files"),
-  btnFolder: $<HTMLButtonElement>("btn-folder"),
-  pickFiles: $<HTMLInputElement>("pick-files"),
-  pickFolder: $<HTMLInputElement>("pick-folder"),
-  chkSub: $<HTMLInputElement>("chk-sub"),
   skipped: $("skipped"),
   filesTitle: $("files-title"),
   btnClear: $<HTMLButtonElement>("btn-clear"),
   tbody: $<HTMLTableElement>("table").tBodies[0],
+  chkSub: $<HTMLInputElement>("chk-sub"),
   cmbFormat: $<HTMLSelectElement>("cmb-format"),
+  formats: $("formats"),
   formatHint: $("format-hint"),
-  destFolderRow: $("dest-folder-row"),
+  rowTrim: $("row-trim"),
+  dest: $("dest"),
   destFolderName: $("dest-folder-name"),
+  settings: $("settings-group"),
   cmbQuality: $<HTMLSelectElement>("cmb-quality"),
   cmbResolution: $<HTMLSelectElement>("cmb-resolution"),
   cmbCompression: $<HTMLSelectElement>("cmb-compression"),
   cmbDpi: $<HTMLSelectElement>("cmb-dpi"),
-  rowDpi: $("row-dpi"),
-  rowTrim: $("row-trim"),
-  trimStart: $<HTMLInputElement>("trim-start"),
-  trimEnd: $<HTMLInputElement>("trim-end"),
-  trimError: $("trim-error"),
-  rowMeta: $("row-meta"),
   chkMeta: $<HTMLInputElement>("chk-meta"),
-  progress: $<HTMLProgressElement>("progress"),
-  summary: $("summary"),
-  btnConvert: $<HTMLButtonElement>("btn-convert"),
-  btnCancel: $<HTMLButtonElement>("btn-cancel"),
-  download: $<HTMLAnchorElement>("download"),
 };
+const bar = mountBar(convert, () => queue?.cancel());
+const fold = mountFold();
 
 let entries: Entry[] = [];
 let nextId = 1;
 let queue: JobQueue | null = null;
-let folder: FileSystemDirectoryHandle | null = null;
+let running = false;
+let results: Result[] = [];
+
+// ------------------------------------------------------------------ adding files
+
+const key = (f: InputFile) => `${f.folder}/${f.file.name}/${f.file.size}/${f.file.lastModified}`;
+
+async function addInputs(dropped: InputFile[]): Promise<void> {
+  if (running) return;
+  // The name may not say what the file is (no extension, a JPEG named .png).
+  const found = await identify(dropped);
+  const unknown = found.length - filterInputs(found, true).length;
+  const seen = new Set(entries.map(key));
+  const windowsOnly = new Set<string>();
+  for (const input of filterInputs(found, ui.chkSub.checked)) {
+    const format = detect(input.file.name)!.id;
+    if (!web.outputsFor(format).length) {
+      windowsOnly.add(format.toUpperCase());
+      continue;
+    }
+    if (seen.has(key(input))) continue;
+    seen.add(key(input));
+    const remove = removeButton(input.file.name, () => {
+      if (running) return;
+      entries = entries.filter((e) => e !== entry);
+      row.remove();
+      listChanged();
+    });
+    const row = fileRow(input.file.name, input.folder, `${format.toUpperCase()}, ${formatSize(input.file.size)}`, [remove]);
+    const entry: Entry = { ...input, id: nextId++, format, row };
+    entries.push(entry);
+    ui.tbody.append(row);
+  }
+  if (entries.length) void keepOffline();
+  void inspectFiles();
+  ui.skipped.replaceChildren();
+  if (unknown) ui.skipped.append(tn(unknown, "{n} file skipped (unknown format).", "{n} files skipped (unknown format)."), " ");
+  if (windowsOnly.size) {
+    ui.skipped.insertAdjacentHTML("beforeend", t("{formats} files are converted by the {link}Windows app{end} only.", { formats: [...windowsOnly].join(", "), ...APP }) + " ");
+  }
+  ui.skipped.append(largeFileNote(entries.map((e) => e.file), formatSize));
+  ui.skipped.hidden = !ui.skipped.textContent;
+  listChanged();
+}
+
+function listChanged(): void {
+  forgetResults();
+  ui.filesTitle.textContent = entries.length ? tn(entries.length, "{n} file", "{n} files") : t("No files");
+  ui.btnClear.disabled = !entries.length;
+  listFormats();
+  choiceChanged();
+}
+
+// ------------------------------------------------------------------ output formats
+
+/** Of the menu of formats: each kind of file has its own menu, under it. */
+const EACH = "each";
+/** The menu of each kind of file, for a list with several. */
+const menus = new Map<string, HTMLSelectElement>();
+
+const kinds = () => [...new Set(entries.map((e) => e.format))];
+const option = (id: string, text: string, disabled = false) => Object.assign(new Option(text, id), { disabled });
+const isPdfTool = (inputs: string[], output: string) => inputs.join() === "pdf" && output in PDF_TOOLS;
+/** What these files can only become elsewhere: a page of this site or the Windows app. */
+const elsewhere = (inputs: string[]) => desktop.commonOutputs(inputs).filter((f) => !web.commonOutputs(inputs).includes(f));
+
+/** Every format that all these inputs can become. The first is chosen, or `wanted` when it is one of them. */
+function fillMenu(menu: HTMLSelectElement, inputs: string[], wanted: string | null | undefined): void {
+  menu.replaceChildren(
+    ...web.commonOutputs(inputs).map((id) => option(id, displayName(getFormat(id)))),
+    ...elsewhere(inputs).map((id) => {
+      const format = displayName(getFormat(id));
+      return option(id, isPdfTool(inputs, id) ? t("{format} (tool: {tool})", { format, tool: PDF_TOOLS[id].name }) : t("{format} (Windows app)", { format }), true);
+    }),
+  );
+  if ([...menu.options].some((o) => o.value === wanted && !o.disabled)) menu.value = wanted!;
+}
+
+function listFormats(): void {
+  const inputs = kinds();
+  const common = web.commonOutputs(inputs);
+  fillMenu(ui.cmbFormat, inputs, wish);
+  if (inputs.length > 1) {
+    ui.cmbFormat.add(option(EACH, t("One for each kind of file")));
+    if (wish === EACH || !common.length) ui.cmbFormat.value = EACH;
+  }
+  // The page of a conversion shows its format before any file is there.
+  if (!inputs.length) ui.cmbFormat.add(pair ? option(pair.output, displayName(getFormat(pair.output))) : option("", "—"));
+  ui.cmbFormat.disabled = !inputs.length;
+  ui.cmbFormat.closest("label")!.hidden = inputs.length > 0 && !common.length;
+
+  for (const [input] of menus) if (!inputs.includes(input)) menus.delete(input);
+  for (const input of inputs) {
+    if (menus.has(input)) continue;
+    const menu = el("select");
+    menu.addEventListener("change", choiceChanged);
+    fillMenu(menu, [input], wish);
+    menus.set(input, menu);
+  }
+  ui.formats.replaceChildren(...[...menus].map(([input, menu]) => el("label", { className: "field" }, input.toUpperCase(), menu)));
+
+  const hints = elsewhere(inputs.length === 1 ? inputs : []).filter((id) => isPdfTool(inputs, id)).map((id) => {
+    const { what, path, name } = PDF_TOOLS[id];
+    return t("{what}: {link}.", { what, link: `<a href="${path}">${name}</a>` });
+  });
+  const inApp = elsewhere(inputs).filter((id) => !isPdfTool(inputs, id)).map((id) => id.toUpperCase());
+  if (inApp.length) hints.push(t("{formats}: in the {link}Windows app{end}.", { formats: inApp.join(", "), ...APP }));
+  ui.formatHint.innerHTML = hints.join(" ");
+  ui.formatHint.hidden = !hints.length;
+}
+
+/** What a file of this format becomes. */
+const outputOf = (input: string): string => (ui.cmbFormat.value === EACH ? menus.get(input)!.value : ui.cmbFormat.value);
 
 // ------------------------------------------------------------------ settings
 
 function fillSelect<T extends string | number>(select: HTMLSelectElement, setting: Setting<T>): void {
-  for (const option of setting.options) select.add(new Option(tx(option.label, "settings"), String(option.id)));
+  select.append(...setting.options.map((o) => option(String(o.id), tx(o.label, "settings"))));
   select.value = String(setting.default);
 }
-
 fillSelect(ui.cmbQuality, SETTINGS.quality);
 fillSelect(ui.cmbResolution, SETTINGS.resolution);
 fillSelect(ui.cmbCompression, SETTINGS.compression);
 fillSelect(ui.cmbDpi, SETTINGS.pdf_dpi);
 
-function readSettings(): ConversionSettings | null {
-  const settings = defaultSettings();
-  settings.quality = ui.cmbQuality.value;
-  settings.resolution = ui.cmbResolution.value;
-  settings.compression = ui.cmbCompression.value;
-  settings.pdfDpi = Number(ui.cmbDpi.value);
-  settings.keepMetadata = !ui.rowMeta.hidden && ui.chkMeta.checked;
-  if (!ui.rowTrim.hidden) {
-    try {
-      settings.trimStart = parseTime(ui.trimStart.value);
-      settings.trimEnd = parseTime(ui.trimEnd.value);
-    } catch {
-      return null;
-    }
-    if (settings.trimStart !== null && settings.trimEnd !== null && settings.trimEnd <= settings.trimStart) {
-      return null;
-    }
-  }
-  return settings;
-}
+const SHOWN: [keyof ConversionSettings, HTMLElement][] = [
+  ["quality", ui.cmbQuality],
+  ["resolution", ui.cmbResolution],
+  ["compression", ui.cmbCompression],
+  ["pdfDpi", ui.cmbDpi],
+  ["keepMetadata", ui.chkMeta],
+];
 
-// ------------------------------------------------------------------ adding files
+/** The videos that this browser writes itself. Taken for so until it is known: FFmpeg then has no choice of effort to show. */
+const own = new Map<string, boolean>();
+const useful = (input: string, output: string) => usefulSettings(input, output, own.get(output) ?? true);
 
-async function addInputs(dropped: InputFile[]): Promise<void> {
-  if (queue?.isRunning) return;
-  // The name may not say what the file is (no extension, a JPEG named .png).
-  const found = await identify(dropped);
-  resetResults();
-  const known = filterInputs(found, ui.chkSub.checked);
-  const unknown = found.length - filterInputs(found, true).length;
-  const seen = new Set(entries.map((e) => key(e)));
-  const windowsOnly = new Set<string>();
-  for (const input of known) {
-    const format = detect(input.file.name)!;
-    if (!webPlanned.outputsFor(format.id).length) {
-      windowsOnly.add(format.id.toUpperCase());
-      continue;
-    }
-    if (seen.has(key(input))) continue;
-    seen.add(key(input));
-    const entry: Entry = { ...input, id: nextId++, format: format.id, row: document.createElement("tr") };
-    entries.push(entry);
-    ui.tbody.append(renderRow(entry));
-  }
-  if (entries.length) void keepOffline();
-  void inspectFiles();
-  const notes: string[] = [];
-  if (unknown) notes.push(escapeHtml(tn(unknown, "{n} file skipped (unknown format).", "{n} files skipped (unknown format).")));
-  if (windowsOnly.size) {
-    notes.push(
-      t("{formats} files are converted by the {link}Windows app{end} only.", { formats: [...windowsOnly].join(", "), link: `<a href="${RELEASES}" target="_blank" rel="noopener">`, end: "</a>" }),
-    );
-  }
-  const large = largeFileNote(entries.map((e) => e.file), formatSize);
-  if (large) notes.push(escapeHtml(large));
-  ui.skipped.innerHTML = notes.join(" ");
-  ui.skipped.hidden = !notes.length;
-  refresh();
-}
-
-const key = (f: InputFile) => `${f.folder}/${f.file.name}/${f.file.size}/${f.file.lastModified}`;
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-function renderRow(entry: Entry): HTMLTableRowElement {
-  const row = entry.row;
-  const name = document.createElement("td");
-  name.className = "name";
-  name.textContent = entry.file.name;
-  if (entry.folder) {
-    const sub = document.createElement("div");
-    sub.className = "folder";
-    sub.textContent = entry.folder;
-    name.append(sub);
-  }
-  const format = document.createElement("td");
-  format.textContent = entry.format.toUpperCase();
-  const status = document.createElement("td");
-  status.className = "status";
-  const remove = document.createElement("td");
-  const btn = document.createElement("button");
-  btn.className = "link";
-  btn.type = "button";
-  btn.title = t("Remove from the list");
-  btn.textContent = "✕";
-  btn.addEventListener("click", () => {
-    if (queue?.isRunning) return;
-    entries = entries.filter((e) => e !== entry);
-    row.remove();
-    resetResults();
-    refresh();
-  });
-  remove.append(btn);
-  row.replaceChildren(name, format, status, remove);
-  return row;
-}
-
-// ------------------------------------------------------------------ output format
-
-function refresh(): void {
-  const formats = [...new Set(entries.map((e) => e.format))];
-  ui.filesTitle.textContent = entries.length ? tn(entries.length, "{n} file", "{n} files") : t("No files");
-  ui.btnClear.disabled = !entries.length || !!queue?.isRunning;
-
-  const previous = ui.cmbFormat.value;
-  const now = web.commonOutputs(formats);
-  const planned = webPlanned.commonOutputs(formats).filter((f) => !now.includes(f));
-  const elsewhere = desktop.commonOutputs(formats).filter((f) => !now.includes(f) && !planned.includes(f));
-  // PDF to Word and PDF compression have their own tool pages on the web.
-  const allPdf = formats.length > 0 && formats.every((f) => f === "pdf");
-  const tools = allPdf ? elsewhere.filter((f) => f in PDF_TOOLS) : [];
-  const windowsOnly = elsewhere.filter((f) => !tools.includes(f));
-  ui.cmbFormat.replaceChildren();
-  for (const id of now) ui.cmbFormat.add(new Option(displayName(getFormat(id)), id));
-  for (const id of planned) {
-    const option = new Option(t("{format} (coming soon)", { format: displayName(getFormat(id)) }), id);
-    option.disabled = true;
-    ui.cmbFormat.add(option);
-  }
-  for (const id of tools) {
-    const option = new Option(t("{format} (tool: {tool})", { format: displayName(getFormat(id)), tool: PDF_TOOLS[id].name }), id);
-    option.disabled = true;
-    ui.cmbFormat.add(option);
-  }
-  for (const id of windowsOnly) {
-    const option = new Option(t("{format} (Windows app)", { format: displayName(getFormat(id)) }), id);
-    option.disabled = true;
-    ui.cmbFormat.add(option);
-  }
-  // A conversion page shows its output format before any file is added.
-  if (!formats.length && preset && FORMATS.some((f) => f.id === preset)) ui.cmbFormat.add(new Option(displayName(getFormat(preset)), preset));
-  if (!ui.cmbFormat.options.length) ui.cmbFormat.add(new Option("—", ""));
-  if (formatChosen && now.includes(previous)) ui.cmbFormat.value = previous;
-  else if (preset && now.includes(preset)) ui.cmbFormat.value = preset;
-  else if (now.includes(previous)) ui.cmbFormat.value = previous;
-  ui.cmbFormat.disabled = !now.length;
-
-  let hint = "";
-  if (formats.length && !now.length && !planned.length && !windowsOnly.length) {
-    hint = t("These files have no output format in common. Convert them in separate batches.");
-  } else if (formats.length && !now.length && planned.length) {
-    hint = t("Converting these files in the browser is coming soon.");
-  }
-  for (const id of tools) {
-    hint += `${hint ? " " : ""}${t("{what}: {link}.", { what: PDF_TOOLS[id].what, link: `<a href="${PDF_TOOLS[id].path}">${PDF_TOOLS[id].name}</a>` })}`;
-  }
-  if (windowsOnly.length) {
-    hint += `${hint ? " " : ""}${t("{formats}: in the {link}Windows app{end}.", { formats: windowsOnly.map((f) => f.toUpperCase()).join(", "), link: `<a href="${RELEASES}" target="_blank" rel="noopener">`, end: "</a>" })}`;
-  }
-  ui.formatHint.innerHTML = hint;
-  ui.formatHint.hidden = !hint;
-
-  const output = ui.cmbFormat.value ? getFormat(ui.cmbFormat.value) : null;
-  ui.rowDpi.hidden = !formats.includes("pdf");
-  ui.rowMeta.hidden = output?.family !== "image" || !formats.some((f) => getFormat(f).family === "image");
-  ui.rowTrim.hidden = !(
-    output &&
-    (output.family === "video" || output.family === "audio") &&
-    formats.some((f) => f === "gif" || ["video", "audio"].includes(getFormat(f).family))
-  );
+/** The format, or a menu of it, is not the same any more: only what matters for it stays on the page. */
+function choiceChanged(): void {
+  ui.formats.hidden = ui.cmbFormat.value !== EACH;
+  const conversions = entries.length ? kinds().map((input) => [input, outputOf(input)]) : pair ? [[pair.input, pair.output]] : [];
+  const names = new Set(conversions.flatMap(([input, output]) => useful(input, output)));
+  for (const [name, control] of SHOWN) control.closest("label")!.hidden = !names.has(name);
+  ui.settings.hidden = !SHOWN.some(([name]) => names.has(name));
+  ui.rowTrim.hidden = !names.has("trimStart");
+  if (ui.rowTrim.hidden) $("time-error").hidden = true;
+  fold.update();
+  bar.changed();
   entries.forEach(showCaution);
-  updateButtons();
+  for (const [, output] of conversions) if (!own.has(output) && getFormat(output).family === "video") void askBrowser(output);
 }
 
-function updateButtons(): void {
-  const running = !!queue?.isRunning;
-  const settingsOk = readSettings() !== null;
-  ui.trimError.hidden = settingsOk;
-  ui.trimError.textContent = settingsOk ? "" : t("Trim times: use 90, 1:30 or 1:02:30, with End after Start.");
-  ui.btnConvert.disabled = running || !entries.length || !ui.cmbFormat.value || ui.cmbFormat.disabled || !settingsOk;
-  ui.btnConvert.hidden = running;
-  ui.btnCancel.hidden = !running;
-  ui.btnFiles.disabled = running;
-  ui.btnFolder.disabled = running;
-  if (running) ui.cmbFormat.disabled = true;
+async function askBrowser(output: string): Promise<void> {
+  own.set(output, true);
+  own.set(output, await byBrowser(output).catch(() => false));
+  if (!own.get(output)) choiceChanged();
 }
+
+function readSettings(): ConversionSettings {
+  const { start, end } = ui.rowTrim.hidden ? { start: null, end: null } : readTimes(t("Type times like 90, 1:30 or 1:02:03.5."));
+  return {
+    quality: ui.cmbQuality.value,
+    resolution: ui.cmbResolution.value,
+    compression: ui.cmbCompression.value,
+    pdfDpi: Number(ui.cmbDpi.value),
+    keepMetadata: ui.chkMeta.checked,
+    trimStart: start,
+    trimEnd: end,
+  };
+}
+
+ui.cmbFormat.addEventListener("change", () => {
+  wish = ui.cmbFormat.value;
+  choiceChanged();
+});
 
 // ------------------------------------------------------------------ destination
 
-if (!canPickDirectories()) ui.destFolderRow.hidden = true;
+/** The folder where the results go; else they are downloaded. */
+let folder: FileSystemDirectoryHandle | null = null;
+const destination = (value: string) => ui.dest.querySelector<HTMLInputElement>(`[value="${value}"]`)!;
 
-document.querySelectorAll<HTMLInputElement>('input[name="dest"]').forEach((radio) =>
-  radio.addEventListener("change", async () => {
-    if (radio.value !== "folder" || !radio.checked) return;
-    try {
-      const picker = (window as unknown as { showDirectoryPicker: (o: object) => Promise<FileSystemDirectoryHandle> })
-        .showDirectoryPicker;
-      folder = await picker({ mode: "readwrite" });
-      ui.destFolderName.textContent = folder.name;
-    } catch {
-      if (!folder) (document.querySelector('input[name="dest"][value="zip"]') as HTMLInputElement).checked = true;
-    }
-  }),
-);
-
-function makeSink(): OutputSink {
-  const dest = (document.querySelector('input[name="dest"]:checked') as HTMLInputElement).value;
-  return dest === "folder" && folder ? new DirectorySink(folder) : new ZipSink();
-}
-
-// ------------------------------------------------------------------ converting
-
-function resetResults(): void {
-  if (ui.download.href) URL.revokeObjectURL(ui.download.href);
-  ui.download.hidden = true;
-  ui.download.removeAttribute("href");
-  ui.download.textContent = t("Download");
-  ui.progress.value = 0;
-  ui.summary.textContent = "";
-  for (const entry of entries) {
-    entry.job = undefined;
-    setStatus(entry, "", "");
+ui.dest.hidden = !canPickDirectories();
+destination("folder").addEventListener("change", async () => {
+  try {
+    const { showDirectoryPicker } = window as unknown as { showDirectoryPicker: (o: object) => Promise<FileSystemDirectoryHandle> };
+    folder = await showDirectoryPicker({ mode: "readwrite" });
+    ui.destFolderName.textContent = folder.name;
+  } catch {
+    if (!folder) destination("zip").checked = true;
   }
-}
+});
 
-function setStatus(entry: Entry, text: string, state: string, title = ""): void {
-  const cell = entry.row.querySelector<HTMLTableCellElement>("td.status");
-  if (!cell) return;
-  cell.textContent = text;
-  cell.className = `status ${state ? `state-${state}` : ""}`;
-  cell.title = title;
-  showCaution(entry);
-}
+const makeSink = (): OutputSink => (folder && destination("folder").checked ? new DirectorySink(folder) : new ZipSink());
+
+// ------------------------------------------------------------------ what a result will lack
 
 /** Pictures are read one after the other: a cut photo or an animation is told before Convert. */
 async function inspectFiles(): Promise<void> {
@@ -347,130 +295,128 @@ async function inspectFiles(): Promise<void> {
 
 /** What will be missing from the result in the format chosen now, under the file's status. */
 function caution({ facts, format }: Entry): string {
-  const output = ui.cmbFormat.value;
   if (facts?.cut) return cutNote();
+  const output = outputOf(format);
   if (!facts?.animation || !output || getFormat(output).family === "video" || keepsMoving(facts.animation, format, output)) return "";
   return mayMove(format, output) ? tooBigNote() : stillNote();
 }
 
-function showCaution(entry: Entry): void {
-  const cell = entry.row.querySelector("td.status");
-  cell?.querySelector(".caution")?.remove();
-  const text = caution(entry);
-  if (text) cell?.append(Object.assign(document.createElement("div"), { className: "caution", textContent: text }));
+const showCaution = (entry: Entry) => setCaution(entry.row, caution(entry));
+
+// ------------------------------------------------------------------ converting
+
+function forgetResults(): void {
+  bar.offer(null);
+  results = [];
+  showNext(results, "converter");
+  for (const entry of entries) setStatus(entry.row, "");
 }
 
 function convert(): void {
-  const settings = readSettings();
-  const output = ui.cmbFormat.value;
-  if (!settings || !output || !entries.length) return;
-  resetResults();
+  if (running) return;
+  if (!entries.length) return bar.say(t("Add a file first."));
+  let chosen: ConversionSettings;
+  try {
+    chosen = readSettings();
+  } catch (err) {
+    bar.say(friendlyError(err).text, true);
+    if (err instanceof BadSetting) err.field?.focus();
+    return;
+  }
+  forgetResults();
+  running = true;
+  hold(true);
+  bar.start();
   const sink = makeSink();
   const used = new Set<string>();
   const byTask = new Map<number, Entry>();
-  const eta = new Eta();
+  /** What each file became: "JPG, 1.2 MB". */
+  const made = new Map<number, string>();
   /** What to say by the button too: no file is at fault. */
   let notDownloaded = "";
   queue = new JobQueue({
     // Before the engines are downloaded, so that they are kept.
     ready: () => keepOffline(),
-    changed(job) {
-      const entry = byTask.get(job.task.id)!;
-      const pct = job.state === "running" && job.progress !== null ? ` ${Math.round(job.progress * 100)}%` : "";
-      if (job.state === "failed") {
-        const { text, details } = friendlyError(job.cause ?? job.error ?? "", entry.file);
-        setStatus(entry, text, job.state, details);
-        if (isDownload(job.cause)) notDownloaded = text;
-      } else setStatus(entry, STATE_LABELS[job.state] + pct, job.state);
-      const jobs = queue!.jobs;
-      ui.progress.value = jobs.reduce((sum, j) => sum + (j.state === "running" ? (j.progress ?? 0) : j.state === "pending" ? 0 : 1), 0) / jobs.length;
-      showEta(queue!.isRunning ? eta.text(ui.progress.value) : "");
+    changed({ task, state, progress, cause, error }) {
+      const { row, file } = byTask.get(task.id)!;
+      if (state === "failed") {
+        const { text, details } = friendlyError(cause ?? error ?? "", file);
+        setStatus(row, text, state, details);
+        if (isDownload(cause)) notDownloaded = text;
+      } else {
+        const far = state === "running" && progress !== null ? ` ${Math.round(progress * 100)}%` : "";
+        setStatus(row, made.get(task.id) ?? STATE_LABELS[state] + far, state);
+      }
+      showCaution(byTask.get(task.id)!);
+      showProgress(queue!);
     },
-    async output(job, outputs) {
-      const paths = outputPaths(job.task, outputs, used);
-      for (let i = 0; i < outputs.length; i++) await sink.write(paths[i], outputs[i].data);
+    async output({ task }, outputs) {
+      const paths = outputPaths(task, outputs, used);
+      for (const [i, { data }] of outputs.entries()) {
+        await sink.write(paths[i], data);
+        // What is in a folder already does not stay in memory.
+        if (!sink.label) results.push({ name: paths[i].split("/").pop()!, blob: data });
+      }
+      const format = outputExtension(task.outputFormat).slice(1).toUpperCase();
+      const size = formatSize(outputs.reduce((sum, o) => sum + o.data.size, 0));
+      made.set(task.id, `${outputs.length > 1 ? `${outputs.length} ` : ""}${format}, ${size}`);
     },
     async finished() {
-      showEta("");
-      const c = queue!.counts();
-      const result = await sink.close();
-      ui.summary.textContent = [summaryText(c, sink.label), notDownloaded].filter(Boolean).join(" ");
-      if (c.done) remember(output);
-      if (result && c.done) {
-        ui.download.href = result.url;
-        ui.download.download = result.name;
-        ui.download.textContent = result.name.endsWith(".zip") ? t("Download zip") : t("Download {name}", { name: result.name });
-        ui.download.hidden = false;
-        ui.download.click();
+      const counts = queue!.counts();
+      let said = [summaryText(counts, sink.label), notDownloaded].filter(Boolean).join(" ");
+      try {
+        const download = await sink.close();
+        if (download && counts.done) bar.offer(download, results.length);
+        if (counts.done) remember();
+        showNext(results, "converter");
+      } catch (err) {
+        said = friendlyError(err).text;
+        counts.done = 0;
       }
-      refresh();
+      running = false;
+      hold(false);
+      bar.end(said, !counts.done && !counts.cancelled);
     },
   });
   for (const entry of entries) {
-    const engineId = web.route(entry.format, output);
-    const engine = engineId ? getEngine(engineId) : undefined;
-    if (!engine) continue;
-    const task: Task = { id: entry.id, file: entry.file, folder: entry.folder, inputFormat: entry.format, outputFormat: output, settings };
-    byTask.set(task.id, entry);
-    entry.job = queue.add(task, engine);
-    setStatus(entry, STATE_LABELS.pending, "pending");
+    const outputFormat = outputOf(entry.format);
+    const engine = getEngine(web.route(entry.format, outputFormat)!)!;
+    const settings = onlyUseful(chosen, useful(entry.format, outputFormat));
+    byTask.set(entry.id, entry);
+    queue.add({ id: entry.id, file: entry.file, folder: entry.folder, inputFormat: entry.format, outputFormat, settings }, engine);
+    setStatus(entry.row, STATE_LABELS.pending);
   }
   queue.start();
-  refresh();
 }
 
-/** For "Recently used" on the hub: the pair page when all files had one format. */
-function remember(output: string): void {
-  const inputs = [...new Set(entries.map((e) => e.format))];
-  const pair = inputs.length === 1 ? PAIRS.find((p) => p.input === inputs[0] && p.output === output) : undefined;
-  rememberTool(pair ? pairPath(pair.input, pair.output) : "/tools/converters/");
+function showProgress({ jobs }: JobQueue): void {
+  const over = jobs.filter((j) => j.state !== "pending" && j.state !== "running").length;
+  const total = jobs.length;
+  if (total > 1) bar.status(t("File {n} of {total}", { n: Math.min(over + 1, total), total }));
+  const far = jobs.reduce((sum, j) => sum + (j.state === "running" ? (j.progress ?? 0) : 0), over) / total;
+  bar.progress(total === 1 && jobs[0].progress === null ? null : far);
 }
 
-// ------------------------------------------------------------------ events
-
-ui.btnFiles.addEventListener("click", () => ui.pickFiles.click());
-shareBeside(ui.download);
-// Phones whose file picker cannot open a folder: no folder button, no subfolder option.
-if (!CAN_PICK_FOLDER) {
-  ui.btnFolder.hidden = true;
-  ui.chkSub.closest("label")!.hidden = true;
+/** For "Recently used" on the hub: the page of this conversion, when there was only one. */
+function remember(): void {
+  const [input, ...others] = kinds();
+  const page = others.length ? undefined : PAIRS.find((p) => p.input === input && p.output === outputOf(input));
+  rememberTool(page ? pairPath(page.input, page.output) : "/tools/converters/");
 }
-ui.btnFolder.addEventListener("click", () => ui.pickFolder.click());
-for (const picker of [ui.pickFiles, ui.pickFolder]) {
-  picker.addEventListener("change", () => {
-    if (picker.files) void addInputs(fromFileList(picker.files));
-    picker.value = "";
-  });
-}
-// Files dropped anywhere on the page land in the drop zone.
-dropAnywhere(ui.drop, (files) => void addInputs(files));
-// Files pasted with Ctrl+V (copied in the file manager), unless the focus is in a text field.
-document.addEventListener("paste", (e) => {
-  const target = e.target as HTMLElement | null;
-  if (target?.closest("input, textarea, select")) return;
-  const files = e.clipboardData?.files;
-  if (files?.length) {
-    e.preventDefault();
-    void addInputs(fromFileList(files));
-  }
-});
 
+// ------------------------------------------------------------------ the page
+
+const hold = mountPicker((found) => void addInputs(found));
+// No folder button: no subfolder option either.
+if (!CAN_PICK_FOLDER) ui.chkSub.closest("label")!.hidden = true;
 ui.btnClear.addEventListener("click", () => {
+  if (running) return;
   entries = [];
   ui.tbody.replaceChildren();
   ui.skipped.hidden = true;
-  resetResults();
-  refresh();
+  listChanged();
 });
-ui.cmbFormat.addEventListener("change", () => {
-  formatChosen = true;
-  resetResults();
-  refresh();
-});
-for (const el of [ui.cmbQuality, ui.cmbResolution, ui.cmbCompression, ui.cmbDpi, ui.trimStart, ui.trimEnd]) {
-  el.addEventListener("input", updateButtons);
-}
-ui.btnConvert.addEventListener("click", convert);
+for (const event of ["input", "change"]) document.querySelector(".controls")!.addEventListener(event, () => bar.changed());
 
 /** "Converts images (JPG, PNG, …), video (…)": the input formats this browser converts. */
 function describeAccepted(): void {
@@ -479,27 +425,9 @@ function describeAccepted(): void {
     const ids = FORMATS.filter((f) => f.family === family.id && inputs.has(f.id)).map((f) => f.id.toUpperCase());
     return ids.length ? t("{family} ({formats})", { family: t(family.label.toLowerCase()), formats: ids.join(", ") }) : "";
   }).filter(Boolean);
-  if (groups.length) ui.accepted.textContent = t("Converts {list}.", { list: list(groups) });
+  if (groups.length) $("accepted").textContent = t("Converts {list}.", { list: list(groups) });
 }
 describeAccepted();
-ui.btnCancel.addEventListener("click", () => queue?.cancel());
-
-// Time left, under the progress bar. Not announced: it changes every second.
-const etaLine = Object.assign(document.createElement("p"), { className: "eta", hidden: true });
-ui.progress.after(etaLine);
-function showEta(text: string): void {
-  etaLine.textContent = text;
-  etaLine.hidden = !text;
-}
-
-if (unsupportedBrowser()) {
-  ui.btnFiles.disabled = ui.btnFolder.disabled = true;
-  ui.skipped.textContent = t("This browser can't run this tool. Use a recent Chrome, Edge, Firefox or Safari.");
-  ui.skipped.hidden = false;
-}
 // Last settings used, on this device (not the output format: conversion pages choose it).
 rememberControls("converter", [ui.cmbQuality, ui.cmbResolution, ui.cmbCompression, ui.cmbDpi, ui.chkSub, ui.chkMeta]);
-
-refresh();
-// Files dropped on the hub for this page.
-void takeFiles(location.pathname).then((files) => (files.length ? addInputs(files) : undefined));
+listChanged();

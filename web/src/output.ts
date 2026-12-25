@@ -56,11 +56,14 @@ function unique(stemPath: string, ext: string, used: Set<string>): string {
  */
 export class ZipSink implements OutputSink {
   readonly label = "";
-  private readonly parts: Uint8Array[] = [];
+  private readonly parts: (Uint8Array | Blob)[] = [];
   private first: { path: string; data: Blob } | null = null;
   private count = 0;
   private readonly zip: Zip;
   private done: Promise<void>;
+  /** The file being added, until the zip has it, and the bytes of it that go through. */
+  private file: Blob | null = null;
+  private bytes: Uint8Array | null = null;
 
   constructor() {
     let resolve!: () => void;
@@ -71,7 +74,13 @@ export class ZipSink implements OutputSink {
     });
     this.zip = new Zip((err, chunk, final) => {
       if (err) return reject(err);
-      this.parts.push(chunk);
+      // The bytes of a file only go through for their checksum: the zip takes the file itself,
+      // which is then not in memory twice.
+      if (chunk !== this.bytes) this.parts.push(chunk);
+      else if (this.file) {
+        this.parts.push(this.file);
+        this.file = null;
+      }
       if (final) resolve();
     });
   }
@@ -90,12 +99,14 @@ export class ZipSink implements OutputSink {
     // Converted media is already compressed: store it, do not deflate it again.
     const entry = new ZipPassThrough(path);
     this.zip.add(entry);
+    this.file = data;
     const reader = data.stream().getReader();
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      entry.push(value);
+      entry.push((this.bytes = value));
     }
+    this.bytes = null;
     entry.push(new Uint8Array(0), true);
   }
 

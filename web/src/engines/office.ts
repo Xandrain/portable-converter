@@ -22,7 +22,7 @@ declare const __OFFICE_WASM__: string;
 declare const __OFFICE_DATA__: string;
 
 /** Shown before the first download. */
-export const OFFICE_SIZE = "78 MB (LibreOffice)";
+export const OFFICE_SIZE = "78 MB";
 export const officeCacheKey = (): string => new URL(__OFFICE_WASM__, location.href).href;
 
 /** What the worker of the package takes and says. It loads LibreOffice only once, however often it is asked to. */

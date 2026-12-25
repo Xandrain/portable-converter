@@ -4,7 +4,12 @@
 //   #sitebar    group="images" page="Compress an image" (no page: the hub), with the
 //               EN · FR switch and the theme button
 //   #drop       title="Drop images here" accepted="JPEG, PNG, WebP, AVIF" folders="no"
-//   #actions    verb="Compress" (progress, summary, buttons, the "Next:" line)
+//               single="yes" (one file at a time); the converter adds subfolders="yes" and
+//               names its columns="Format, Status, Remove"
+//   #settings   title="Settings": the title of the settings, which a phone folds in one line.
+//               What it folds follows it, in <div id="settings"> (src/toolkit/fold.ts)
+//   #actions    verb="Compress": the bar with the action, the progress and the download
+//               (src/toolkit/bar.ts), then the "Next:" line
 //   #footer     home="yes" (link to haineaux.com instead of all tools), licenses="no"
 // The pages are written in English; cloudflare/post-build.mjs makes their French copies.
 import { fileURLToPath } from "node:url";
@@ -30,9 +35,20 @@ export const PRIVACY = "Your files never leave this device.";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** The button that chooses files: in a list that has some, it says that it adds to them (style.css). */
+const CHOOSE = (single) => `<button id="btn-files" type="button" title="Or paste them with Ctrl+V"><span class="when-empty">${single ? "Choose a file…" : "Choose files…"}</span><span class="when-filled">${single ? "Choose another file…" : "Add files…"}</span></button>`;
+
+/** The list of files. Its roles are written out: a phone lays the rows out on two lines (style.css), which makes some browsers forget that it is a table. */
+const TABLE = (columns) => `<table id="table" role="table">
+              <thead role="rowgroup">
+                <tr role="row"><th role="columnheader">File</th><th role="columnheader">${columns[0]}</th><th role="columnheader">${columns[1]}</th><th role="columnheader" class="narrow"><span class="sr-only">${columns[2]}</span></th></tr>
+              </thead>
+              <tbody role="rowgroup"></tbody>
+            </table>`;
+
 const PARTIALS = {
   head: () => `<script src="/tools/theme.js"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="/tools/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/tools/manifest.webmanifest" />
     <link rel="preload" href="/tools/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
@@ -42,8 +58,8 @@ const PARTIALS = {
   sitebar: ({ group, page }, path) => `<nav class="sitebar" aria-label="Site">
       <div class="wrap">
         <ol class="crumbs">
-          <li><a href="/">haineaux.com</a></li>
-          ${page ? `<li><a href="/tools/">Tools</a></li>` : `<li><span aria-current="page">Tools</span></li>`}
+          <li${page ? "" : ` class="back"`}><a href="/">haineaux.com</a></li>
+          ${page ? `<li class="back"><a href="/tools/">Tools</a></li>` : `<li><span aria-current="page">Tools</span></li>`}
           ${group ? `<li><a href="${OWN_PAGE.includes(group) ? `/tools/${group}/` : `/tools/#group-${esc(group)}`}">${esc(GROUPS[group] ?? group)}</a></li>` : ""}
           ${page ? `<li><span aria-current="page">${esc(page)}</span></li>` : ""}
         </ol>
@@ -57,42 +73,50 @@ const PARTIALS = {
       </div>
     </nav>`,
 
-  drop: ({ title, accepted, folders = "yes" }) => `<section id="drop" class="drop" aria-label="Files">
-            <p class="drop-title"><span class="for-mouse">${esc(title)}</span><span class="for-touch">Choose the files</span></p>
+  drop: ({ title, accepted, folders = "yes", subfolders, single, touch = single ? "Choose the file" : "Choose the files", columns = "Size, Result, Order and remove" }) => `<section id="drop" class="drop" aria-label="Files">
+            <p class="drop-title"><span class="for-mouse">${esc(title)}</span><span class="for-touch">${esc(touch)}</span></p>
             <div class="row">
-              <button id="btn-files" type="button" title="Or paste them with Ctrl+V">Choose files…</button>
+              ${CHOOSE(single)}
               ${folders === "yes" ? `<button id="btn-folder" type="button">Choose a folder…</button>` : ""}
+              ${subfolders ? `<label class="check"><input id="chk-sub" type="checkbox" checked /> Include subfolders</label>` : ""}
             </div>
             <p class="drop-note">${PRIVACY}</p>
             <input id="pick-files" type="file" multiple hidden />
             ${folders === "yes" ? `<input id="pick-folder" type="file" webkitdirectory multiple hidden />` : ""}
           </section>
-          <p class="accepted">${esc(accepted)}</p>
+          <p id="accepted" class="accepted">${esc(accepted)}</p>
           <p id="skipped" class="note" aria-live="polite" hidden></p>
           <section class="files" aria-label="Selected files">
             <div class="row between files-head">
               <h2 id="files-title">No files</h2>
               <button id="btn-clear" type="button" class="link" disabled>Clear list</button>
             </div>
-            <table id="table">
-              <thead>
-                <tr><th>File</th><th>Size</th><th>Result</th><th class="narrow"><span class="sr-only">Order and remove</span></th></tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+            ${TABLE(columns.split(", "))}
           </section>`,
 
-  actions: ({ verb }) => `<section class="actions" aria-label="${esc(verb)}">
-            <p id="engine-note" class="note" hidden></p>
-            <progress id="progress" max="1" value="0"></progress>
-            <p id="summary" class="summary" aria-live="polite"></p>
+  settings: ({ title = "Settings" }) => `<div class="fold-head">
+              <h2 id="h-settings">${esc(title)}</h2>
+              <button id="btn-settings" type="button" class="link" aria-expanded="false" aria-controls="settings" aria-describedby="settings-now"><span class="when-closed">Change</span><span class="when-open">Close</span></button>
+              <p id="settings-now" class="fold-now"></p>
+            </div>`,
+
+  actions: ({ verb }) => `<p id="heavy-note" class="note" hidden></p>
+          <section id="bar" class="actions" aria-label="${esc(verb)}">
+            <div class="state">
+              <p id="engine-note" class="note" hidden></p>
+              <div id="running" class="running" hidden>
+                <p aria-hidden="true"><span id="now"></span> <span id="left"></span></p>
+                <progress id="progress" max="1" value="0" aria-label="Progress"></progress>
+              </div>
+              <p id="summary" class="summary" aria-live="polite"></p>
+            </div>
             <div class="action-buttons">
               <button id="btn-cancel" type="button" hidden>Cancel</button>
-              <button id="btn-run" type="button" class="primary" disabled>${esc(verb)}</button>
+              <button id="btn-run" type="button" class="primary">${esc(verb)}</button>
               <a id="download" class="button primary" hidden download>Download</a>
             </div>
-            <p id="next" class="next" hidden></p>
-          </section>`,
+          </section>
+          <p id="next" class="next" hidden></p>`,
 
   footer: ({ home, licenses }) => `<footer class="sitefoot">
       <div class="wrap">

@@ -2,7 +2,7 @@
 import { WHISPER } from "../../shared/whisper.mjs";
 import { ffmpeg } from "../engines/media";
 import { stem } from "../output";
-import { formatSize, isCached, mountTool, type ToolOutput } from "../toolkit/tool";
+import { formatSize, isCached, mountTool, type Progress, type ToolOutput } from "../toolkit/tool";
 import type { AsrMessage, AsrRequest, Words } from "./asr.worker";
 import { findLanguage, pieces, SHORT, speaks, type Look } from "./speech";
 import { toSrt, toText, toVtt, type Segment } from "./subtitles";
@@ -17,16 +17,14 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const model = $<HTMLSelectElement>("cmb-model");
 const language = $<HTMLSelectElement>("cmb-language");
 const format = $<HTMLSelectElement>("cmb-format");
-const status = $("summary");
 const RATE = 16000;
 const VIDEO = /\.(mp4|m4v|mov|mkv|webm|avi)$/i;
 
 type Model = keyof typeof WHISPER;
-const SIZES: Record<Model, string> = { base: "81 MB (Whisper base)", small: "253 MB (Whisper small)", lb: "107 MB (LuxASR)" };
-const show = (text: string) => (status.textContent = text);
+const SIZES: Record<Model, string> = { base: "81 MB", small: "253 MB", lb: "107 MB" };
 
 /** The audio track at 16 kHz, mono: by the browser, or by FFmpeg for what it cannot read (AVI...). */
-async function decode(file: File, signal: AbortSignal): Promise<Float32Array> {
+async function decode(file: File, progress: Progress, signal: AbortSignal): Promise<Float32Array> {
   try {
     const context = new OfflineAudioContext(1, 1, RATE);
     const buffer = await context.decodeAudioData(await file.arrayBuffer());
@@ -38,7 +36,7 @@ async function decode(file: File, signal: AbortSignal): Promise<Float32Array> {
     }
     return mono;
   } catch {
-    show(t("Reading the audio with FFmpeg…"));
+    progress(null, t("Reading the audio with FFmpeg…"));
     const ff = await ffmpeg(signal);
     const dir = `/asr${Date.now()}`;
     await ff.createDir(dir);
@@ -126,9 +124,8 @@ const tool = mountTool({
   settings: () => ({ model: model.value as Model, language: language.value, format: format.value }),
   async run(file, s, progress, signal): Promise<ToolOutput[]> {
     if (s.format === "burn" && !VIDEO.test(file.name)) throw new Told(t("Only a video can get its subtitles in the picture. Choose SRT or VTT for a recording."));
-    progress(null);
-    show(t("Reading the audio…"));
-    const audio = await decode(file, signal);
+    progress(null, t("Reading the audio…"));
+    const audio = await decode(file, progress, signal);
     const duration = audio.length / RATE;
     const parts = pieces(audio, RATE);
     if (!parts.length) throw new Told(t("No sound in this file."));
@@ -138,19 +135,17 @@ const tool = mountTool({
     let now = 0;
     const listening = () => {
       const at = parts[now][0];
-      progress(parts.length > 1 ? at / audio.length : null);
       const far = duration < 120 ? t("Listening…") : t("Listening… {n} of {total} minutes", { n: Math.floor(at / RATE / 60), total: minutes });
-      show(`${far} ${found}`.trim());
+      progress(parts.length > 1 ? at / audio.length : null, `${far} ${found}`.trim());
     };
     const status = (m: AsrMessage) => {
       if (m.kind !== "download") return listening();
-      progress(m.loaded / m.total);
-      show(t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
+      progress(m.loaded / m.total, t("Downloading Whisper: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
     };
     const hear = <Answer extends Look | Words>(i: number, language: string) => ask<Answer>(audio.slice(...parts[(now = i)]), s.model, language, status, signal);
     const looks: Promise<Look>[] = [];
     const look = (i: number) => (looks[i] ??= hear<Look>(i, ""));
-    show(t("Loading Whisper…"));
+    progress(null, t("Loading Whisper…"));
     const spoken = s.language || (await findLanguage(hesitant, look));
     if (spoken && !s.language) found = t("Language found: {language}.", { language: languageName(spoken) });
     const segments: Segment[] = [];
@@ -170,8 +165,8 @@ const tool = mountTool({
     const note = `${minutes || "<1"} min, ${tn(words, "{n} word", "{n} words")}${found && `. ${found}`}`;
     if (s.format === "burn") {
       const srt = toSrt(segments);
-      show(t("Writing the subtitles into the video…"));
-      const video = await burnSubtitles(file, srt, (f) => progress(f), signal);
+      progress(null, t("Writing the subtitles into the video…"));
+      const video = await burnSubtitles(file, srt, progress, signal);
       return [
         { name: `${stem(file.name)} (${t("subtitled")}).mp4`, blob: video, note },
         { name: `${stem(file.name)}.srt`, blob: new Blob([srt], { type: "application/x-subrip;charset=utf-8" }) },

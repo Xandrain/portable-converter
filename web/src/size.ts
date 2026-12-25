@@ -10,10 +10,10 @@ export function formatSize(bytes: number): string {
   return t("{n} GB", { n: n(bytes / 1e9, 2) });
 }
 
+/** "946 KB, −61%": short enough for a phone. */
 export function sizeChange(before: number, after: number): string {
-  const pct = Math.round((1 - after / before) * 100);
-  if (pct > 0) return t("{size}, {pct}% smaller", { size: formatSize(after), pct });
-  if (pct < 0) return t("{size}, {pct}% bigger", { size: formatSize(after), pct: -pct });
-  return formatSize(after);
+  const pct = Math.round((after / before - 1) * 100);
+  if (!pct) return formatSize(after);
+  return t("{size}, {change}%", { size: formatSize(after), change: `${pct < 0 ? "−" : "+"}${Math.abs(pct)}` });
 }
 

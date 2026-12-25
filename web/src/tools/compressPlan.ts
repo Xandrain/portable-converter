@@ -42,6 +42,18 @@ export function planFor(input: ImageOut, target: ImageOut | "same", level: Level
   return { format, quality: format === "png" ? 100 : QUALITY[format][level], maxSide };
 }
 
+/**
+ * The number behind a level, for the list of settings: "75", or "75, AVIF 55" when photos of
+ * both kinds are there. "" when only PNGs come out: they stay lossless, whatever the level.
+ */
+export function levelNumber(inputs: ImageOut[], target: ImageOut | "same", level: Level): string {
+  const formats = new Set(target === "same" ? inputs : [target]);
+  const numbers = [...formats].filter((f) => f !== "png").map((f) => QUALITY[f as Exclude<ImageOut, "png">][level]);
+  const [first, other] = [...new Set(numbers)].sort((a, b) => b - a);
+  if (!formats.size) return String(QUALITY.jpg[level]);
+  return other ? `${first}, AVIF ${other}` : first ? String(first) : "";
+}
+
 /** Size that fits in maxSide × maxSide; never enlarges. */
 export function fitInside(width: number, height: number, maxSide: number): { width: number; height: number } {
   const longest = Math.max(width, height);

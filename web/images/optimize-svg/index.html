@@ -22,18 +22,20 @@
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
-            <label class="field">Precision
-              <select id="cmb-precision">
-                <option value="4">Exact (4 decimals)</option>
-                <option value="3" selected>Normal (3 decimals)</option>
-                <option value="2">Compact (2 decimals)</option>
-                <option value="1">Smallest (1 decimal)</option>
-              </select>
-            </label>
-            <p class="hint">Check small icons after Compact or Smallest.</p>
-            <label class="check"><input id="chk-ids" type="checkbox" /> Keep IDs and styles</label>
-            <p class="hint">For SVGs a web page styles or animates.</p>
+            <!--#settings-->
+            <div id="settings">
+              <label class="field">Precision
+                <select id="cmb-precision">
+                  <option value="4">Exact (4 decimals)</option>
+                  <option value="3" selected>Normal (3 decimals)</option>
+                  <option value="2">Compact (2 decimals)</option>
+                  <option value="1">Smallest (1 decimal)</option>
+                </select>
+              </label>
+              <p class="hint">Check small icons after Compact or Smallest.</p>
+              <label class="check"><input id="chk-ids" type="checkbox" /> Keep IDs and styles</label>
+              <p class="hint">For SVGs a web page styles or animates.</p>
+            </div>
           </section>
           <!--#actions verb="Optimize"-->
           <p class="credit">Runs on svgo (MIT). <a href="/tools/licenses/">Licenses</a></p>

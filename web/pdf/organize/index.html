@@ -16,27 +16,26 @@
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop a PDF here" accepted="PDF, one at a time" folders="no"-->
+          <!--#drop title="Drop a PDF here" accepted="PDF, one at a time" folders="no" single="yes"-->
         </div>
 
-        <aside class="controls" aria-label="Settings">
-          <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Pages</h2>
+        <section id="pages-box" class="pages-box" aria-labelledby="h-pages" hidden>
+          <div class="row between">
+            <h2 id="h-pages">Pages</h2>
             <div class="row">
               <button id="btn-rotate-all" type="button">↻ Turn every page</button>
               <button id="btn-reset" type="button">Start over</button>
             </div>
-          </section>
+          </div>
+          <p id="pages-note" class="note" aria-live="polite"></p>
+          <ol id="pages" class="pages"></ol>
+        </section>
+
+        <aside class="controls" aria-label="Settings">
           <!--#actions verb="Save the new PDF"-->
           <p class="credit">Runs on qpdf (Apache-2.0) and PDF.js (Apache-2.0). <a href="/tools/licenses/">Licenses</a></p>
         </aside>
       </div>
-
-      <section id="pages-box" class="pages-box" aria-labelledby="h-pages" hidden>
-        <h2 id="h-pages">Pages</h2>
-        <p id="pages-note" class="note" aria-live="polite"></p>
-        <ol id="pages" class="pages"></ol>
-      </section>
     </main>
     <!--#footer-->
     <script type="module" src="/src/tools/organize.ts"></script>

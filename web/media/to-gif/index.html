@@ -20,40 +20,45 @@
         </div>
 
         <aside class="controls" aria-label="Settings">
-          <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
+          <section class="group" aria-labelledby="h-keep">
+            <h2 id="h-keep">Keep</h2>
             <div class="field trim">
               <span>From, to</span>
               <div class="trim-inputs">
-                <input id="time-start" placeholder="Start" aria-label="Start" autocomplete="off" />
-                <input id="time-end" placeholder="End" aria-label="End" autocomplete="off" />
+                <input id="time-start" placeholder="Start" aria-label="Start" autocomplete="off" enterkeyhint="go" />
+                <input id="time-end" placeholder="End" aria-label="End" autocomplete="off" enterkeyhint="go" />
               </div>
             </div>
             <p id="time-error" class="error" hidden></p>
-            <label class="field">Width
-              <select id="cmb-width">
-                <option value="320">320 px</option>
-                <option value="480" selected>480 px</option>
-                <option value="640">640 px</option>
-                <option value="800">800 px</option>
-              </select>
-            </label>
-            <label class="field">Frames
-              <select id="cmb-fps">
-                <option value="10">10 per second</option>
-                <option value="15" selected>15 per second</option>
-                <option value="20">20 per second</option>
-                <option value="25">25 per second</option>
-              </select>
-            </label>
-            <label class="field">Quality
-              <select id="cmb-quality">
-                <option value="60">Smaller file</option>
-                <option value="80" selected>Balanced</option>
-                <option value="95">Best</option>
-              </select>
-            </label>
             <p class="hint">Up to 40 seconds at 15 frames per second.</p>
+          </section>
+          <section class="group" aria-labelledby="h-settings">
+            <!--#settings-->
+            <div id="settings">
+              <label class="field">Width
+                <select id="cmb-width">
+                  <option value="320">320 px</option>
+                  <option value="480" selected>480 px</option>
+                  <option value="640">640 px</option>
+                  <option value="800">800 px</option>
+                </select>
+              </label>
+              <label class="field">Frames
+                <select id="cmb-fps">
+                  <option value="10">10 per second</option>
+                  <option value="15" selected>15 per second</option>
+                  <option value="20">20 per second</option>
+                  <option value="25">25 per second</option>
+                </select>
+              </label>
+              <label class="field">Quality
+                <select id="cmb-quality" data-named>
+                  <option value="60">Smaller file</option>
+                  <option value="80" selected>Balanced</option>
+                  <option value="95">Best</option>
+                </select>
+              </label>
+            </div>
           </section>
           <!--#actions verb="Make the GIF"-->
           <p class="credit">Runs on gifski (AGPL-3.0, <a href="https://github.com/jamsinclair/gifski-wasm/tree/11f998fd648bfb97701353fe6d4b96b1ba322715" target="_blank" rel="noopener">source</a>) and Mediabunny (MPL-2.0). <a href="/tools/licenses/">Licenses</a></p>

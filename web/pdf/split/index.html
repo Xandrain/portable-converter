@@ -28,9 +28,11 @@
               <label class="check"><input type="radio" name="mode" value="ranges" /> One file per range below</label>
               <label class="check"><input type="radio" name="mode" value="extract" /> One file with the pages below</label>
             </fieldset>
-            <label class="field">Pages <input id="txt-ranges" placeholder="1-3, 5, 8-" autocomplete="off" /></label>
-            <p class="hint">8- means page 8 to the end.</p>
-            <p id="ranges-error" class="error" hidden>Type pages like 1-3, 5, 8-.</p>
+            <div id="ranges" hidden>
+              <label class="field">Pages <input id="txt-ranges" placeholder="1-3, 5, 8-" autocomplete="off" enterkeyhint="go" /></label>
+              <p class="hint">8- means page 8 to the end.</p>
+              <p id="ranges-error" class="error" hidden>Type pages like 1-3, 5, 8-.</p>
+            </div>
           </section>
           <!--#actions verb="Split"-->
           <p class="credit">Runs on qpdf (Apache-2.0). <a href="/tools/licenses/">Licenses</a></p>

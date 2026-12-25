@@ -37,7 +37,7 @@ function split(): void {
   const rangesError = $("ranges-error");
   const modeOf = () => (document.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? "every");
   const sync = () => {
-    ranges.disabled = modeOf() === "every";
+    $("ranges").hidden = modeOf() === "every";
     rangesError.hidden = true;
   };
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="mode"]')) r.addEventListener("change", sync);

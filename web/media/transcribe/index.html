@@ -21,35 +21,37 @@
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
-            <label class="field">Language
-              <select id="cmb-language" aria-describedby="hint-language">
-                <option value="" selected>Detect it</option>
-                <option value="en">English</option>
-                <option value="fr">French</option>
-                <option value="de">German</option>
-                <option value="lb">Luxembourgish</option>
-                <option value="nl">Dutch</option>
-                <option value="es">Spanish</option>
-                <option value="it">Italian</option>
-                <option value="pt">Portuguese</option>
-              </select>
-            </label>
-            <p class="hint" id="hint-language">For Luxembourgish, choose it in the list.</p>
-            <label class="field">Make
-              <select id="cmb-format">
-                <option value="srt" selected>Subtitles (SRT)</option>
-                <option value="vtt">Subtitles for the web (VTT)</option>
-                <option value="txt">Text (TXT)</option>
-                <option value="burn">Video with the subtitles in the picture (MP4)</option>
-              </select>
-            </label>
-            <label class="field">Model
-              <select id="cmb-model">
-                <option value="base" selected>Fast (Whisper base)</option>
-                <option value="small">More accurate (Whisper small)</option>
-              </select>
-            </label>
+            <!--#settings-->
+            <div id="settings">
+              <label class="field">Language
+                <select id="cmb-language" aria-describedby="hint-language">
+                  <option value="" selected>Detect the language</option>
+                  <option value="en">English</option>
+                  <option value="fr">French</option>
+                  <option value="de">German</option>
+                  <option value="lb">Luxembourgish</option>
+                  <option value="nl">Dutch</option>
+                  <option value="es">Spanish</option>
+                  <option value="it">Italian</option>
+                  <option value="pt">Portuguese</option>
+                </select>
+              </label>
+              <p class="hint" id="hint-language">For Luxembourgish, choose it in the list.</p>
+              <label class="field">Make
+                <select id="cmb-format">
+                  <option value="srt" selected>Subtitles (SRT)</option>
+                  <option value="vtt">Subtitles for the web (VTT)</option>
+                  <option value="txt">Text (TXT)</option>
+                  <option value="burn">Video with the subtitles in the picture (MP4)</option>
+                </select>
+              </label>
+              <label class="field">Model
+                <select id="cmb-model">
+                  <option value="base" selected>Fast (Whisper base)</option>
+                  <option value="small">More accurate (Whisper small)</option>
+                </select>
+              </label>
+            </div>
             <p class="hint">Check names before sharing. If other people speak, get their agreement first.</p>
           </section>
           <!--#actions verb="Transcribe"-->

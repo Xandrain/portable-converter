@@ -1,6 +1,5 @@
 // Optimise an SVG (images/optimize-svg/) with svgo.
 import { optimize, type Config } from "svgo/browser";
-import { showCompare } from "../toolkit/compare";
 import { formatSize, mountTool, type ToolOutput } from "../toolkit/tool";
 import { Told } from "../errors";
 import { t } from "../i18n";
@@ -8,7 +7,6 @@ import { t } from "../i18n";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const precision = $<HTMLSelectElement>("cmb-precision");
 const keepIds = $<HTMLInputElement>("chk-ids");
-const compare = $("compare");
 
 export function svgoConfig(s: { precision: number; keepIds: boolean }): Config {
   return {
@@ -42,8 +40,5 @@ mountTool({
     if (data.length >= text.length) return [{ name: file.name, blob: file, unchanged: true }];
     return [{ name: file.name, blob: new Blob([data], { type: "image/svg+xml" }) }];
   },
-  finished(results) {
-    const first = results.find((r) => !r.outputs[0].unchanged);
-    showCompare(compare, first?.file ?? null, first?.outputs[0].blob ?? null, first ? `${first.file.name}: ${formatSize(first.file.size)} → ${formatSize(first.outputs[0].blob.size)}` : "");
-  },
+  preview: (file, { blob, unchanged }) => (unchanged ? "" : t("{name}: {before} → {after}", { name: file.name, before: formatSize(file.size), after: formatSize(blob.size) })),
 });

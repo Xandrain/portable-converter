@@ -16,84 +16,52 @@
 
     <main class="wrap">
       <div class="workspace">
-        <div class="input" id="input-area">
-          <section id="drop" class="drop" aria-label="Files to convert">
-            <p class="drop-title"><span class="for-mouse">Drop files or folders here</span><span class="for-touch">Choose the files to convert</span></p>
-            <div class="row">
-              <button id="btn-files" type="button" title="Or paste them with Ctrl+V">Choose files…</button>
-              <button id="btn-folder" type="button">Choose a folder…</button>
-              <label class="check"><input id="chk-sub" type="checkbox" checked /> Include subfolders</label>
-            </div>
-            <p class="drop-note">Your files never leave this device.</p>
-            <input id="pick-files" type="file" multiple hidden />
-            <input id="pick-folder" type="file" webkitdirectory multiple hidden />
-          </section>
-          <p id="accepted" class="accepted">Converts documents (PDF, DOCX, ODT, RTF, HTML, MD), images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, SVG, ICO), video (MP4, MKV, MOV, AVI, WEBM) and audio (MP3, WAV, AAC, FLAC, OGG).</p>
-
-          <p id="skipped" class="note" aria-live="polite" hidden></p>
-
-          <section class="files" aria-label="Selected files">
-            <div class="row between files-head">
-              <h2 id="files-title">No files</h2>
-              <button id="btn-clear" type="button" class="link" disabled>Clear list</button>
-            </div>
-            <table id="table">
-              <thead>
-                <tr><th>File</th><th>Format</th><th>Status</th><th class="narrow"><span class="sr-only">Remove</span></th></tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </section>
+        <div class="input">
+          <!--#drop title="Drop files or folders here" accepted="Converts documents (PDF, DOCX, ODT, RTF, HTML, MD), images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, SVG, ICO), video (MP4, MKV, MOV, AVI, WEBM) and audio (MP3, WAV, AAC, FLAC, OGG)." subfolders="yes" columns="Format, Status, Remove"-->
         </div>
 
         <aside class="controls" aria-label="Conversion">
-          <section class="group" aria-labelledby="h-output">
+          <section class="group output" aria-labelledby="h-output">
             <h2 id="h-output">Output</h2>
             <label class="field">Format
               <select id="cmb-format" disabled></select>
             </label>
+            <div id="formats"></div>
             <p id="format-hint" class="note" hidden></p>
-            <fieldset class="dest">
+            <div id="row-trim" class="field trim" title="Keep only part of every video, animated GIF and audio file. Seconds (90), minutes:seconds (1:30) or hours:minutes:seconds." hidden>
+              <span>Trim</span>
+              <div class="trim-inputs">
+                <input id="time-start" placeholder="Start" aria-label="Trim start" autocomplete="off" enterkeyhint="go" />
+                <input id="time-end" placeholder="End" aria-label="Trim end" autocomplete="off" enterkeyhint="go" />
+              </div>
+            </div>
+            <p id="time-error" class="error" hidden></p>
+            <fieldset id="dest" class="dest">
               <legend>Save</legend>
               <label class="check"><input type="radio" name="dest" value="zip" checked /> Download</label>
-              <label class="check" id="dest-folder-row"><input type="radio" name="dest" value="folder" /> In a folder… <span id="dest-folder-name" class="muted"></span></label>
+              <label class="check"><input type="radio" name="dest" value="folder" /> In a folder… <span id="dest-folder-name" class="muted"></span></label>
             </fieldset>
           </section>
 
-          <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
-            <label class="field" title="High: best quality, bigger files. Medium: good balance. Small file: lower quality, smaller files.">Quality
-              <select id="cmb-quality"></select></label>
-            <label class="field" title="Maximum size of the longest side for videos and images. Smaller files are never enlarged.">Resolution
-              <select id="cmb-resolution"></select></label>
-            <label class="field" title="Encoder effort: Maximum gives smaller files but takes longer. It never lowers the quality.">Compression
-              <select id="cmb-compression"></select></label>
-            <label class="field" id="row-dpi" title="Resolution of the images made from PDF pages.">PDF pages
-              <select id="cmb-dpi"></select></label>
-            <div id="row-trim" class="field trim" title="Keep only part of every video, animated GIF and audio file. Seconds (90), minutes:seconds (1:30) or hours:minutes:seconds.">
-              <span>Trim</span>
-              <div class="trim-inputs">
-                <input id="trim-start" placeholder="Start" aria-label="Trim start" />
-                <input id="trim-end" placeholder="End" aria-label="Trim end" />
-              </div>
+          <section id="settings-group" class="group" aria-labelledby="h-settings" hidden>
+            <!--#settings-->
+            <div id="settings">
+              <label class="field" title="High: best quality, bigger files. Medium: good balance. Small file: lower quality, smaller files.">Quality
+                <select id="cmb-quality" data-named></select></label>
+              <label class="field" title="Maximum size of the longest side for videos and images. Smaller files are never enlarged.">Resolution
+                <select id="cmb-resolution" data-named></select></label>
+              <label class="field" title="Encoder effort: Maximum gives smaller files but takes longer. It never lowers the quality.">Compression
+                <select id="cmb-compression" data-named></select></label>
+              <label class="field" title="Resolution of the images made from PDF pages.">PDF pages
+                <select id="cmb-dpi"></select></label>
+              <label class="check" title="Camera, GPS position, date and comments. Removed by default."><input id="chk-meta" type="checkbox" /> Keep the metadata</label>
             </div>
-            <p id="trim-error" class="error" hidden></p>
-            <label class="check" id="row-meta" title="Camera, GPS position, date and comments. Removed by default."><input id="chk-meta" type="checkbox" /> Keep the metadata</label>
           </section>
 
-          <section class="actions" aria-label="Convert">
-            <progress id="progress" max="1" value="0"></progress>
-            <p id="summary" class="summary" aria-live="polite"></p>
-            <div class="action-buttons">
-              <button id="btn-cancel" type="button" hidden>Cancel</button>
-              <button id="btn-convert" type="button" class="primary" disabled>Convert</button>
-              <a id="download" class="button primary" hidden download>Download</a>
-            </div>
-          </section>
+          <!--#actions verb="Convert"-->
           <p class="app-link"><a href="https://github.com/Xandrain/portable-converter/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M0 2.3 6.5 1.4v6.2H0zm7.3-1L16 0v7.6H7.3zM0 8.4h6.5v6.2L0 13.7zm7.3 0H16V16l-8.7-1.2z"/></svg>Get the Windows app</a></p>
         </aside>
       </div>
-
 
       <!--CONVERSIONS-->
 

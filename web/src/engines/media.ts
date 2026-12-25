@@ -24,6 +24,14 @@ const BUNNY: Record<string, { video: "avc" | "vp9"; audio: "aac" | "opus" }> = {
   webm: { video: "vp9", audio: "opus" },
 };
 
+/** True when this browser writes videos of this format itself, sound included. Else FFmpeg does. */
+export async function byBrowser(output: string): Promise<boolean> {
+  const plan = BUNNY[output];
+  if (!plan || typeof VideoEncoder === "undefined") return false;
+  const { canEncodeAudio, canEncodeVideo } = await import("mediabunny");
+  return (await canEncodeVideo(plan.video)) && (await canEncodeAudio(plan.audio));
+}
+
 /** Output size that fits `edge` without enlarging, even numbers (as the FFmpeg filter). */
 export function fitEdge(width: number, height: number, edge: number | null): { width: number; height: number } | null {
   if (edge === null || Math.max(width, height) <= edge) return null;

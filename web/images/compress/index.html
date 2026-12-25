@@ -22,34 +22,36 @@
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
-            <label class="field">Format
-              <select id="cmb-format">
-                <option value="same" selected>Same as the original</option>
-                <option value="jpg">JPEG</option>
-                <option value="webp">WebP</option>
-                <option value="avif">AVIF (smallest)</option>
-                <option value="png">PNG (lossless)</option>
-              </select>
-            </label>
-            <label class="field">Quality
-              <select id="cmb-level">
-                <option value="high">High</option>
-                <option value="balanced" selected>Balanced</option>
-                <option value="small">Smallest file</option>
-              </select>
-            </label>
-            <p id="level-hint" class="hint" hidden></p>
-            <label class="field">Size
-              <select id="cmb-size">
-                <option value="0" selected>Keep the size</option>
-                <option value="3840">3840 px max</option>
-                <option value="2560">2560 px max</option>
-                <option value="1920">1920 px max</option>
-                <option value="1280">1280 px max</option>
-                <option value="800">800 px max</option>
-              </select>
-            </label>
+            <!--#settings-->
+            <div id="settings">
+              <label class="field">Format
+                <select id="cmb-format">
+                  <option value="same" selected>Original format</option>
+                  <option value="jpg">JPEG</option>
+                  <option value="webp">WebP</option>
+                  <option value="avif">AVIF (smallest)</option>
+                  <option value="png">PNG (lossless)</option>
+                </select>
+              </label>
+              <label class="field">Quality
+                <select id="cmb-level" data-named>
+                  <option value="high">High</option>
+                  <option value="balanced" selected>Balanced</option>
+                  <option value="small">Smallest file</option>
+                </select>
+              </label>
+              <p id="level-hint" class="hint" hidden>PNG stays lossless: the pixels are kept exactly, only the file gets smaller.</p>
+              <label class="field">Size
+                <select id="cmb-size">
+                  <option value="0" selected>Keep the size</option>
+                  <option value="3840">3840 px max</option>
+                  <option value="2560">2560 px max</option>
+                  <option value="1920">1920 px max</option>
+                  <option value="1280">1280 px max</option>
+                  <option value="800">800 px max</option>
+                </select>
+              </label>
+            </div>
             <p class="hint">Location, camera, date and copyright are removed from the result.</p>
           </section>
           <!--#actions verb="Compress"-->

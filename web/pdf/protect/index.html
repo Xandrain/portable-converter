@@ -20,18 +20,20 @@
         </div>
 
         <aside class="controls" aria-label="Settings">
-          <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Password</h2>
-            <label class="field">Password <input id="txt-password" type="password" autocomplete="new-password" /></label>
-            <label class="field">Again <input id="txt-confirm" type="password" autocomplete="new-password" /></label>
+          <section class="group" aria-labelledby="h-password">
+            <h2 id="h-password">Password</h2>
+            <label class="field">Password <input id="txt-password" type="password" autocomplete="new-password" enterkeyhint="next" /></label>
+            <label class="field">Again <input id="txt-confirm" type="password" autocomplete="new-password" enterkeyhint="go" /></label>
             <p id="password-error" class="error" hidden></p>
             <p class="hint">Without it, the file can't be opened. Keep it safe.</p>
-            <fieldset class="choices">
-              <legend>Once it is open, people can</legend>
+          </section>
+          <section class="group" aria-labelledby="h-settings">
+            <!--#settings title="Once it is open, people can"-->
+            <div id="settings" class="choices">
               <label class="check"><input id="chk-print" type="checkbox" checked /> Print it</label>
               <label class="check"><input id="chk-copy" type="checkbox" checked /> Copy text and images</label>
               <label class="check"><input id="chk-edit" type="checkbox" /> Change it</label>
-            </fieldset>
+            </div>
           </section>
           <!--#actions verb="Protect"-->
           <p class="credit">Runs on qpdf (Apache-2.0). <a href="/tools/licenses/">Licenses</a></p>

@@ -21,22 +21,24 @@
 
         <aside class="controls" aria-label="Settings">
           <section class="group" aria-labelledby="h-settings">
-            <h2 id="h-settings">Settings</h2>
-            <label class="field">Page
-              <select id="cmb-page">
-                <option value="a4" selected>A4</option>
-                <option value="letter">US Letter</option>
-                <option value="image">Size of each image</option>
-              </select>
-            </label>
-            <label class="field">Margin
-              <select id="cmb-margin">
-                <option value="0">None</option>
-                <option value="10" selected>Small (10 mm)</option>
-                <option value="20">Wide (20 mm)</option>
-              </select>
-            </label>
-            <p class="hint">Landscape pictures get landscape pages.</p>
+            <!--#settings-->
+            <div id="settings">
+              <label class="field">Page
+                <select id="cmb-page">
+                  <option value="a4" selected>A4</option>
+                  <option value="letter">US Letter</option>
+                  <option value="image">Size of each image</option>
+                </select>
+              </label>
+              <label class="field">Margin
+                <select id="cmb-margin" data-named>
+                  <option value="0">None</option>
+                  <option value="10" selected>Small (10 mm)</option>
+                  <option value="20">Wide (20 mm)</option>
+                </select>
+              </label>
+              <p class="hint">Landscape pictures get landscape pages.</p>
+            </div>
           </section>
           <!--#actions verb="Make the PDF"-->
           <p class="credit">Runs on pdf-lib (MIT). <a href="/tools/licenses/">Licenses</a></p>

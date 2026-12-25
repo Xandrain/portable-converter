@@ -1,29 +1,30 @@
 // What every single-purpose tool page shares (images/, pdf/, media/): adding files by
 // drop, picker or paste, the file list with sizes before and after, running the batch
 // one file at a time, the download (one file as itself, several as a zip), the engine
-// size note before its first download, and the "Next:" line that hands the results to
-// another tool. A page gives its settings and what to do with one file (or with all of
-// them at once, for merging); the markup comes from shared/partials.mjs.
+// size note before its first download, the preview of a result beside its original, and
+// the "Next:" line that hands the results to another tool. A page gives its settings and
+// what to do with one file (or with all of them at once, for merging); the markup comes
+// from shared/partials.mjs.
 import "../style.css";
 import "./tool.css";
-import { fromFileList, type InputFile } from "../files";
-import { dropAnywhere } from "../drop";
-import { Eta } from "../eta";
+import type { InputFile } from "../files";
 import { BadSetting, FileErrors, friendlyError, isDownload } from "../errors";
-import { heavyNote, largeFileNote, unsupportedBrowser } from "../limits";
-import { CAN_PICK_FOLDER } from "../device";
-import { shareBeside } from "../share";
+import { heavyNote, largeFileNote } from "../limits";
 import { rememberControls } from "../remember";
 import { identify } from "../sniff";
-import { detect } from "../formats";
-import { handFiles, takeFiles } from "../handoff";
 import { stem, ZipSink } from "../output";
 import { rememberTool } from "../recent";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
-import { TOOLS, toolsAccepting } from "../tools";
-import { href, sizeText, t, tn } from "../i18n";
+import { TOOLS } from "../tools";
+import { sizeText, t, tn } from "../i18n";
 import { orCancelled } from "../worker";
+import { mountBar } from "./bar";
+import { showCompare } from "./compare";
+import { mountFold } from "./fold";
+import { showNext, type Result } from "./next";
+import { mountPicker } from "./pick";
+import { el, fileRow, removeButton, setCaution, setStatus } from "./rows";
 
 export interface ToolOutput {
   name: string;
@@ -38,7 +39,8 @@ export interface ToolOutput {
   caution?: string;
 }
 
-export type Progress = (fraction: number | null) => void;
+/** `fraction`: null when it cannot be known. `status`: what is being done ("Downloading the model: 3 MB of 88 MB…"). */
+export type Progress = (fraction: number | null, status?: string) => void;
 
 export interface ToolSpec<S> {
   /** Id in TOOLS (src/tools.ts). */
@@ -57,12 +59,12 @@ export interface ToolSpec<S> {
   check?: (file: File) => Promise<string>;
   /** Called when the list changes (to show what was found in the files, enable settings...). */
   listChanged?: (files: File[]) => void;
-  /** Size of the engine downloaded on first use, shown until it is cached ("4 MB"). */
+  /** Size of the engine downloaded on first use, shown until it is cached, from 5 MB ("55 MB"). */
   engine?: { size: string; cached: () => Promise<boolean> };
   /** The engine needs much memory: phones and tablets are told it may stop. */
   heavy?: boolean;
-  /** After a run: each input with its results (before/after preview). */
-  finished?: (results: { file: File; outputs: ToolOutput[] }[]) => void;
+  /** The first result can be compared with its original: what to say under them, "" when there is nothing to compare. */
+  preview?: (file: File, output: ToolOutput) => string;
   /** Show the total size before and after in the summary (default true). */
   totals?: boolean;
   /** Up and down buttons on each row: the order matters (merging). */
@@ -82,11 +84,6 @@ interface Entry {
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
 
 export { formatSize, sizeChange } from "../size";
 import { formatSize, sizeChange } from "../size";
@@ -104,31 +101,17 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   const tool = TOOLS.find((t) => t.id === spec.id);
   if (!tool) throw new Error(`unknown tool ${spec.id}`);
   const ui = {
-    drop: $("drop"),
-    btnFiles: $<HTMLButtonElement>("btn-files"),
-    btnFolder: document.getElementById("btn-folder") as HTMLButtonElement | null,
     pickFiles: $<HTMLInputElement>("pick-files"),
-    pickFolder: document.getElementById("pick-folder") as HTMLInputElement | null,
     skipped: $("skipped"),
     filesTitle: $("files-title"),
     btnClear: $<HTMLButtonElement>("btn-clear"),
     tbody: $<HTMLTableElement>("table").tBodies[0],
+    heavyNote: $("heavy-note"),
     engineNote: $("engine-note"),
-    progress: $<HTMLProgressElement>("progress"),
-    summary: $("summary"),
-    btnRun: $<HTMLButtonElement>("btn-run"),
-    btnCancel: $<HTMLButtonElement>("btn-cancel"),
-    download: $<HTMLAnchorElement>("download"),
-    next: $("next"),
+    compare: document.getElementById("compare"),
   };
-  const verb = ui.btnRun.textContent ?? t("Run");
-  // Time left, under the progress bar. Not announced: it changes every second.
-  const etaLine = el("p", { className: "eta", hidden: true });
-  ui.progress.after(etaLine);
-  const showEta = (text: string) => {
-    etaLine.textContent = text;
-    etaLine.hidden = !text;
-  };
+  const bar = mountBar(() => void run(), () => cancel.abort());
+  const fold = mountFold();
   ui.pickFiles.accept = spec.accepts.map((e) => "." + e).join(",");
   if (spec.single) ui.pickFiles.multiple = false;
 
@@ -137,24 +120,17 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   let running = false;
   let cancel = new AbortController();
   let checking = Promise.resolve();
-  let downloadUrl: string | null = null;
-  let results: { name: string; blob: Blob }[] = [];
+  let results: Result[] = [];
 
   const files = () => entries.map((e) => e.file);
 
-  function setResult(entry: Entry, text: string, cls = "", details = ""): void {
-    const cell = entry.row.cells[2];
-    cell.replaceChildren(text);
+  function setResult(entry: Entry, text: string, state = "", details = ""): void {
+    setStatus(entry.row, text, state, details);
     showCaution(entry);
-    cell.className = cls;
-    cell.title = details;
   }
 
   function showCaution(entry: Entry): void {
-    const cell = entry.row.cells[2];
-    const caution = entry.outputs?.[0]?.caution ?? entry.caution;
-    cell.querySelector(".caution")?.remove();
-    if (caution) cell.append(el("div", { className: "caution" }, caution));
+    setCaution(entry.row, entry.outputs?.[0]?.caution ?? entry.caution ?? "");
   }
 
   /** Reads the new files one after the other, while the person chooses the settings. */
@@ -184,13 +160,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
       ok.splice(1);
     }
     for (const input of ok) {
-      const remove = el("button", { type: "button", className: "link", textContent: "×", title: t("Remove from the list") });
-      remove.setAttribute("aria-label", t("Remove {name}", { name: input.file.name }));
-      const name = el("td", { className: "name" }, input.file.name);
-      if (input.folder) name.append(el("div", { className: "folder" }, input.folder));
-      const buttons = el("td", { className: "row-buttons" });
-      const row = el("tr", {}, name, el("td", {}, formatSize(input.file.size)), el("td"), buttons);
-      const entry: Entry = { id: nextId++, file: input.file, folder: input.folder, row };
+      const buttons: HTMLButtonElement[] = [];
       if (spec.reorderable) {
         for (const [label, step] of [["↑", -1], ["↓", 1]] as const) {
           const move = el("button", { type: "button", className: "link", textContent: label, title: step < 0 ? t("Move up") : t("Move down") });
@@ -205,16 +175,17 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             move.focus();
             changed();
           });
-          buttons.append(move);
+          buttons.push(move);
         }
       }
-      buttons.append(remove);
-      remove.addEventListener("click", () => {
+      const remove = removeButton(input.file.name, () => {
         if (running) return;
         entries = entries.filter((e) => e !== entry);
         row.remove();
         changed();
       });
+      const row = fileRow(input.file.name, input.folder, formatSize(input.file.size), [...buttons, remove]);
+      const entry: Entry = { id: nextId++, file: input.file, folder: input.folder, row };
       entries.push(entry);
       ui.tbody.append(row);
     }
@@ -225,56 +196,100 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   }
 
   function resetResults(): void {
-    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-    downloadUrl = null;
+    bar.offer(null);
     results = [];
-    ui.download.hidden = true;
-    ui.next.hidden = true;
-    ui.progress.value = 0;
-    ui.summary.textContent = "";
-    spec.finished?.([]);
+    showNext(results, spec.id);
+    withdrawPreviews();
     for (const e of entries) {
       e.outputs = undefined;
       setResult(e, "");
     }
   }
 
+  /** The list is not the same any more. */
   function changed(): void {
     resetResults();
     const n = entries.length;
     ui.filesTitle.textContent = n ? tn(n, "{n} file", "{n} files") : t("No files");
-    ui.btnClear.disabled = !n || running;
-    ui.btnRun.disabled = !n || running;
+    ui.btnClear.disabled = !n;
     spec.listChanged?.(files());
-    void showEngineNote();
+    refresh();
   }
 
-  async function showEngineNote(): Promise<void> {
+  /** A setting is not the same any more. The results stay, but the action is offered again. */
+  function refresh(): void {
+    bar.changed();
+    fold.update();
+    void showNotes();
+  }
+
+  async function showNotes(): Promise<void> {
+    const heavy = spec.heavy ? heavyNote() : "";
+    ui.heavyNote.hidden = !heavy;
+    ui.heavyNote.textContent = heavy;
     if (!spec.engine) return;
     // Only worth a line when the wait is noticeable: from 5 MB.
-    const mb = Number(/([\d.]+)\s*MB/.exec(spec.engine.size)?.[1] ?? 0);
+    const { size } = spec.engine;
+    const mb = Number(/([\d.]+)\s*MB/.exec(size)?.[1] ?? 0);
     const cached = mb < 5 || (await spec.engine.cached().catch(() => false));
-    const notes = [cached ? "" : t("The first time, this downloads {size}. It then works offline.", { size: sizeText(spec.engine.size) }), spec.heavy ? heavyNote() : ""].filter(Boolean);
-    ui.engineNote.hidden = !notes.length;
-    ui.engineNote.textContent = notes.join(" ");
+    ui.engineNote.hidden = cached;
+    ui.engineNote.textContent = cached ? "" : t("First use: {size} to download.", { size: sizeText(size) });
+  }
+
+  /** What to say under a file and its result shown side by side, "" when there is nothing to compare. */
+  const caption = ({ file, outputs }: Entry) => (outputs?.length && ui.compare && spec.preview?.(file, outputs[0])) || "";
+
+  function compare(entry?: Entry): void {
+    if (!ui.compare) return;
+    const text = entry && caption(entry);
+    showCompare(ui.compare, text ? entry.file : null, text ? entry.outputs![0].blob : null, text);
+    for (const e of entries) e.row.querySelector(".show")?.setAttribute("aria-pressed", String(e === entry));
+  }
+
+  /** The first result is shown beside its original, the others with a click on their row. */
+  function offerPreviews(): void {
+    const shown = entries.filter(caption);
+    for (const entry of shown.length > 1 ? shown : []) {
+      const name = entry.row.cells[0];
+      const button = el("button", { type: "button", className: "link show", title: t("Compare before and after") }, ...name.querySelectorAll(".full, .cut"));
+      name.prepend(button);
+      entry.row.onclick = (event) => {
+        if ((event.target as Element).closest("button:not(.show)")) return;
+        compare(entry);
+        ui.compare!.scrollIntoView({ block: "nearest" });
+      };
+    }
+    compare(shown[0]);
+  }
+
+  function withdrawPreviews(): void {
+    compare();
+    for (const { row } of entries) {
+      row.onclick = null;
+      const button = row.querySelector(".show");
+      button?.replaceWith(...button.childNodes);
+    }
   }
 
   async function run(): Promise<void> {
-    if (!entries.length || running) return;
+    if (running) return;
+    if (!entries.length) return bar.say(t("Add a file first."));
     let settings: ReturnType<typeof spec.settings>;
     try {
       settings = spec.settings();
     } catch (err) {
-      ui.summary.textContent = friendlyError(err).text;
-      // Without scrolling: on a phone, the message by the button would leave the screen.
-      if (err instanceof BadSetting) err.field?.focus({ preventScroll: true });
+      bar.say(friendlyError(err).text, true);
+      if (err instanceof BadSetting && err.field) {
+        fold.show(err.field);
+        err.field.focus();
+      }
       return;
     }
     resetResults();
     running = true;
+    hold(true);
     cancel = new AbortController();
-    ui.btnRun.disabled = ui.btnClear.disabled = true;
-    ui.btnCancel.hidden = false;
+    bar.start();
     const sink = new ZipSink();
     const used = new Set<string>();
     let done = 0;
@@ -284,18 +299,17 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
     let merged = "";
     let before = 0;
     let after = 0;
+    let said = "";
     const total = entries.length;
     // Before the engine is downloaded, so that it is kept.
     await keepOffline();
-    const eta = new Eta();
     const { signal } = cancel;
-    const progressOf = (index: number, count: number): Progress => (f) => {
+    /** The part of the whole that the file `index` of `count` is. */
+    const progressOf = (index: number, count: number): Progress => (f, status) => {
       if (signal.aborted) return;
-      if (f === null) ui.progress.removeAttribute("value");
-      else {
-        ui.progress.value = (index + Math.min(1, Math.max(0, f))) / count;
-        showEta(eta.text(ui.progress.value));
-      }
+      // With several files, how far is known even when a file does not say it.
+      bar.progress(f === null && count === 1 ? null : (index + Math.min(1, Math.max(0, f ?? 0))) / count);
+      if (status) bar.status(count > 1 ? `${index + 1}/${count} · ${status}` : status);
     };
     const store = async (outputs: ToolOutput[], folder: string) => {
       for (const o of outputs) {
@@ -314,7 +328,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
           const outputs = await orCancelled(spec.runAll(files(), settings, progressOf(0, 1)), signal);
           await store(outputs, "");
           done = total;
-          entries.forEach((e) => setResult(e, t("Done"), "state-done"));
+          entries.forEach((e) => setResult(e, t("Done"), "done"));
           merged = [t("Done."), outputs.find((o) => o.note)?.note ?? ""].join(" ").trim();
         } catch (err) {
           if (signal.aborted) entries.forEach((e) => setResult(e, t("Cancelled")));
@@ -324,7 +338,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             // Only the files at fault are marked, when that is known.
             const faults = err instanceof FileErrors ? err.files : new Map(entries.map((_, i) => [i, text]));
             failed = faults.size;
-            entries.forEach((e, i) => setResult(e, faults.get(i) ?? "", faults.has(i) ? "state-failed" : "", details));
+            entries.forEach((e, i) => setResult(e, faults.get(i) ?? "", faults.has(i) ? "failed" : "", details));
           }
         }
       } else {
@@ -334,6 +348,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             continue;
           }
           setResult(entry, t("Working…"));
+          if (total > 1) bar.status(t("File {n} of {total}", { n: i + 1, total }));
           try {
             if (!entry.file.size) throw new Error("empty");
             // Cancel ends the wait, even for an engine that cannot be stopped.
@@ -345,7 +360,7 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             done++;
             const size = outputs.reduce((s, o) => s + o.blob.size, 0);
             const note = outputs.find((o) => o.note)?.note;
-            setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? t("Already as small as it gets") : partial ? formatSize(size) : sizeChange(entry.file.size, size)), "state-done");
+            setResult(entry, note ?? (outputs.every((o) => o.unchanged) ? t("Already as small as it gets") : partial ? formatSize(size) : sizeChange(entry.file.size, size)), "done");
           } catch (err) {
             if (signal.aborted) {
               setResult(entry, t("Cancelled"));
@@ -354,114 +369,51 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
             failed++;
             const { text, details } = friendlyError(err, entry.file);
             if (isDownload(err)) notDownloaded = text;
-            setResult(entry, text, "state-failed", details);
+            setResult(entry, text, "failed", details);
           }
-          ui.progress.value = (i + 1) / total;
-          showEta(eta.text(ui.progress.value));
+          bar.progress((i + 1) / total);
         }
       }
-      const download = await sink.close();
-      if (download) {
-        downloadUrl = download.url;
-        ui.download.href = download.url;
-        ui.download.download = results.length > 1 ? t(spec.zipName) : download.name;
-        ui.download.textContent = results.length > 1 ? t("Download {n} files (zip)", { n: results.length }) : t("Download");
-        ui.download.hidden = false;
-        rememberTool(tool!.path);
-        showNext();
-      }
-      spec.finished?.(entries.filter((e) => e.outputs).map((e) => ({ file: e.file, outputs: e.outputs! })));
       const parts = [];
       if (spec.runAll) parts.push(...(merged ? [merged] : []));
       else if (done) parts.push(tn(done, "{n} of {total} done.", "{n} of {total} done.", { total }));
       if (failed) parts.push(tn(failed, "{n} failed.", "{n} failed."));
       if (notDownloaded) parts.push(notDownloaded);
       if (before && after && !spec.runAll && spec.totals !== false) parts.push(`${formatSize(before)} → ${formatSize(after)}.`);
-      ui.summary.textContent = parts.join(" ") || t("Cancelled");
-      ui.progress.value = 1;
-      void showEngineNote();
+      said = parts.join(" ") || t("Cancelled");
+      const download = await sink.close();
+      if (download) {
+        bar.offer({ url: download.url, name: results.length > 1 ? t(spec.zipName) : download.name }, results.length);
+        rememberTool(tool!.path);
+        showNext(results, spec.id);
+        offerPreviews();
+      }
+      void showNotes();
+    } catch (err) {
+      failed ||= total;
+      said = friendlyError(err).text;
     } finally {
       running = false;
-      showEta("");
-      ui.btnCancel.hidden = true;
-      ui.btnRun.disabled = ui.btnClear.disabled = !entries.length;
+      hold(false);
+      bar.end(said, failed > 0 && !done);
     }
-  }
-
-  /** "Next:" the other tools that open what this one made; the results go along. */
-  function showNext(): void {
-    const formats = new Set(results.map((r) => detect(r.name)?.id).filter((f): f is string => !!f));
-    if (formats.size !== 1) return;
-    const [format] = formats;
-    const others = toolsAccepting(format).filter((t) => t.id !== tool!.id && t.id !== "converter").slice(0, 3);
-    const links: HTMLAnchorElement[] = others.map((t) => el("a", { href: t.path }, t.name));
-    links.push(el("a", { href: href("/tools/converters/") }, t("Convert to another format")));
-    for (const link of links) {
-      link.addEventListener("click", async (event) => {
-        event.preventDefault();
-        const handed = results.map((r) => ({ file: new File([r.blob], r.name, { type: r.blob.type }), folder: "" }));
-        await handFiles(link.pathname, handed).catch(() => undefined);
-        location.assign(link.href);
-      });
-    }
-    ui.next.replaceChildren(`${t("Next:")} `);
-    links.forEach((l, i) => ui.next.append(l, i < links.length - 1 ? " · " : ""));
-    ui.next.hidden = false;
   }
 
   // ---------------------------------------------------------------- wiring
-  ui.btnFiles.addEventListener("click", () => ui.pickFiles.click());
-  ui.pickFiles.addEventListener("change", () => {
-    void addInputs(fromFileList(ui.pickFiles.files ?? []));
-    ui.pickFiles.value = "";
-  });
-  shareBeside(ui.download);
-  // Phones whose file picker cannot open a folder: the button would open single files.
-  if (ui.btnFolder && !CAN_PICK_FOLDER) ui.btnFolder.hidden = true;
-  if (ui.btnFolder && ui.pickFolder) {
-    const folder = ui.pickFolder;
-    ui.btnFolder.addEventListener("click", () => folder.click());
-    folder.addEventListener("change", () => {
-      void addInputs(fromFileList(folder.files ?? []));
-      folder.value = "";
-    });
-  }
-  dropAnywhere(ui.drop, (found) => void addInputs(found));
-  document.addEventListener("paste", (e) => {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("input, textarea")) return;
-    const pasted = [...(e.clipboardData?.files ?? [])];
-    if (pasted.length) {
-      e.preventDefault();
-      void addInputs(fromFileList(pasted));
-    }
-  });
+  const hold = mountPicker((found) => void addInputs(found));
   ui.btnClear.addEventListener("click", () => {
     if (running) return;
     entries = [];
     ui.tbody.replaceChildren();
     changed();
   });
-  ui.btnRun.addEventListener("click", () => void run());
-  ui.btnCancel.addEventListener("click", () => {
-    cancel.abort();
-    ui.btnCancel.hidden = true;
-  });
-  ui.btnRun.textContent = verb;
+  for (const event of ["input", "change"]) document.querySelector(".controls")!.addEventListener(event, () => bar.changed());
 
-  if (unsupportedBrowser()) {
-    ui.btnFiles.disabled = true;
-    if (ui.btnFolder) ui.btnFolder.disabled = true;
-    ui.skipped.textContent = t("This browser can't run this tool. Use a recent Chrome, Edge, Firefox or Safari.");
-    ui.skipped.hidden = false;
-  }
   // Last settings used here, on this device.
   rememberControls(spec.id, [...document.querySelectorAll<HTMLSelectElement | HTMLInputElement>(".controls select, .controls input")]);
-  void takeFiles(location.pathname).then(addInputs);
-  void showEngineNote();
-  return { entries: files, refresh: changed };
+  void showNotes();
+  return { entries: files, refresh };
 }
-
 
 function uniquePath(path: string, used: Set<string>): string {
   const dot = path.lastIndexOf(".");

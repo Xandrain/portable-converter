@@ -92,17 +92,12 @@ export const FR = {
   "To get an editable Word document": "Pour obtenir un document Word modifiable",
   "To make a PDF smaller": "Pour alléger un PDF",
   "{formats} files are converted by the {link}Windows app{end} only.": "Les fichiers {formats} ne sont convertis que par l’{link}application Windows{end}.",
-  "{format} (coming soon)": "{format} (bientôt)",
   "{format} (tool: {tool})": "{format} (outil « {tool} »)",
   "{format} (Windows app)": "{format} (application Windows)",
-  "These files have no output format in common. Convert them in separate batches.":
-    "Ces fichiers n’ont aucun format de sortie en commun. Convertissez-les en plusieurs fois.",
-  "Converting these files in the browser is coming soon.": "La conversion de ces fichiers dans le navigateur arrive bientôt.",
+  "One for each kind of file": "Un par type de fichier",
   "{what}: {link}.": "{what} : {link}.",
   "{formats}: in the {link}Windows app{end}.": "{formats} : dans l’{link}application Windows{end}.",
-  "Trim times: use 90, 1:30 or 1:02:30, with End after Start.": "Temps de coupe : écrivez 90, 1:30 ou 1:02:30, avec la fin après le début.",
   "Download zip": "Télécharger le zip",
-  "Download {name}": "Télécharger {name}",
   "{family} ({formats})": "{family} ({formats})",
   "Converts {list}.": "Convertit {list}.",
   "{n} file skipped (unknown format).": "{n} fichier ignoré (format inconnu).|{n} fichiers ignorés (format inconnu).",
@@ -123,17 +118,19 @@ export const FR = {
 
   // ---------------------------------------------------------------- every tool (src/toolkit/)
   "Move between the original (left) and the result (right)": "Glisser entre l’original (à gauche) et le résultat (à droite)",
-  "{size}, {pct}% smaller": "{size}, {pct} % plus léger",
-  "{size}, {pct}% bigger": "{size}, {pct} % plus lourd",
+  "{size}, {change}%": "{size}, {change} %",
   "Run": "Lancer",
   "Remove {name}": "Retirer {name}",
   "Move up": "Monter",
   "Move down": "Descendre",
   "Move {name} up": "Monter {name}",
   "Move {name} down": "Descendre {name}",
-  "The first time, this downloads {size}. It then works offline.": "La première fois, cela télécharge {size}. Ensuite, ça marche hors ligne.",
+  "First use: {size} to download.": "Premier usage : {size} à télécharger.",
+  "Add a file first.": "Ajoutez d’abord un fichier.",
   "Working…": "En cours…",
+  "File {n} of {total}": "Fichier {n} sur {total}",
   "Already as small as it gets": "Déjà aussi léger que possible",
+  "Compare before and after": "Comparer avant et après",
   "Download {n} files (zip)": "Télécharger les {n} fichiers (zip)",
   "Done.": "Terminé.",
   "{n} of {total} done.": "{n} sur {total} terminé.|{n} sur {total} terminés.",
@@ -143,14 +140,7 @@ export const FR = {
   "{n} file skipped: this tool does not open it.": "{n} fichier ignoré : cet outil ne l’ouvre pas.|{n} fichiers ignorés : cet outil ne les ouvre pas.",
   "{n} files skipped: this tool does not open them.": "{n} fichier ignoré : cet outil ne l’ouvre pas.|{n} fichiers ignorés : cet outil ne les ouvre pas.",
 
-  // Engine downloads ("The first time, this downloads ...").
-  "78 MB (LibreOffice)": "78 MB (LibreOffice)",
-  "136 MB (Pandoc and LibreOffice)": "136 MB (Pandoc et LibreOffice)",
-  "55 MB (Python and pdf2docx)": "55 MB (Python et pdf2docx)",
-  "81 MB (Whisper base)": "81 MB (Whisper base)",
-  "253 MB (Whisper small)": "253 MB (Whisper small)",
-  "107 MB (LuxASR)": "107 MB (LuxASR)",
-  "about 7 MB, and 1 to 3 MB per language": "environ 7 MB, puis 1 à 3 MB par langue",
+  "about 10 MB": "environ 10 MB",
 
   // Names of the zips of several results.
   "compressed-images.zip": "images-compressees.zip",
@@ -176,8 +166,6 @@ export const FR = {
 
   // ---------------------------------------------------------------- images
   "The encoder stopped (not enough memory?).": "L’encodeur s’est arrêté (mémoire insuffisante ?).",
-  "PNG stays lossless: the pixels are kept exactly, only the file gets smaller.":
-    "Le PNG reste sans perte : les pixels sont gardés à l’identique, seul le fichier s’allège.",
   "This image cannot be read.": "Cette image ne peut pas être lue.",
   "Incomplete photo: the end of the file is missing.": "Photo incomplète : la fin du fichier manque.",
   "Animation: only the first frame is kept.": "Animation : seule la première image est gardée.",

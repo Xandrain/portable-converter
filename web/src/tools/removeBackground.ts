@@ -1,5 +1,4 @@
 // Remove the background of images (images/remove-background/).
-import { showCompare } from "../toolkit/compare";
 import { formatSize, isCached, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import type { BgMessage, BgRequest } from "./bgremove.worker";
 import { t } from "../i18n";
@@ -8,8 +7,6 @@ import { Runner } from "../worker";
 declare const __BGREMOVAL_BASE__: string;
 
 const model = document.getElementById("cmb-model") as HTMLSelectElement;
-const compare = document.getElementById("compare")!;
-const status = document.getElementById("summary")!;
 
 /** Last chunk of each model in resources.json: cached once the model is complete. */
 async function modelCached(): Promise<boolean> {
@@ -45,18 +42,11 @@ const tool = mountTool({
     const read = (m: BgMessage): ToolOutput[] | undefined => {
       if (m.kind === "error") throw new Error(m.error);
       if (m.kind === "done") return [{ name: renamed(file.name, "png"), blob: m.blob, note: `PNG, ${formatSize(m.blob.size)}` }];
-      progress(m.loaded / m.total);
-      status.textContent = t("Downloading the model: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) });
-      if (m.loaded === m.total) {
-        progress(null);
-        status.textContent = t("Finding the subject…");
-      }
+      if (m.loaded < m.total) progress(m.loaded / m.total, t("Downloading the model: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
+      else progress(null, t("Finding the subject…"));
     };
     return finder.run({ file, model: s.model }, read, { signal });
   },
-  finished(results) {
-    const first = results.find((r) => r.outputs.length);
-    showCompare(compare, first?.file ?? null, first?.outputs[0].blob ?? null, first ? t("{name}: move the slider to compare.", { name: first.file.name }) : "");
-  },
+  preview: (file) => t("{name}: move the slider to compare.", { name: file.name }),
 });
 model.addEventListener("change", () => tool.refresh());

@@ -41,6 +41,7 @@
   --accent-soft: oklch(0.95 0.035 160);
   --error: oklch(0.5 0.17 27);
   --radius: 4px;
+  --edge: 24px;
   --font-head: "Archivo", "Arial Narrow", system-ui, sans-serif;
   --font-ui: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-family: var(--font-ui);
@@ -62,6 +63,8 @@
   --error: oklch(0.77 0.13 25);
 }
 
+@media (max-width: 600px) { :root { --edge: 16px; } }
+
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--accent); color: var(--on-accent); }
@@ -78,8 +81,8 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 
 .muted { color: var(--muted); }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-@media (max-width: 600px) { .wrap { padding: 0 16px; } }
+/* The page goes to the edges of the screen (viewport-fit=cover): never under the notch of a phone held sideways. */
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 max(var(--edge), env(safe-area-inset-right)) 0 max(var(--edge), env(safe-area-inset-left)); }
 
 /* Site bar: where you are, same place on every page. */
 .sitebar { border-bottom: 1px solid var(--line); font-size: 0.9rem; }
@@ -117,8 +120,22 @@ a:hover { text-decoration-thickness: 2px; }
 :root[data-theme="dark"] .only-dark { display: block; }
 :root[data-theme="dark"] .only-light { display: none; }
 .crumbs [aria-current] { color: var(--ink); font-weight: 650; }
-/* Narrow screens: the group step of the path goes (the page title says where you are). */
-@media (max-width: 600px) { .crumbs li:nth-child(3):not(:last-child) { display: none; } }
+/* Phones and narrow windows: one line, with the way back, the language in letters and the
+   night theme. The title of the page says where you are. */
+@media (max-width: 880px) {
+  .sitebar .wrap { flex-wrap: nowrap; }
+  .crumbs li:not(.back) { display: none; }
+  .crumbs li.back::before { content: "‹"; margin-right: 8px; color: var(--muted); font-size: 1.2rem; line-height: 1; }
+  .crumbs li.back { display: flex; align-items: center; position: relative; }
+  .crumbs li.back a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+  .crumbs li.back a::after { content: ""; position: absolute; inset: 0 -12px 0 calc(-1 * var(--edge)); }
+  .sitebar-tools { gap: 0; margin-right: -12px; }
+  .sitebar .theme-toggle { min-width: 44px; min-height: 44px; border-color: transparent; background: none; }
+  #theme-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lang-switch .flag { display: none; }
+  .lang-menu { left: auto; right: 0; }
+  .lang-menu a { min-height: 44px; }
+}
 
 /* Footer: same text and links on every page. */
 .sitefoot { border-top: 1px solid var(--line); margin-top: 56px; padding: 20px 0 32px; font-size: 0.9rem; color: var(--muted); }

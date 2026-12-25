@@ -95,7 +95,7 @@ mountTool({
   accepts: ["pdf", "jpg", "jpeg", "jpe", "jfif", "png", "webp", "bmp", "gif", "tif", "tiff"],
   zipName: "ocr.zip",
   totals: false,
-  engine: { size: "about 7 MB, and 1 to 3 MB per language", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },
+  engine: { size: "about 10 MB", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },
   settings: () => {
     const langs = langBoxes.filter((b) => b.checked).map((b) => b.value);
     if (!langs.length) throw new BadSetting(t("Tick at least one language."), langBoxes[0]);

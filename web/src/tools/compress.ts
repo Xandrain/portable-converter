@@ -1,7 +1,6 @@
 // Compress an image (images/compress/).
-import { showCompare } from "../toolkit/compare";
 import { formatSize, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
-import { INPUTS, inputType, MIME, planFor, type CompressRequest, type CompressResult, type ImageOut, type Level } from "./compressPlan";
+import { INPUTS, inputType, levelNumber, MIME, planFor, type CompressRequest, type CompressResult, type ImageOut, type Level } from "./compressPlan";
 import { EXTRAS, extras, orientationOf, strip } from "./strip";
 import { cutNote, inspect, stillNote } from "../inspect";
 import { list, t } from "../i18n";
@@ -12,7 +11,6 @@ const format = $<HTMLSelectElement>("cmb-format");
 const level = $<HTMLSelectElement>("cmb-level");
 const maxSide = $<HTMLSelectElement>("cmb-size");
 const levelHint = $("level-hint");
-const compare = $("compare");
 
 const encoder = new Runner<CompressRequest, CompressResult>(
   () => new Worker(new URL("./compress.worker.ts", import.meta.url), { type: "module" }),
@@ -28,17 +26,30 @@ function cleaned(bytes: Uint8Array, type: string): Blob | null {
   }
 }
 
-const updateHint = () => {
-  levelHint.textContent = format.value === "png" ? t("PNG stays lossless: the pixels are kept exactly, only the file gets smaller.") : "";
-  levelHint.hidden = !levelHint.textContent;
-};
-format.addEventListener("change", updateHint);
+const levels = [...level.options].map((option) => ({ option, name: option.text }));
+let inputs: ImageOut[] = [];
+
+/** Each level with its number; none for PNG, which has no quality to choose. */
+function showLevels(): void {
+  const target = format.value as ImageOut | "same";
+  const number = (option: HTMLOptionElement) => levelNumber(inputs, target, option.value as Level);
+  for (const { option, name } of levels) option.text = number(option) ? `${name} (${number(option)})` : name;
+  const lossless = !number(level.options[0]);
+  level.closest("label")!.hidden = lossless;
+  levelHint.hidden = !lossless;
+}
+format.addEventListener("change", showLevels);
+showLevels();
 
 mountTool({
   id: "compress-image",
   accepts: INPUTS,
   zipName: "compressed-images.zip",
   settings: () => ({ target: format.value as ImageOut | "same", level: level.value as Level, maxSide: Number(maxSide.value) }),
+  listChanged(files) {
+    inputs = files.map((file) => inputType(file.name));
+    showLevels();
+  },
   async check(file) {
     const { animation, cut } = await inspect(file);
     return cut ? cutNote() : animation ? stillNote() : "";
@@ -63,14 +74,5 @@ mountTool({
     if (light) return [{ name: file.name, blob: light, unchanged: true, caution: animation ? "" : caution }];
     return [{ name: renamed(file.name, plan.format), blob, partial: !!animation, caution }];
   },
-  finished(results) {
-    const first = results.find(({ outputs: [o] }) => !o.unchanged && !o.partial);
-    showCompare(
-      compare,
-      first?.file ?? null,
-      first?.outputs[0].blob ?? null,
-      first ? t("{name}: {before} → {after}", { name: first.file.name, before: formatSize(first.file.size), after: formatSize(first.outputs[0].blob.size) }) : "",
-    );
-  },
+  preview: (file, { blob, unchanged, partial }) => (unchanged || partial ? "" : t("{name}: {before} → {after}", { name: file.name, before: formatSize(file.size), after: formatSize(blob.size) })),
 });
-updateHint();

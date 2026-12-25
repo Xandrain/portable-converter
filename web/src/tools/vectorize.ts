@@ -1,6 +1,5 @@
 // Image to SVG (images/to-svg/).
 import wasmUrl from "@visioncortex/vtracer/pkg/vtracer_wasm_bg.wasm?url";
-import { showCompare } from "../toolkit/compare";
 import { formatSize, isCached, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import type { VectorizeRequest, VectorizeResult } from "./vectorize.worker";
 import { t } from "../i18n";
@@ -11,7 +10,6 @@ const style = $<HTMLSelectElement>("cmb-style");
 const detail = $<HTMLSelectElement>("cmb-detail");
 const curves = $<HTMLSelectElement>("cmb-curves");
 const size = $<HTMLSelectElement>("cmb-size");
-const compare = $("compare");
 
 /** vtracer options for the choices of the page. */
 export function vtracerOptions(s: { style: string; detail: string; curves: string }): Record<string, unknown> {
@@ -44,8 +42,5 @@ mountTool({
     const blob = new Blob([svg], { type: "image/svg+xml" });
     return [{ name: renamed(file.name, "svg"), blob, note: `SVG, ${formatSize(blob.size)}` }];
   },
-  finished(results) {
-    const first = results[0];
-    showCompare(compare, first?.file ?? null, first?.outputs[0].blob ?? null, first ? t("{name} and its SVG", { name: first.file.name }) : "");
-  },
+  preview: (file) => t("{name} and its SVG", { name: file.name }),
 });

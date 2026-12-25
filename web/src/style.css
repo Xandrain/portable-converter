@@ -1,4 +1,5 @@
-/* The converter page. Shared tokens, fonts and base styles: public/site.css. */
+/* The converter and the tool pages. Shared tokens, fonts and base styles: public/site.css.
+   What a phone shows otherwise is at the end. */
 
 .intro { padding-top: 36px; padding-bottom: 22px; }
 .lead { margin: 10px 0 0; max-width: 60ch; color: var(--muted); font-size: 1.05rem; }
@@ -28,6 +29,9 @@
 .for-touch { display: none; }
 @media (pointer: coarse) { .for-touch { display: inline; } .for-mouse { display: none; } }
 .accepted { margin: 10px 0 0; font-size: 0.88rem; color: var(--muted); }
+/* The button that chooses files says so when the list has some already. */
+.when-filled, .input:has(#table tbody tr) .when-empty { display: none; }
+.input:has(#table tbody tr) .when-filled { display: inline; }
 
 .note { color: var(--muted); font-size: 0.9rem; margin: 8px 0; }
 .error { color: var(--error); font-size: 0.9rem; margin: 8px 0; }
@@ -38,6 +42,12 @@
 #table thead { display: none; }
 #table:has(tbody tr) thead { display: table-header-group; }
 td.name { word-break: break-all; }
+/* The same name on one line, for a phone. */
+.cut { display: none; }
+/* A name that shows its file before and after (compress...). */
+.show { padding: 0; min-height: 0; font-weight: inherit; text-align: left; }
+.show[aria-pressed="true"] { font-weight: 600; }
+tr:has(.show) { cursor: pointer; }
 td .folder { color: var(--muted); font-size: 0.85rem; }
 td .link { font-size: 1rem; min-width: 28px; }
 .narrow { width: 3em; }
@@ -53,6 +63,9 @@ td .link { font-size: 1rem; min-width: 28px; }
 @media (max-width: 880px) { .controls { position: static; } }
 .group { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .group h2 { margin-bottom: 12px; }
+/* The title of settings that a phone folds: the button and the values chosen are for it only. */
+.fold-head .link, .fold-now, .when-open, [aria-expanded="true"] .when-closed { display: none; }
+[aria-expanded="true"] .when-open { display: inline; }
 .field { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 10px; }
 select, input:not([type]) {
   min-height: 36px; padding: 4px 8px; width: 100%; min-width: 0;
@@ -64,21 +77,36 @@ select, input:not([type]) {
 .dest .check { align-items: flex-start; }
 .dest input { margin-top: 3px; flex: none; }
 
-.actions { padding-top: 16px; display: grid; gap: 10px; }
-.actions progress {
-  appearance: none; width: 100%; height: 8px; border: none; border-radius: 2px;
-  background: var(--line); color: var(--accent); accent-color: var(--accent);
-}
-.actions progress::-webkit-progress-bar { background: var(--line); border-radius: 2px; }
-.actions progress::-webkit-progress-value { background: var(--accent); border-radius: 2px; }
-.actions progress::-moz-progress-bar { background: var(--accent); border-radius: 2px; }
-.eta { margin: -4px 0 0; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.summary { margin: 0; min-height: 1.5em; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The bar: the action, then its progress and Cancel, then the download (toolkit/bar.ts). */
+.actions { padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .action-buttons > * { flex: 1; min-height: 46px; font-size: 1.05rem; }
-/* Once the result is ready, Download is the main action and Convert steps back. */
-.action-buttons:has(#download:not([hidden])) :is(#btn-convert, #btn-run) { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
-
+/* Download is the main action once there is a result, until a setting changes. */
+.actions:not([data-changed]):has(#download:not([hidden])) #btn-run,
+.actions[data-changed] #download { background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
+.short { display: none; }
+/* On a computer what is said goes under the buttons, which then never move. */
+.state { order: 1; display: grid; gap: 8px; }
+.state > * { margin: 0; }
+.summary, .running { font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.summary.failed { color: var(--error); }
+.running { display: grid; gap: 6px; }
+.running p { margin: 0; display: flex; justify-content: space-between; gap: 12px; }
+#left { flex: none; }
+/* While it runs, the line above is for the eyes and the summary for screen readers. */
+.running:not([hidden]) + .summary { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+progress {
+  appearance: none; width: 100%; height: 8px; border: none; border-radius: 2px;
+  background: var(--line) no-repeat; color: var(--accent); accent-color: var(--accent);
+}
+progress::-webkit-progress-bar { background: none; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 2px; }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 2px; }
+/* How far is not known: a piece of the bar goes from one end to the other. */
+progress:indeterminate { background-image: linear-gradient(var(--accent), var(--accent)); background-size: 30% 100%; animation: searching 1.6s ease-in-out infinite alternate; }
+progress:indeterminate::-moz-progress-bar { background: none; }
+@keyframes searching { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { progress:indeterminate { background-image: none; } }
 
 /* The Windows app: one link under the Convert button. */
 .app-link { margin: 14px 0 0; font-size: 0.9rem; }
@@ -94,3 +122,88 @@ select, input:not([type]) {
 .conversions dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 10px 0 0; }
 .conversions dt { font-weight: 600; white-space: nowrap; }
 .conversions dd { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+
+/* ------------------------------------------------------------------ phones and narrow windows
+
+   One column: the files, the settings folded in one line, and the bar at the bottom of the
+   screen, always in view, with the one button that is useful now. */
+@media (max-width: 880px) {
+  .intro { padding-top: 22px; padding-bottom: 14px; }
+  .intro h1 { font-size: 1.8rem; }
+  .workspace { gap: 20px; }
+
+  /* One large button to choose the files; with files in the list, it only adds some. */
+  .drop { padding: 16px; }
+  .drop-title { display: none; }
+  .drop .row { flex-direction: column; gap: 4px; }
+  #btn-files { width: 100%; min-height: 52px; font-size: 1.1rem; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #btn-folder { min-height: 44px; border: none; background: none; color: var(--accent); }
+  .input:has(#table tbody tr) :is(.drop-note, .accepted) { display: none; }
+  .input:has(#table tbody tr) .drop { padding: 0; border: none; background: none; }
+  .input:has(#table tbody tr) .drop .row { flex-direction: row; }
+  .input:has(#table tbody tr) #btn-files { flex: 1; min-height: 44px; font-size: 1rem; background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
+
+  /* A file on two lines: its name, its middle cut out, then its size and what became of it. */
+  .files { margin-top: 20px; }
+  .files-head .link { min-height: 44px; margin: -8px 0; }
+  #table, #table tbody { display: block; }
+  #table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #table tr { display: block; position: relative; padding: 10px 52px 10px 0; border-bottom: 1px solid var(--line); }
+  #table tr:has(.row-buttons :nth-child(3)) { padding-right: 136px; }
+  #table tr:last-child { border-bottom: none; }
+  #table td { display: inline; padding: 0; border: none; }
+  #table td.name { display: block; }
+  .full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cut { display: flex; }
+  .cut > * { white-space: pre; }
+  .cut > :first-child { overflow: hidden; text-overflow: ellipsis; }
+  .cut > :last-child { flex: none; }
+  .said::before { content: " · "; color: var(--muted); font-weight: 400; }
+  .state-done > .said::before { content: " → "; }
+  #table .row-buttons { position: absolute; top: 4px; right: 0; display: flex; }
+  .row-buttons .link { min-width: 44px; min-height: 44px; }
+
+  /* The settings: a title, the values chosen, and all of them once opened. */
+  .controls { background: none; padding: 0; }
+  .group { padding: 10px 0; border-top: 1px solid var(--line); }
+  .fold-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .fold-head h2 { margin: 0; }
+  .fold-head .link { display: inline-flex; min-height: 32px; padding: 0; }
+  .fold-head .link::after { content: ""; position: absolute; inset: -10px 0; }
+  .fold-now { display: block; grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.95rem; color: var(--muted); }
+  #settings + .hint { margin: 8px 0 0; }
+  #settings { display: none; padding-top: 12px; }
+  .fold-head:has([aria-expanded="true"]) + #settings { display: block; }
+  .fold-head:has([aria-expanded="true"]) .fold-now { display: none; }
+  .field select, .field input:not([type="range"]) { min-height: 44px; }
+
+  /* Its height is in --bar: the end of the page and the field in use stay above it. */
+  html { scroll-padding-bottom: calc(var(--bar, 0px) + 16px); }
+  body { padding-bottom: var(--bar, 0px); }
+  .actions {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; gap: 0;
+    padding: 10px max(var(--edge), env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+    border-top: 1px solid var(--line-strong); background: var(--bg);
+  }
+  .state { order: 0; gap: 0; }
+  .state > :not([hidden], :empty) { margin-bottom: 8px; }
+  .summary, .running { color: var(--ink); }
+  .action-buttons > * { min-height: 48px; padding: 6px 10px; }
+  .actions[data-changed] #btn-run { flex-basis: 100%; }
+  /* Without a file there is nothing to do yet; once it is done, there is only the result to take. */
+  .workspace:has(#table tbody:empty) .actions, .actions:not([data-changed]):has(#download:not([hidden])) #btn-run { display: none; }
+  /* The keyboard is open: its own key starts the action. */
+  .actions.typing { visibility: hidden; }
+  .long { display: none; }
+  .short { display: inline; }
+}
+/* Room for one line: what is said on the left, the button on the right. */
+@media (min-width: 560px) and (max-width: 880px) {
+  .actions { flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; }
+  .state { flex: 1; }
+  .state > :not([hidden], :empty) { margin: 2px 0; }
+  .action-buttons { flex-wrap: nowrap; }
+  .action-buttons > * { flex: none; min-width: 150px; }
+}
+/* A page enlarged a lot leaves no height for a bar: it goes back under the settings. */
+@media (max-width: 880px) and (max-height: 239px) { .actions { position: static; padding: 16px 0 0; border: none; } }

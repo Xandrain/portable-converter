@@ -4,8 +4,15 @@ import { fileURLToPath } from "node:url";
 
 export const BASE = process.env.BASE ?? "http://localhost:4173";
 
+/** What a browser says of a file that is chosen: the system knows its type from its name. */
+const TYPES = {
+  avif: "image/avif", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", gif: "image/gif", jpg: "image/jpeg", md: "text/markdown",
+  mp3: "audio/mpeg", ogg: "audio/ogg", pdf: "application/pdf", png: "image/png", rtf: "application/rtf", svg: "image/svg+xml", tiff: "image/tiff",
+  wav: "audio/wav", webm: "video/webm", webp: "image/webp",
+}; // prettier-ignore
+
 // Given as bytes: Playwright does not pass a file whose path has non-ASCII characters.
-export const FX = (name) => ({ name, mimeType: "application/octet-stream", buffer: readFileSync(fileURLToPath(new URL("fixtures/", import.meta.url)) + name) });
+export const FX = (name) => ({ name, mimeType: TYPES[name.split(".").pop()] ?? "", buffer: readFileSync(fileURLToPath(new URL("fixtures/", import.meta.url)) + name) });
 
 /** Text of a French page, its no-break spaces read as spaces. */
 export const plain = (text) => text.replaceAll("\u00A0", " ").replaceAll("\u202F", " ").trim();

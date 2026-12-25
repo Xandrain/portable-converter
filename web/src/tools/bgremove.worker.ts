@@ -17,10 +17,14 @@ export type BgMessage =
 
 const post = (m: BgMessage) => (self as unknown as Worker).postMessage(m);
 
+/** The library refuses the other types (AVIF, GIF, BMP, or none), though the browser reads such an image once its type is not said. */
+const KNOWN = ["image/jpeg", "image/png", "image/webp"];
+const untyped = (file: Blob) => (KNOWN.includes(file.type) ? file : new Blob([file], { type: "application/octet-stream" }));
+
 self.onmessage = async (event: MessageEvent<BgRequest>) => {
   const { file, model } = event.data;
   try {
-    const blob = await removeBackground(file, {
+    const blob = await removeBackground(untyped(file), {
       publicPath: new URL(__BGREMOVAL_BASE__, self.location.origin).href,
       model: model === "small" ? "isnet_quint8" : "isnet_fp16",
       device: "cpu",

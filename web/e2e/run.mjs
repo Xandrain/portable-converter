@@ -76,6 +76,7 @@ const CASES = [
   ["remove-metadata", "images/remove-metadata/", ["photo-gps.jpg"], null, (r) => (!leaks(r.bytes).length ? "" : `left: ${leaks(r.bytes)}`)],
   ["remove-metadata motion photo", "images/remove-metadata/", ["motion.jpg"], null, (r) => (leaks(r.bytes).length || r.text.includes("ftyp") ? "second picture or video left" : says(r, /Also removed: a second picture and the video of the motion photo/))],
   ["remove-background", "images/remove-background/", ["alpha.png"], null, (r) => (r.head.startsWith("89504e47") ? "" : "not png")],
+  ["remove-background avif, gif", "images/remove-background/", ["animated.avif", "animated.gif"], null, (r) => (zipHead(r.head) ? says(r, /^PNG, [\d.]+ K?B$/) : "not two pictures")],
   ["merge", "pdf/merge/", ["three-pages.pdf", "one-page.pdf"], null, (r) => (pdfHead(r.head) ? "" : "not pdf")],
   ["split", "pdf/split/", ["three-pages.pdf"], null, (r) => (zipHead(r.head) || pdfHead(r.head) ? "" : "bad")],
   ["organize", "pdf/organize/", ["three-pages.pdf"], async (p) => { await p.waitForSelector("#pages canvas"); await p.click("#btn-rotate-all"); }, (r) => (pdfHead(r.head) ? "" : "not pdf")],

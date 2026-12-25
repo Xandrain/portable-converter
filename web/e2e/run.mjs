@@ -383,6 +383,14 @@ const PAGE_CASES = [
     const damaged = "Ce fichier est abîmé. Copiez-le ou téléchargez-le à nouveau, puis réessayez.";
     return rows[0] === damaged && rows[1].startsWith("PDF") && rows[2] === damaged ? "" : `${rows.join("|")} ${summary}`;
   }],
+  // A .csv made it wait forever for an answer, and a few files in a row left it without a thread.
+  ["from-office in a row", "pdf/from-office/", async (p) => {
+    const text = (name, content) => ({ name, mimeType: "text/plain", buffer: Buffer.from(content) });
+    const table = Array.from({ length: 3000 }, (_, i) => `${i};${i * 7};line ${i}`).join("\n");
+    const files = [1, 2, 3].flatMap((n) => [text(`table ${n}.csv`, table), text(`page ${n}.html`, `<h1>Page ${n}</h1>`), text(`notes ${n}.txt`, `Notes ${n}`)]);
+    const { summary } = await runTool(p, "pdf/from-office/", files);
+    return summary === "9 of 9 done." ? "" : summary;
+  }],
   ["from-office download, then Cancel", "pdf/from-office/", async (p) => {
     await p.addInitScript(() => delete Navigator.prototype.serviceWorker); // its requests are out of reach here
     const letter = [FX("letter.docx")];

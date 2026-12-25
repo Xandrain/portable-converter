@@ -14,6 +14,7 @@ import { t } from "../i18n";
 import { Told } from "../errors";
 import { Runner, Stuck } from "../worker";
 import { checkOfficeFile } from "./officeFile";
+import { readable } from "./officeTable";
 
 declare const __OFFICE_BASE__: string;
 declare const __OFFICE_WASM__: string;
@@ -74,6 +75,9 @@ export async function officeConvert(input: Blob, inputExt: string, outputExt: st
   const { password, status, signal } = options;
   const { damaged, text } = await checkOfficeFile(input);
   if (damaged) throw new Told(t("This file is damaged. Copy or download it again, then try once more."));
+  const given = await readable(input, inputExt);
+  if (!given) throw refused();
+  [input, inputExt] = given;
   if (unpacked.size < 2) status?.(t("Downloading LibreOffice…"));
   const [sofficeWasm, sofficeData] = await Promise.all([unpack(__OFFICE_WASM__, "application/wasm"), unpack(__OFFICE_DATA__, "application/octet-stream")]);
   const base = new URL(__OFFICE_BASE__, location.href).href;
@@ -98,7 +102,7 @@ export async function officeConvert(input: Blob, inputExt: string, outputExt: st
   }
 }
 
-const refused = (cause: string): Told => new Told(t("LibreOffice could not open this file: it may be damaged, protected by a password, or not what its extension says."), { cause });
+const refused = (cause?: string): Told => new Told(t("LibreOffice could not open this file: it may be damaged, protected by a password, or not what its extension says."), { cause });
 
 function result(m: Reply): Uint8Array | undefined {
   if (m.type === "result") return m.data;

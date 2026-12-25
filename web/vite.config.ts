@@ -165,6 +165,7 @@ function servedFiles(): Served[] {
     ...["lstm", "simd-lstm", "relaxedsimd-lstm"].map((v) => ({ url: `${OCR_BASE}core/tesseract-core-${v}.wasm.js`, file: nm(`tesseract.js-core/tesseract-core-${v}.wasm.js`), type: js })),
     ...OCR_LANGUAGES.map((l) => ({ url: `${OCR_BASE}lang/${l}.traineddata.gz`, file: nm(`@tesseract.js-data/${l}/4.0.0_best_int/${l}.traineddata.gz`), type: bin })),
     ...["soffice.js", "soffice.worker.js", "browser.worker.global.js"].map((f) => ({ url: OFFICE_BASE + f, file: nm(`@bentopdf/libreoffice-wasm/assets/${f}`), type: js })),
+    { url: OFFICE_BASE + "start.js", file: fileURLToPath(new URL("src/engines/office.start.js", import.meta.url)), type: js },
     ...bgRemoval(),
     ...pdfjs(),
     ...["model.json", "group1-shard1of1.bin"].map((f) => ({ url: BASIC_PITCH_BASE + f, file: nm(`@spotify/basic-pitch/model/${f}`), type: f.endsWith(".json") ? "application/json" : bin })),

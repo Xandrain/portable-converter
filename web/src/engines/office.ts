@@ -5,7 +5,8 @@
 //
 // soffice.wasm and soffice.data come gzipped from R2 (49 and 29 MB, 247 MB unpacked):
 // the page unpacks them into blob URLs, then the package's own worker
-// (browser.worker.global.js) loads LibreOffice and converts with LibreOfficeKit.
+// (browser.worker.global.js) loads LibreOffice, through office.start.js, and converts with
+// LibreOfficeKit.
 import { outputExtension } from "../formats";
 import { stem } from "../output";
 import { ConversionError, type Engine, type EngineContext, type OutputFile, type Task } from "./types";
@@ -86,7 +87,7 @@ function office(status?: (text: string) => void): Promise<Worker> {
     w.addEventListener("messageerror", dead);
     worker = w;
     const base = new URL(__OFFICE_BASE__, location.href).href;
-    await call(w, { type: "init", sofficeJs: `${base}soffice.js`, sofficeWasm: files.wasm, sofficeData: files.data, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false });
+    await call(w, { type: "init", sofficeJs: `${base}start.js`, sofficeWasm: files.wasm, sofficeData: files.data, sofficeWorkerJs: `${base}soffice.worker.js`, verbose: false });
     return w;
   })();
   starting.catch(stopOffice);

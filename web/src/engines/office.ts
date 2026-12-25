@@ -78,6 +78,7 @@ export async function officeConvert(input: Blob, inputExt: string, outputExt: st
   const given = await readable(input, inputExt);
   if (!given) throw refused();
   [input, inputExt] = given;
+  signal?.throwIfAborted();
   if (unpacked.size < 2) status?.(t("Downloading LibreOffice…"));
   const [sofficeWasm, sofficeData] = await Promise.all([unpack(__OFFICE_WASM__, "application/wasm"), unpack(__OFFICE_DATA__, "application/octet-stream")]);
   const base = new URL(__OFFICE_BASE__, location.href).href;
@@ -130,17 +131,20 @@ export const officeEngine: Engine = {
 
 /**
  * "pandoc+office": Markdown to PDF. Pandoc writes a DOCX, LibreOffice prints it, as in
- * the Windows app (adapters/pandoc.py MarkdownPdfAdapter).
+ * the Windows app (adapters/pandoc.py MarkdownPdfAdapter). `status`: as for officeConvert.
  */
+export async function markdownToPdf(task: Task, ctx: EngineContext, status?: (text: string) => void): Promise<OutputFile[]> {
+  status?.(t("Writing the document with Pandoc…"));
+  const { pandocEngine } = await import("./pandoc");
+  const [docx] = await pandocEngine.convert({ ...task, outputFormat: "docx" }, ctx);
+  ctx.progress(null);
+  const data = await officeConvert(docx.data, "docx", "pdf", { status, signal: ctx.signal });
+  return [{ name: stem(task.file.name) + ".pdf", data: new Blob([data as BlobPart]) }];
+}
+
 export const markdownPdfEngine: Engine = {
   id: "pandoc+office",
   label: "Pandoc + LibreOffice",
   concurrency: 1,
-  async convert(task: Task, ctx: EngineContext): Promise<OutputFile[]> {
-    const { pandocEngine } = await import("./pandoc");
-    const [docx] = await pandocEngine.convert({ ...task, outputFormat: "docx" }, ctx);
-    ctx.progress(null);
-    const data = await officeConvert(docx.data, "docx", "pdf", { signal: ctx.signal });
-    return [{ name: stem(task.file.name) + ".pdf", data: new Blob([data as BlobPart]) }];
-  },
+  convert: (task, ctx) => markdownToPdf(task, ctx),
 };

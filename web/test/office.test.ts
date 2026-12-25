@@ -217,6 +217,20 @@ describe("LibreOffice that does not answer", () => {
     expect(workers).toHaveLength(2);
   });
 
+  it("starts nothing after a Cancel during the download, and keeps what is downloaded", async () => {
+    const cancel = new AbortController();
+    const cancelled = convert(LETTER, cancel.signal);
+    cancel.abort();
+    await expect(cancelled).rejects.toHaveProperty("name", "AbortError");
+    expect([workers.length, status.length]).toEqual([0, 0]);
+    const late = new AbortController();
+    answer = () => (late.abort(), new Response("engine"));
+    await expect(convert(LETTER, late.signal)).rejects.toHaveProperty("name", "AbortError");
+    expect(workers).toHaveLength(0);
+    expect(await convert()).toHaveLength(3);
+    expect(requests).toBe(2);
+  });
+
   it("is downloaded again after a failure, without a new page", async () => {
     answer = () => new Response("", { status: 503 });
     const error = await convert().catch((e) => e);

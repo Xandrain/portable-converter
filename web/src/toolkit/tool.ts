@@ -9,6 +9,7 @@ import "../style.css";
 import "./tool.css";
 import type { InputFile } from "../files";
 import { BadSetting, FileErrors, friendlyError, isDownload } from "../errors";
+import { IOS, IOS_VERSION } from "../device";
 import { heavyNote, largeFileNote } from "../limits";
 import { rememberControls } from "../remember";
 import { identify } from "../sniff";
@@ -18,6 +19,7 @@ import { openPage } from "../open";
 import { keepOffline } from "../sw";
 import { TOOLS } from "../tools";
 import { sizeText, t, tn } from "../i18n";
+import { shown } from "../picture";
 import { orCancelled } from "../worker";
 import { mountBar } from "./bar";
 import { showCompare } from "./compare";
@@ -112,7 +114,9 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   };
   const bar = mountBar(() => void run(), () => cancel.abort());
   const fold = mountFold();
-  ui.pickFiles.accept = spec.accepts.map((e) => "." + e).join(",");
+  // Before iOS 17, Safari does not read HEIC: when it is not in this list, the iPhone gives a JPEG.
+  const oldIphone = IOS && IOS_VERSION < 17;
+  ui.pickFiles.accept = spec.accepts.filter((e) => !oldIphone || !e.startsWith("hei")).map((e) => "." + e).join(",");
   if (spec.single) ui.pickFiles.multiple = false;
 
   let entries: Entry[] = [];
@@ -239,10 +243,14 @@ export function mountTool<S>(spec: ToolSpec<S>): { entries: () => File[]; refres
   /** What to say under a file and its result shown side by side, "" when there is nothing to compare. */
   const caption = ({ file, outputs }: Entry) => (outputs?.length && ui.compare && spec.preview?.(file, outputs[0])) || "";
 
+  let compared: Entry | undefined;
+
   function compare(entry?: Entry): void {
     if (!ui.compare) return;
+    compared = entry;
     const text = entry && caption(entry);
-    showCompare(ui.compare, text ? entry.file : null, text ? entry.outputs![0].blob : null, text);
+    if (!text) showCompare(ui.compare, null, null);
+    else void shown(entry.file).then((before) => compared === entry && showCompare(ui.compare!, before, entry.outputs![0].blob, text));
     for (const e of entries) e.row.querySelector(".show")?.setAttribute("aria-pressed", String(e === entry));
   }
 

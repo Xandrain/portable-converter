@@ -10,6 +10,7 @@ import { rememberTool } from "../recent";
 import { openPage } from "../open";
 import { keepOffline } from "../sw";
 import { t } from "../i18n";
+import { bitmapOf } from "../picture";
 import { contrast, parseHex, simulateColor, simulatePixels, toHex, type Deficiency } from "./colorVision";
 
 openPage();
@@ -43,7 +44,7 @@ const MAX_PIXELS = 24_000_000;
 async function open(file: File): Promise<void> {
   try {
     show(t("Reading {name}…", { name: file.name }));
-    const bitmap = await createImageBitmap(file);
+    const bitmap = await bitmapOf(file);
     const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (bitmap.width * bitmap.height)));
     const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
     const ctx = canvas.getContext("2d")!;

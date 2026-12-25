@@ -23,6 +23,7 @@ Ce fichier est mis à jour à chaque étape.
 | Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés | En ligne depuis le 25 déc. |
 | Audit de décembre et lot 1 des corrections | Audit complet de `/tools` (24 déc., rapport tenu hors du dépôt), puis premier lot de corrections : scans blancs, position GPS cachée, messages, transcription, recherche de l'accueil, PDF | En ligne depuis le 25 déc. |
 | Lot 2, barre d'action sur téléphone | L'action, sa progression et le téléchargement restent en bas de l'écran du téléphone, dans tous les outils à fichiers ; le convertisseur attend qu'on télécharge et ne montre que les réglages utiles | En ligne depuis le 25 déc. |
+| Lot 2, photos HEIC et AVIF | Un lecteur d'images commun : les huit outils d'images ouvrent les photos d'iPhone (HEIC) et les AVIF ; le convertisseur accepte aussi AVIF et PSD | Prêt sur sa branche, pas en ligne : attend ton accord |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
@@ -304,6 +305,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
+- **25 déc. 2026** : lot 2 de l'audit, deuxième chantier : les photos HEIC et AVIF dans tous les outils d'images, prêt et testé sur sa branche, voir « Lot 2, photos HEIC et AVIF ».
 - **25 déc. 2026** : lot 2 de l'audit, premier chantier : la barre d'action sur téléphone, mise en ligne avec l'accord d'Alexandre, voir « Lot 2, barre d'action sur téléphone ».
 - **25 déc. 2026** : réparation pour Safari, mise en ligne avec l'accord d'Alexandre. Un fichier ajouté n'apparaissait pas dans la liste, ni son état, ni ses erreurs : Safari ne remarque pas qu'une liste vide se remplit quand une règle de style s'écrit `:has(:empty)` ([défaut connu](https://bugs.webkit.org/show_bug.cgi?id=239868)). Vu et corrigé dans WebKitGTK 2.52, le moteur de Safari sous Linux. Un test empêche ce défaut de revenir.
 - **25 déc. 2026** : premier usage d'un outil accéléré (cache hors ligne après le moteur), mis en ligne avec l'accord d'Alexandre et mesuré sur haineaux.com, voir « Mentions juridiques et stockage ».
@@ -401,3 +403,23 @@ Premier chantier du lot 2 (point 9 du plan de l'audit), en ligne depuis le 25 d�
 - **Contrôles du 25 décembre** : 370 tests unitaires, et 108 contrôles dans le navigateur sur chacun des quatre écrans simulés (ordinateur, iPhone SE, iPhone 15, Pixel 7), tous réussis. Chaque outil essayé doit montrer l'action, la progression, Annuler et Télécharger sans défiler. Les 20 outils et le convertisseur sont aussi passés dans Firefox 162 et dans WebKitGTK 2.52, le moteur de Safari sous Linux, où LibreOffice et la lecture de la vidéo d'essai manquent. Pas encore essayé sur un vrai téléphone.
 - **Après la mise en ligne** : les 907 fichiers publiés sont ceux de la version testée. Contrôles refaits sur haineaux.com, tous réussis : Compresser une image et la barre de chaque outil en iPhone SE simulé, Fusionner et le convertisseur en Pixel 7 simulé, Supprimer l'arrière-plan sur ordinateur, deux pages dans WebKitGTK. Une personne qui avait l'ancienne version reçoit la nouvelle, et elle marche hors ligne (essayé avec les deux versions sur une même adresse locale).
 - **Limites connues** : en TIFF, « Garder les métadonnées » garde l'XMP et l'IPTC mais pas l'EXIF (appareil, date, position), comme avant. Un ICO n'a aucun réglage, ses tailles sont fixes.
+
+## Lot 2, photos HEIC et AVIF
+
+Deuxième chantier du lot 2 (point 10 du plan de l'audit). Prêt et testé sur sa branche, pas encore en ligne.
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Ouvrir une photo d'iPhone (HEIC) | Seul le convertisseur l'ouvrait ; les autres outils l'ignoraient | Compresser, Supprimer l'arrière-plan, Image en SVG, Supprimer les métadonnées, Images vers PDF, OCR, Vérifier les couleurs et Décrire une image l'ouvrent |
+| Lecteur d'images | Chaque outil avait le sien | Un seul, `web/src/picture.ts` : le navigateur d'abord, puis ImageMagick (5 Mo, au premier fichier qui en a besoin), un fichier à la fois pour ménager la mémoire |
+| Supprimer les métadonnées | JPEG, PNG, WebP | Aussi HEIC, rendu en JPEG et dit dans le résultat, et AVIF, nettoyé sans être recompressé |
+| Compresser, « Format d'origine » | HEIC refusé | Un HEIC devient un JPEG, et la page le dit |
+| Décrire une image | Le modèle (282 Mo) se chargeait avant de savoir si l'image s'ouvre | L'image est ouverte d'abord |
+| Convertisseur | Ni AVIF ni PSD en entrée | Les deux, sans nouvelle page par paire (`"pages": false` dans `spec/routes.json`) |
+| Images vers PDF | Un AVIF entrait en PNG | Un AVIF sans transparence entre en JPEG : 0,44 Mo au lieu de 4,14 pour la photo d'essai |
+
+- **Rien ne change pour les autres fichiers** : JPEG, PNG, WebP et AVIF d'essai compressés avec l'ancienne et la nouvelle version donnent les mêmes octets.
+- **Couleurs et sens** : une photo en Display P3 est convertie correctement, et droite une seule fois. Supprimer les métadonnées garde le profil P3 quand la case est cochée.
+- **Mesures en simulation** : une photo HEIC de 12 mégapixels se compresse en 3,9 s (1,5 s pour un JPEG de même taille), de 2,34 Mo à 988 Ko. Mémoire du navigateur en Pixel 7 : 568 Mo, contre 461 pour un JPEG.
+- **Contrôles du 25 décembre** : 371 tests unitaires, et 120 contrôles dans le navigateur sur chacun des quatre écrans simulés (ordinateur, iPhone SE, iPhone 15, Pixel 7), tous réussis. Les outils d'images et le convertisseur sont aussi passés dans Firefox et dans WebKitGTK, le moteur de Safari sous Linux.
+- **Limites connues** : pas encore essayé sur un vrai téléphone, ni avec la lecture HEIC propre à Safari (ImageMagick prend le relais si elle échoue). Les photos d'essai sont construites comme celles d'un iPhone, pas prises avec. Une photo de 48 mégapixels demande 1,35 Go de mémoire : elle peut échouer sur un petit téléphone Android.

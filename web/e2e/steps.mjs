@@ -6,8 +6,8 @@ export const BASE = process.env.BASE ?? "http://localhost:4173";
 
 /** What a browser says of a file that is chosen: the system knows its type from its name. */
 const TYPES = {
-  avif: "image/avif", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", gif: "image/gif", jpg: "image/jpeg", md: "text/markdown",
-  mp3: "audio/mpeg", ogg: "audio/ogg", pdf: "application/pdf", png: "image/png", rtf: "application/rtf", svg: "image/svg+xml", tiff: "image/tiff",
+  avif: "image/avif", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", gif: "image/gif", heic: "image/heic", jpg: "image/jpeg", md: "text/markdown",
+  mp3: "audio/mpeg", ogg: "audio/ogg", pdf: "application/pdf", png: "image/png", psd: "", rtf: "application/rtf", svg: "image/svg+xml", tiff: "image/tiff",
   wav: "audio/wav", webm: "video/webm", webp: "image/webp",
 }; // prettier-ignore
 

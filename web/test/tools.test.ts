@@ -8,11 +8,12 @@ import { FR_PAGES } from "../i18n/fr-pages.mjs";
 import { frenchTypography } from "../shared/i18n.mjs";
 import { pairFromPath, pairPath } from "../shared/pairs.mjs";
 import { ConversionMatrix, loadRules } from "../src/matrix";
+import { RULES } from "../src/spec";
 import { GROUPS, PAIRS, search, TOOLS, tokens } from "../src/tools";
 
 describe("conversion pages", () => {
-  it("one page per web conversion, each with a route", () => {
-    const matrix = new ConversionMatrix(loadRules("web"));
+  it("one page per web conversion, each with a route, but for the rules that want none", () => {
+    const matrix = new ConversionMatrix(loadRules("web", RULES.filter((rule) => rule.pages !== false)));
     const expected = matrix.knownInputs().flatMap((i) => matrix.outputsFor(i).filter((o) => o !== i).map((o) => `${i}>${o}`));
     expect(PAIRS.map((p) => `${p.input}>${p.output}`).sort()).toEqual(expected.sort());
   });
@@ -55,7 +56,13 @@ describe("search", () => {
   it("one format lists its conversions, inputs first", () => {
     const found = search("heic", 20).map((r) => r.path);
     expect(found.length).toBeGreaterThan(1);
-    expect(found[0]).toMatch(/\/heic-to-/);
+    expect(found[0]).toBe("/tools/converters/heic-to-jpg/");
+  });
+
+  it("a conversion without a page opens the converter, with the format chosen", () => {
+    expect(paths("avif to png")[0]).toBe("/tools/converters/?to=png");
+    expect(paths("psd en jpg")[0]).toBe("/tools/converters/?to=jpg");
+    expect(paths("psd")).toEqual(["/tools/converters/"]);
   });
 
   it("ignores filler words and finds nothing for nonsense", () => {

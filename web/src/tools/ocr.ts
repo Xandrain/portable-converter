@@ -9,7 +9,7 @@ import { stem } from "../output";
 import { extensionOf, isCached, mountTool, type Progress, type ToolOutput } from "../toolkit/tool";
 import { pdfBlob, runQpdf } from "./qpdf";
 import { tiffPages } from "../tiff";
-import { isTiff, readTiff } from "./tiff";
+import { asJpeg, isHeif, isTiff, readPages } from "../picture";
 import { LANG, t, tn } from "../i18n";
 import { BadSetting, NO_SCRIPT, Told, unreadable } from "../errors";
 import { PDF_RESOURCES } from "../pdfjs";
@@ -92,7 +92,7 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 mountTool({
   id: "ocr",
-  accepts: ["pdf", "jpg", "jpeg", "jpe", "jfif", "png", "webp", "bmp", "gif", "tif", "tiff"],
+  accepts: ["pdf", "jpg", "jpeg", "jpe", "jfif", "png", "webp", "bmp", "gif", "heic", "heif", "avif", "tif", "tiff"],
   zipName: "ocr.zip",
   totals: false,
   engine: { size: "about 10 MB", cached: () => isCached(new URL(`${__OCR_BASE__}worker.min.js`, location.href).href) },
@@ -117,12 +117,13 @@ mountTool({
     const isPdf = extensionOf(file.name) === "pdf";
     if (isPdf) await renderPages(file, (png, index, count) => read(png, index, count, { pdfTextOnly: true }));
     else {
-      const tiff = isTiff(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
+      const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      const tiff = isTiff(head);
       // Tesseract reads one picture by itself. ImageMagick, a large download, is for the TIFFs of
       // several pages, and for those that Tesseract refuses.
-      if (!tiff) await read(file, 0, 1);
+      if (!tiff) await read(isHeif(head) ? new Blob([(await asJpeg(file)) as BlobPart], { type: "image/jpeg" }) : file, 0, 1);
       else if (tiffPages(new Uint8Array(await file.arrayBuffer())).join() === "0") await read(file, 0, 1).catch(() => {});
-      if (!texts.length) for await (const { picture, index, count } of readTiff(file, "TIFF")) await read(new Blob([picture as BlobPart]), index, count);
+      if (!texts.length) for await (const { picture, index, count } of readPages(file, "TIFF")) await read(new Blob([picture as BlobPart]), index, count);
     }
     const found = tn(words(texts.join(" ")), "{n} word found", "{n} words found");
     const note = isPdf || texts.length > 1 ? `${tn(texts.length, "{n} page", "{n} pages")}, ${found}` : found;

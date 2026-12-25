@@ -292,7 +292,95 @@ const wrongTurns = (lang) => async (p) => {
 };
 const OFFLINE = "Cet outil n’est pas encore sur cet appareil. Connectez-vous une fois à internet : il marchera ensuite hors ligne.";
 
+/**
+ * iphone.heic in a result: upright (480 x 640, red above, green on the left, blue on the right),
+ * in its own colours, and nothing left of the phone nor of the place.
+ */
+const likeIphone = async (p, bytes, type) => {
+  const told = ["Apple", "iPhone 15", "2026:07:14"].filter((s) => Buffer.from(bytes).includes(s));
+  if (told.length) return `metadata left: ${told}`;
+  const { size, colours } = await p.evaluate(async ([bytes, type]) => {
+    const image = Object.assign(new Image(), { src: URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type })) });
+    await image.decode();
+    const bitmap = await createImageBitmap(image);
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d");
+    context.drawImage(bitmap, 0, 0);
+    const at = (x, y) => [...context.getImageData(bitmap.width * x, bitmap.height * y, 1, 1).data].slice(0, 3);
+    return { size: `${bitmap.width}x${bitmap.height}`, colours: [at(0.5, 0.1), at(0.2, 0.7), at(0.8, 0.7)] };
+  }, [[...bytes], type]);
+  const near = colours.every((c, i) => c.every((v, j) => Math.abs(v - (i === j ? 255 : 0)) < 24));
+  return size === "480x640" && near ? "" : `${size} ${colours.join(" / ")}`;
+};
+const heicTool = (path, type, setup) => async (p) => {
+  const { bytes, rows } = await runTool(p, path, [FX("iphone.heic")], setup && (() => setup(p)));
+  return bytes ? likeIphone(p, bytes, type) : `no result: ${rows}`;
+};
+
 const PAGE_CASES = [
+  ["heic compress", "images/compress/", heicTool("images/compress/", "image/jpeg", async (p) => { if (!(await p.locator("#heic-hint").evaluate((e) => !e.hidden))) throw new Error("the change of format is not told"); })],
+  ["heic compress compared", "images/compress/", async (p) => {
+    const { summary } = await runTool(p, "images/compress/", [FX("iphone.heic"), FX("photo-gps.jpg")]);
+    await p.waitForSelector("#compare:not([hidden]) img");
+    const seen = await p.$$eval("#compare img", (all) => Promise.all(all.map((i) => i.decode().then(() => i.naturalHeight, () => 0))));
+    return seen.join() === "640,640" ? "" : `${summary} ${seen}`;
+  }],
+  ["heic to-svg", "images/to-svg/", heicTool("images/to-svg/", "image/svg+xml")],
+  ["heic remove-metadata", "images/remove-metadata/", async (p) => {
+    const { bytes, rows } = await runTool(p, "images/remove-metadata/", [FX("iphone.heic")]);
+    if (!/^Saved as a JPEG\. Removed: GPS position, camera \(Apple iPhone 15 Pro\)/.test(rows[0])) return rows[0];
+    return bytes.includes("ICC_PROFILE") ? likeIphone(p, bytes, "image/jpeg") : "no colour profile";
+  }],
+  ["avif remove-metadata", "images/remove-metadata/", async (p) => {
+    const { bytes, rows } = await runTool(p, "images/remove-metadata/", [FX("light-gps.avif")]);
+    return bytes && /^Removed: /.test(rows[0]) && !leaks(bytes).length && bytes.includes("ftypavif") ? "" : rows[0];
+  }],
+  ["heic remove-background", "images/remove-background/", async (p) => {
+    const { bytes, rows } = await runTool(p, "images/remove-background/", [FX("iphone.heic")]);
+    return bytes?.readUInt32BE(16) === 480 && bytes.readUInt32BE(20) === 640 ? "" : rows[0];
+  }],
+  ["heic from-images", "pdf/from-images/", async (p) => {
+    const { bytes, rows } = await runTool(p, "pdf/from-images/", [FX("iphone.heic"), FX("light-gps.avif"), FX("photo-gps.jpg")]);
+    if (!bytes) return rows.join();
+    const n = pdfText({ text: bytes.toString("latin1") }).split("DCTDecode").length - 1;
+    const start = bytes.indexOf("ffd8ff", 0, "hex");
+    return n === 3 ? likeIphone(p, bytes.subarray(start, bytes.indexOf("endstream", start)), "image/jpeg") : `${n} JPEGs`;
+  }],
+  ["heic ocr", "pdf/ocr/", async (p) => {
+    const { bytes, rows } = await runTool(p, "pdf/ocr/", [FX("scan.heic")], async () => { await unfold(p); await p.selectOption("#cmb-output", "txt"); });
+    const wanted = await runTool(p, "pdf/ocr/", [FX("scan.png")], async () => { await unfold(p); await p.selectOption("#cmb-output", "txt"); });
+    return bytes?.toString().trim() && bytes.equals(wanted.bytes) ? "" : `${rows[0]}: ${bytes}`;
+  }],
+  ["heic color vision", "accessibility/color-vision/", async (p) => {
+    await p.setInputFiles("#pick-file", FX("iphone.heic"));
+    await p.waitForFunction(() => document.querySelectorAll("canvas").length >= 5);
+    return p.$eval("canvas", (c) => (c.width === 480 && c.height === 640 ? "" : `${c.width}x${c.height}`));
+  }],
+  // The model is only asked for once the picture opens; and the picture is shown.
+  ["heic alt text", "accessibility/alt-text/", async (p) => {
+    const asked = [];
+    await p.context().route(/\/models\//, (r) => { asked.push(r.request().url()); return r.abort(); });
+    const end = () => p.waitForFunction(() => document.getElementById("btn-cancel").hidden && document.getElementById("summary").textContent);
+    await p.setInputFiles("#pick-file", FX("corrupt.jpg"));
+    await end();
+    if (asked.length) return "the model was asked for a damaged file";
+    if (!/This image cannot be read/.test(await p.textContent("#summary"))) return p.textContent("#summary");
+    await p.reload({ waitUntil: "networkidle" });
+    await p.setInputFiles("#pick-file", FX("iphone.heic"));
+    await end();
+    if (!asked.length) return "the model was not asked for";
+    return p.$eval("#results img", (i) => (i.naturalHeight === 640 ? "" : "the picture is not shown"));
+  }],
+  ["convert heic->jpg, metadata kept", "converters/heic-to-jpg/", async (p) => {
+    const { bytes, rows } = await runTool(p, "converters/heic-to-jpg/", [FX("iphone.heic")], async () => { await unfold(p); await p.check("#chk-meta"); });
+    if (!bytes?.includes("iPhone 15")) return `metadata lost: ${rows}`;
+    // Upright once, not twice.
+    return likeIphone(p, Buffer.from(bytes.toString("latin1").replaceAll("Apple", "xxxxx").replaceAll("iPhone 15", "xxxxxxxxx").replaceAll("2026:07:14", "xxxxxxxxxx"), "latin1"), "image/jpeg");
+  }],
+  ["convert avif, psd", "converters/?to=png", async (p) => {
+    const { bytes, rows } = await runTool(p, "converters/?to=png", [FX("light-gps.avif"), FX("alpha.psd")]);
+    return bytes && rows.every((r) => /^PNG, [\d.]+ K?B$/.test(r)) ? "" : rows.join();
+  }],
   ["transcribe mute video", "media/transcribe/", async (p) => {
     const { rows } = await transcribe(p, "mute.webm");
     return rows[0] === "This file has no audio track that can be read." ? "" : rows[0];
@@ -557,6 +645,7 @@ const PAGE_CASES = [
     };
     for (const [name, content, wanted] of [
       ["animated.avif", FX("animated.avif"), ["images/compress/", "images/remove-background/", "pdf/from-images/", "accessibility/alt-text/"]],
+      ["iphone.heic", FX("iphone.heic"), ["images/compress/", "images/remove-metadata/", "pdf/from-images/", "pdf/ocr/"]],
       ["pages.tiff", FX("pages.tiff"), ["pdf/ocr/", "pdf/from-images/"]],
       ["valse.musicxml", "<?xml version='1.0'?><score-partwise/>", ["music/score-viewer/"]],
       ["piano.mid", "MThd", ["music/improvisation/"]],

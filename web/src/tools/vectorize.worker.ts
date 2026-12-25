@@ -1,4 +1,4 @@
-// Image to SVG: the browser decodes the picture, vtracer (visioncortex, MIT or
+// Image to SVG: vtracer (visioncortex, MIT or
 // Apache-2.0) traces its colour areas into SVG paths.
 import wasmUrl from "@visioncortex/vtracer/pkg/vtracer_wasm_bg.wasm?url";
 import { instantiate } from "vtracer-glue";
@@ -6,7 +6,7 @@ import { fitInside } from "./compressPlan";
 import { reason } from "../download";
 
 export interface VectorizeRequest {
-  file: Blob;
+  bitmap: ImageBitmap;
   maxSide: number;
   options: Record<string, unknown>;
 }
@@ -15,10 +15,9 @@ export type VectorizeResult = { ok: true; svg: string } | { ok: false; error: st
 let vtracer: ReturnType<typeof instantiate> | null = null;
 
 self.onmessage = async (event: MessageEvent<VectorizeRequest>) => {
-  const { file, maxSide, options } = event.data;
+  const { bitmap, maxSide, options } = event.data;
   try {
     vtracer ??= instantiate(await (await fetch(wasmUrl)).arrayBuffer());
-    const bitmap = await createImageBitmap(file);
     const { width, height } = fitInside(bitmap.width, bitmap.height, maxSide);
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext("2d")!;

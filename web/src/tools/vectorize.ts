@@ -3,6 +3,7 @@ import wasmUrl from "@visioncortex/vtracer/pkg/vtracer_wasm_bg.wasm?url";
 import { formatSize, isCached, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import type { VectorizeRequest, VectorizeResult } from "./vectorize.worker";
 import { t } from "../i18n";
+import { bitmapOf } from "../picture";
 import { Runner } from "../worker";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,7 +28,7 @@ const tracer = new Runner<VectorizeRequest, VectorizeResult>(
 
 mountTool({
   id: "image-to-svg",
-  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "avif"],
+  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "heic", "heif", "avif"],
   zipName: "svg.zip",
   engine: { size: "0.7 MB", cached: () => isCached(new URL(wasmUrl, location.href).href) },
   totals: false,
@@ -38,7 +39,8 @@ mountTool({
       if (!m.ok) throw new Error(m.error);
       return m.svg;
     };
-    const svg = await tracer.run({ file, maxSide: s.maxSide, options: vtracerOptions(s) }, read, { signal });
+    const bitmap = await bitmapOf(file);
+    const svg = await tracer.run({ bitmap, maxSide: s.maxSide, options: vtracerOptions(s) }, read, { signal, transfer: [bitmap] });
     const blob = new Blob([svg], { type: "image/svg+xml" });
     return [{ name: renamed(file.name, "svg"), blob, note: `SVG, ${formatSize(blob.size)}` }];
   },

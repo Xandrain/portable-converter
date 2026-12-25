@@ -18,6 +18,8 @@ export interface Rule {
   outputs: string[];
   engines: { desktop: string | null; web: string | null };
   same_format?: boolean;
+  /** false: no page of its own for each conversion (shared/pairs.mjs). */
+  pages?: boolean;
 }
 
 export interface Choice<T extends string | number = string> {

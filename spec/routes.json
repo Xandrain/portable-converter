@@ -6,6 +6,12 @@
       "engines": {"desktop": "magick", "web": "image"}
     },
     {
+      "inputs": ["avif", "psd"],
+      "outputs": ["jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "pdf"],
+      "engines": {"desktop": null, "web": "image"},
+      "pages": false
+    },
+    {
       "inputs": ["gif"],
       "outputs": ["mp4", "webm"],
       "engines": {"desktop": "ffmpeg", "web": "media"}

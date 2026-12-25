@@ -21,3 +21,13 @@ Journal des changements du site qui touchent, ou pourraient toucher, l'applicati
 ## Écrit par une IA ?, décembre 2026 (branche `claude/project-thread-g2di7y`)
 
 **Code partagé modifié : aucun.** Page web de liens seulement (`web/src/text/aiCheck.ts`). L'app n'a pas d'équivalent.
+
+## Photos HEIC et AVIF partout, décembre 2026
+
+**Code partagé modifié : `spec/`.** `src/` (Python) est inchangé.
+
+| Changement | Fichier | Effet sur l'app |
+|---|---|---|
+| Formats `avif` et `psd` ajoutés, en entrée seulement | `spec/formats.json` | Aucun pour l'instant : leur conversion a `"desktop": null`. Pour les accepter dans l'app, donner un moteur à cette règle (ImageMagick lit les deux) |
+| Clé `"pages": false` sur une conversion : pas de page par paire sur le site | `spec/routes.json`, `spec/README.md` | Propre au site, à ignorer côté Python |
+| Cas d'essai de la matrice régénérés | `spec/cases/matrix.json`, `tools/spec_cases.py` | Les tests Python `test_matrix` et `test_spec` passent |

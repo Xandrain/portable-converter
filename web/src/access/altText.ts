@@ -19,6 +19,7 @@ import { friendlyError } from "../errors";
 import { Runner } from "../worker";
 import { t } from "../i18n";
 import { heavyNote } from "../limits";
+import { readable, shown } from "../picture";
 import type { DescribeMessage, DescribeRequest } from "./describe.worker";
 
 declare const __MODELS__: string;
@@ -34,6 +35,7 @@ const bar = mountBar(saveAll, () => cancel.abort());
 
 interface Item {
   file: File;
+  img: HTMLImageElement;
   description: HTMLTextAreaElement;
   text: HTMLTextAreaElement;
 }
@@ -76,7 +78,11 @@ async function describeAll(): Promise<void> {
     };
     item.description.placeholder = t("Looking…");
     try {
-      const job = { id: nextId++, image: item.file, repo: FLORENCE.repo, revision: FLORENCE.revision, task: task.value, ocr: ocr.checked };
+      // Before the model is downloaded: a file that does not open needs none.
+      await readable(item.file);
+      const image = await shown(item.file);
+      if (image !== item.file) show(item.img, image);
+      const job = { id: nextId++, image, repo: FLORENCE.repo, revision: FLORENCE.revision, task: task.value, ocr: ocr.checked };
       const { description, text } = await florence.run(job, read, { signal });
       item.description.value = description;
       item.text.value = text;
@@ -100,14 +106,18 @@ function showSave(): void {
 }
 results.addEventListener("input", showSave);
 
+function show(img: HTMLImageElement, picture: Blob): void {
+  const url = URL.createObjectURL(picture);
+  img.src = url;
+  img.onload = () => setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function add(file: File): void {
-  if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif|avif|bmp)$/i.test(file.name)) return;
+  if (!file.type.startsWith("image/") && !/\.(jpe?g|png|webp|gif|hei[cf]|avif|bmp)$/i.test(file.name)) return;
   const li = document.createElement("li");
   const img = document.createElement("img");
-  const url = URL.createObjectURL(file);
-  img.src = url;
   img.alt = "";
-  img.onload = () => setTimeout(() => URL.revokeObjectURL(url), 1000);
+  show(img, file);
   const body = document.createElement("div");
   const name = Object.assign(document.createElement("p"), { className: "file-name", textContent: file.name });
   const description = Object.assign(document.createElement("textarea"), { rows: 3, className: "alt-text" });
@@ -126,7 +136,7 @@ function add(file: File): void {
   body.append(name, descLabel, textLabel, copy);
   li.append(img, body);
   results.append(li);
-  const item = { file, description, text };
+  const item = { file, img, description, text };
   items.push(item);
   queue.push(item);
 }

@@ -19,17 +19,19 @@ export const pairTitle = (input, output, lang = "en") =>
 export const pairPath = (input, output) => `/tools/converters/${formatSlug(input)}-to-${formatSlug(output)}/`;
 
 /**
- * Every pair, in the display order of formats.json (inputs, then outputs).
+ * Every pair with a page, in the display order of formats.json (inputs, then outputs); or,
+ * with `paged` false, those of the rules with `"pages": false`, that the converter does
+ * without a page of their own.
  * @param {{ formats: { id: string, family: string }[] }} formats spec/formats.json
- * @param {{ rules: { inputs: string[], outputs: string[], engines: { web: string | null } }[] }} routes spec/routes.json
+ * @param {{ rules: { inputs: string[], outputs: string[], engines: { web: string | null }, pages?: boolean }[] }} routes spec/routes.json
  */
-export function webPairs(formats, routes) {
+export function webPairs(formats, routes, paged = true) {
   const order = new Map(formats.formats.map((f, i) => [f.id, i]));
   const family = new Map(formats.formats.map((f) => [f.id, f.family]));
   const seen = new Set();
   const pairs = [];
   for (const rule of routes.rules) {
-    if (!rule.engines.web) continue;
+    if (!rule.engines.web || (rule.pages !== false) !== paged) continue;
     for (const input of rule.inputs) {
       for (const output of rule.outputs) {
         const key = `${input}>${output}`;

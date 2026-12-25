@@ -13,6 +13,7 @@ export function sniffBytes(b: Uint8Array): string | null {
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
   if (ascii(b, 0, "\x89PNG")) return "png";
   if (ascii(b, 0, "GIF8")) return "gif";
+  if (ascii(b, 0, "8BPS")) return "psd";
   if (ascii(b, 0, "%PDF")) return "pdf";
   if (ascii(b, 0, "RIFF")) {
     if (ascii(b, 8, "WEBP")) return "webp";
@@ -25,10 +26,11 @@ export function sniffBytes(b: Uint8Array): string | null {
   if (b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0) return "ico";
   if (ascii(b, 4, "ftyp")) {
     const brand = String.fromCharCode(...b.slice(8, 12));
+    // "mif1" is said of any picture: the other names of the file tell which kind.
+    if (/^(avif|avis)$/.test(brand) || (/^m[is]f1$/.test(brand) && /avi[fs]/.test(String.fromCharCode(...b.slice(16, Math.min(b[3], 64)))))) return "avif";
     if (/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(brand)) return "heic";
     if (brand === "qt  ") return "mov";
     if (/^M4A /.test(brand)) return "aac";
-    if (/^(avif|avis)$/.test(brand)) return null; // no AVIF input format in the spec
     return "mp4";
   }
   if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {

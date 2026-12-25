@@ -1,14 +1,15 @@
 // Images to PDF (pdf/from-images/): one page per image, in the order of the list.
 // JPEGs go in as they are (no new compression), turned in the page if they must be; PNGs
-// too; other formats are drawn by the browser and stored as PNG. A TIFF gives one page per
-// page (tiff.ts).
+// too. HEIC and AVIF photos become JPEGs, which are far lighter than PNGs; other formats are
+// drawn by the browser and stored as PNG. A TIFF gives one page per page (picture.ts).
 import { concatTransformationMatrix, drawObject, PDFDocument, popGraphicsState, pushGraphicsState } from "@cantoo/pdf-lib";
 import ExifReader from "exifreader";
+import { find } from "../bytes";
 import { stem } from "../output";
 import { cutNote, inspect } from "../inspect";
 import { mountTool, type ToolOutput } from "../toolkit/tool";
 import { plainPng } from "./plainPng";
-import { isTiff, readTiff } from "./tiff";
+import { asJpeg, bitmapOf, isHeif, isTiff, readPages } from "../picture";
 import { FileErrors, friendlyError, isDownload } from "../errors";
 import { t } from "../i18n";
 
@@ -38,7 +39,7 @@ export function layout(imageW: number, imageH: number, size: string, marginMm: n
 }
 
 async function asPng(file: Blob): Promise<Uint8Array> {
-  const bitmap = await createImageBitmap(file); // applies the EXIF rotation
+  const bitmap = await bitmapOf(file);
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
   bitmap.close();
@@ -65,17 +66,20 @@ function orientation(bytes: Uint8Array): number {
 const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8;
 const isPng = (bytes: Uint8Array) => bytes[0] === 0x89 && bytes[1] === 0x50;
 
+/** A HEIC or an AVIF without transparency (kept apart from the picture, under this name). */
+const isPhoto = (bytes: Uint8Array) => isHeif(bytes) && find(bytes.subarray(0, 1 << 16), "auxiliary:alpha") < 0;
+
 /** The pictures of a file, as JPEG or PNG, with the part of the file done before each one. */
 async function* pictures(file: File): AsyncGenerator<{ bytes: Uint8Array; ofTiff?: boolean; done: number }> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (isTiff(bytes)) {
-    for await (const { picture, index, count } of readTiff(file, "PNG")) yield { bytes: picture, ofTiff: true, done: index / count };
-  } else yield { bytes: isJpeg(bytes) || isPng(bytes) ? bytes : await asPng(file), done: 0 };
+    for await (const { picture, index, count } of readPages(file, "PNG")) yield { bytes: picture, ofTiff: true, done: index / count };
+  } else yield { bytes: isJpeg(bytes) || isPng(bytes) ? bytes : isPhoto(bytes) ? await asJpeg(file) : await asPng(file), done: 0 };
 }
 
 mountTool({
   id: "images-to-pdf",
-  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "avif", "tif", "tiff"],
+  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "heic", "heif", "avif", "tif", "tiff"],
   zipName: "images.zip",
   reorderable: true,
   settings: () => ({ size: pageSize.value, margin: Number(margin.value) }),

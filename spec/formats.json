@@ -133,6 +133,18 @@
       "extensions": ["heic", "heif"]
     },
     {
+      "id": "avif",
+      "family": "image",
+      "label": "AVIF image",
+      "extensions": ["avif"]
+    },
+    {
+      "id": "psd",
+      "family": "image",
+      "label": "Photoshop document",
+      "extensions": ["psd"]
+    },
+    {
       "id": "svg",
       "family": "image",
       "label": "SVG vector image",

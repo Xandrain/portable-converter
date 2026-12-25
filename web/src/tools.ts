@@ -51,16 +51,16 @@ export const TOOLS: Tool[] = [
     description: t("Documents, images, video and audio. Whole folders at once."),
     path: href("/tools/converters/"),
     accepts: "*",
-    keywords: ["convert", "converter", "conversion", "format", "change", "transform", "export", "save as", "turn into"],
+    keywords: ["convert", "converter", "conversion", "format", "change", "transform", "export", "save as", "turn into", "avif", "psd", "photoshop"],
     preview: LANG === "fr" ? { light: "/tools/preview-light-fr.webp", dark: "/tools/preview-dark-fr.webp" } : { light: "/tools/preview-light.webp", dark: "/tools/preview-dark.webp" },
   },
   {
     id: "compress-image",
     group: "images",
     name: t("Compress an image"),
-    description: t("Lighter JPEG, PNG, WebP and AVIF, with a before/after view."),
+    description: t("Lighter JPEG, PNG, WebP, HEIC and AVIF, with a before/after view."),
     path: href("/tools/images/compress/"),
-    accepts: ["jpg", "png", "webp", "avif"],
+    accepts: ["jpg", "png", "webp", "heic", "avif"],
     keywords: ["compress", "compression", "shrink", "reduce", "smaller", "smaller size", "lighter", "optimize", "optimise", "resize", "photo", "picture", "image", "mozjpeg", "avif", "squoosh", "tinypng"],
   },
   {
@@ -69,7 +69,7 @@ export const TOOLS: Tool[] = [
     name: t("Remove the background"),
     description: t("The subject on a transparent PNG."),
     path: href("/tools/images/remove-background/"),
-    accepts: ["jpg", "png", "webp", "avif", "bmp", "gif"],
+    accepts: ["jpg", "png", "webp", "heic", "avif", "bmp", "gif"],
     keywords: ["background", "remove background", "remove bg", "cut out", "cutout", "transparent", "isolate", "subject", "erase background", "png", "detourer", "ai"],
   },
   {
@@ -78,7 +78,7 @@ export const TOOLS: Tool[] = [
     name: t("Turn an image into an SVG"),
     description: t("Logos and drawings as sharp vectors."),
     path: href("/tools/images/to-svg/"),
-    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "heic", "avif"],
     keywords: ["svg", "vector", "vectorize", "vectorise", "trace", "tracing", "logo", "icon", "potrace", "vtracer", "png to svg", "jpg to svg"],
   },
   {
@@ -96,7 +96,7 @@ export const TOOLS: Tool[] = [
     name: t("Remove metadata from photos"),
     description: t("GPS, camera, date. No re-compression."),
     path: href("/tools/images/remove-metadata/"),
-    accepts: ["jpg", "png", "webp"],
+    accepts: ["jpg", "png", "webp", "heic", "avif"],
     keywords: ["metadata", "exif", "gps", "location", "privacy", "remove", "strip", "clean", "delete", "camera", "iptc", "xmp", "anonymize", "anonymise"],
   },
   {
@@ -150,7 +150,7 @@ export const TOOLS: Tool[] = [
     name: t("Copy the text of a scan (OCR)"),
     description: t("The text of scanned PDFs and photos, to copy or to search."),
     path: href("/tools/pdf/ocr/"),
-    accepts: ["pdf", "jpg", "png", "webp", "bmp", "gif", "tiff"],
+    accepts: ["pdf", "jpg", "png", "webp", "bmp", "gif", "heic", "avif", "tiff"],
     keywords: ["ocr", "scan", "scanned", "searchable", "text recognition", "recognize", "extract text", "read text", "copy text", "tesseract", "image to text"],
   },
   {
@@ -186,7 +186,7 @@ export const TOOLS: Tool[] = [
     name: t("Put images into a PDF"),
     description: t("One page per image."),
     path: href("/tools/pdf/from-images/"),
-    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif", "tiff"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "heic", "avif", "tiff"],
     keywords: ["images", "image", "photos", "pictures", "scans", "jpg", "png", "to pdf", "make pdf", "create pdf", "combine"],
   },
   {
@@ -284,7 +284,7 @@ export const TOOLS: Tool[] = [
     name: t("Check colours for colour blindness"),
     description: t("See an image as people with colour blindness see it, and check text contrast."),
     path: href("/tools/accessibility/color-vision/"),
-    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "heic", "avif"],
     keywords: ["colour blindness", "color blindness", "colorblind", "daltonism", "protanopia", "deuteranopia", "tritanopia", "contrast", "wcag", "simulator", "palette", "daltonisme", "farbenblind", "accessibility"],
   },
   {
@@ -293,7 +293,7 @@ export const TOOLS: Tool[] = [
     name: t("Describe an image"),
     description: t("A suggested alt text for a picture, to check before you publish it."),
     path: href("/tools/accessibility/alt-text/"),
-    accepts: ["jpg", "png", "webp", "gif", "bmp", "avif"],
+    accepts: ["jpg", "png", "webp", "gif", "bmp", "heic", "avif"],
     keywords: ["alt text", "alternative text", "image description", "describe", "caption", "blind", "screen reader", "florence", "texte alternatif", "accessibility"],
   },
   {
@@ -428,6 +428,8 @@ const PAIR_WORDS: Record<string, string[]> = {
 };
 
 export const PAIRS: Pair[] = webPairs(formatsJson, routesJson);
+/** Conversions without a page of their own: the converter, with the format chosen. */
+const OTHERS: Pair[] = webPairs(formatsJson, routesJson, false).map((p) => ({ ...p, path: `/tools/converters/?to=${p.output}` }));
 
 /** What `accepts` calls a file: its format if the converter reads it ("photo.jpeg" -> "jpg"), else its extension ("song.abc" -> "abc"). */
 export const kindOf = (name: string): string => detect(name)?.id ?? /\.([^.]+)$/.exec(name)?.[1].toLowerCase() ?? "";
@@ -503,7 +505,8 @@ const INDEX = TOOLS.map((tool) => {
   return { tool, phrases: name.length > 1 ? [name, ...phrases] : phrases, words: [name, others.filter((p) => p.length === 1).flat(), [...phrases.flat(), ...extensions(tool)]], description: tokens(tool.description) };
 });
 
-const PAIR_INDEX = PAIRS.map((pair) => ({
+const PAIR_INDEX = [...PAIRS, ...OTHERS].map((pair) => ({
+  paged: !pair.path.includes("?"),
   pair,
   input: FORMAT_WORDS.get(pair.input)!,
   output: FORMAT_WORDS.get(pair.output)!,
@@ -578,12 +581,13 @@ export function search(text: string, limit = 8): SearchResult[] {
     else addTool(i, fits[i].some((f) => f >= 0.5) ? 0 : 0.75); // "ico" is not "icon"
   });
 
-  for (const { pair, input, output, extra } of PAIR_INDEX) {
+  for (const { pair, paged, input, output, extra } of PAIR_INDEX) {
     const is = (i: number, words: string[]) => inList(query[i], words) > 0;
     let score: number | null = null;
+    // A HEIC is first of all something to convert: few programs open it.
     // Formats are read in order: the words of the input, then those of the output.
     const second = query.findIndex((_, i) => !is(i, input));
-    if (query.length === 1) score = is(0, extra) ? (converting ? -0.6 : 0.5) : is(0, input) ? (converting ? -0.5 : 1) : is(0, output) ? (converting ? 0.5 : 2) : null;
+    if (query.length === 1) score = !paged ? null : is(0, extra) ? (converting ? -0.6 : 0.5) : is(0, input) ? (pair.input === "heic" && pair.output === "jpg" ? -0.6 : converting || pair.input === "heic" ? -0.5 : 1) : is(0, output) ? (converting ? 0.5 : 2) : null;
     else if (second > 0 && query.every((_, i) => i < second || is(i, output))) score = -1; // "png to jpg" names a conversion exactly: before the tools
     if (score === null && extra.length && query.every((_, i) => is(i, [...extra, ...input, ...output]))) score = -0.5;
     if (score !== null) results.push({ score, result: { title: t("Convert {pair}", { pair: pairLabel(pair.input, pair.output) }), path: href(pair.path), detail: "" } });

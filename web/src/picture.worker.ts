@@ -1,21 +1,33 @@
-// Web Worker reading a TIFF with ImageMagick (magick-wasm, Apache-2.0), one page at a time:
-// all the pages of a long scan would not fit in memory together.
-import { AlphaAction, ColorSpace, CompressionMethod, ImageMagick, initializeImageMagick, MagickColor, MagickFormat, MagickGeometry, MagickReadSettings } from "@imagemagick/magick-wasm";
+// Web Worker reading with ImageMagick (magick-wasm, Apache-2.0) what browsers do not open: a
+// photo, or the pages of a TIFF one at a time (those of a long scan would not fit in memory
+// together).
+import { AlphaAction, ColorSpace, CompressionMethod, type IMagickImage, ImageMagick, initializeImageMagick, MagickColor, MagickFormat, MagickGeometry, MagickReadSettings } from "@imagemagick/magick-wasm";
 import wasmUrl from "@imagemagick/magick-wasm/magick.wasm?url";
-import { reason } from "../download";
-import { tiffPages } from "../tiff";
-import type { PageFormat } from "./tiff";
+import { reason } from "./download";
+import { tiffPages } from "./tiff";
 
-/** The file first, then its pages in turn. */
-export type TiffRequest = { file: Blob } | { index: number; format: PageFormat };
-export type TiffAnswer = { count?: number; picture?: Uint8Array; error?: string };
+/** What a picture is handed over as. PHOTO: a PNG with its transparency and its colour profile, as large as it is quick to write. */
+export type PageFormat = "PHOTO" | "PNG" | "TIFF";
+
+/** The file first, then its pictures in turn. */
+export type PictureRequest = { file: Blob } | { index: number; format: PageFormat };
+export type PictureAnswer = { count?: number; picture?: Uint8Array; error?: string };
 
 const ready = initializeImageMagick(new URL(wasmUrl, self.location.href));
 let bytes = new Uint8Array();
 let pages: number[] = [];
 
+function photo(image: IMagickImage): Uint8Array {
+  image.autoOrient();
+  if (image.colorSpace === ColorSpace.CMYK) image.colorSpace = ColorSpace.sRGB;
+  for (const name of image.profileNames) if (name !== "icc") image.removeProfile(name);
+  image.quality = 0; // no compression: read again at once, then forgotten
+  return image.write(MagickFormat.Png, (b) => b.slice());
+}
+
 function read(frameIndex: number, format: PageFormat): Uint8Array {
   return ImageMagick.read(bytes, new MagickReadSettings({ frameIndex, frameCount: 1 }), (image) => {
+    if (format === "PHOTO") return photo(image);
     // A PNG cannot hold CMYK, and would be far larger than a page that was a JPEG already.
     const jpeg = format === "PNG" && (image.compression === CompressionMethod.JPEG || image.colorSpace === ColorSpace.CMYK);
     // The lines of a fax are further apart than its dots: without this, the page is squashed.
@@ -48,8 +60,8 @@ function read(frameIndex: number, format: PageFormat): Uint8Array {
   });
 }
 
-self.onmessage = async ({ data }: MessageEvent<TiffRequest>) => {
-  const post = (answer: TiffAnswer, transfer: Transferable[] = []) => self.postMessage(answer, { transfer });
+self.onmessage = async ({ data }: MessageEvent<PictureRequest>) => {
+  const post = (answer: PictureAnswer, transfer: Transferable[] = []) => self.postMessage(answer, { transfer });
   try {
     if ("file" in data) {
       bytes = new Uint8Array(await data.file.arrayBuffer());

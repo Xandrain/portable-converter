@@ -1,37 +1,14 @@
-// Compress an image: decode with the browser (which applies the EXIF rotation), resize
-// with jSquash's Lanczos, encode with MozJPEG, libwebp, libavif or OxiPNG (jSquash,
+// Compress an image: resize the opened picture (see picture.ts) with jSquash's Lanczos, encode with MozJPEG, libwebp, libavif or OxiPNG (jSquash,
 // Apache-2.0). Each encoder is loaded the first time it is needed.
 import { fitInside, type CompressRequest, type CompressResult } from "./compressPlan";
 import { reason } from "../download";
 
-async function draw(file: Blob): Promise<ImageData> {
-  const bitmap = await createImageBitmap(file);
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+function pixels(picture: ImageBitmap): ImageData {
+  const canvas = new OffscreenCanvas(picture.width, picture.height);
   const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
+  ctx.drawImage(picture, 0, 0);
+  picture.close();
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
-}
-
-async function decode(file: Blob, type: string): Promise<ImageData> {
-  try {
-    return await draw(file);
-  } catch {
-    if (type === "jpg") {
-      // A JPEG cut short: given an end marker, the browser reads what is there, turned
-      // upright and with its colour profile.
-      const partial = await draw(new Blob([file, new Uint8Array([0xff, 0xd9])])).catch(() => null);
-      if (partial) return partial;
-    }
-    // The browser cannot read it (AVIF in an older browser): jSquash's decoders.
-    const buffer = await file.arrayBuffer();
-    const decoded =
-      type === "avif" ? await (await import("@jsquash/avif/decode")).default(buffer)
-      : type === "webp" ? await (await import("@jsquash/webp/decode")).default(buffer)
-      : await (await import("@jsquash/jpeg/decode")).default(buffer, { preserveOrientation: true });
-    if (!decoded) throw new Error("This image cannot be read.");
-    return decoded as ImageData;
-  }
 }
 
 function flattenOnWhite(image: ImageData): void {
@@ -65,7 +42,7 @@ async function encode(image: ImageData, req: CompressRequest): Promise<ArrayBuff
 self.onmessage = async (event: MessageEvent<CompressRequest>) => {
   const req = event.data;
   try {
-    let image = await decode(req.file, req.inputType);
+    let image = pixels(req.picture);
     const { width, height } = fitInside(image.width, image.height, req.plan.maxSide);
     if (width !== image.width || height !== image.height) {
       const resize = (await import("@jsquash/resize")).default;

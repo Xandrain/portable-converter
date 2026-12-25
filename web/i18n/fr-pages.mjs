@@ -62,8 +62,8 @@ export const FR_PAGES = {
   "Convert files without uploading them": "Convertir des fichiers sans les envoyer en ligne",
   "Drop files or folders here": "Déposez des fichiers ou des dossiers ici",
   "Include subfolders": "Inclure les sous-dossiers",
-  "Converts documents (PDF, DOCX, ODT, RTF, HTML, MD), images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, SVG, ICO), video (MP4, MKV, MOV, AVI, WEBM) and audio (MP3, WAV, AAC, FLAC, OGG).":
-    "Convertit les documents (PDF, DOCX, ODT, RTF, HTML, MD), les images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, SVG, ICO), la vidéo (MP4, MKV, MOV, AVI, WEBM) et l’audio (MP3, WAV, AAC, FLAC, OGG).",
+  "Converts documents (PDF, DOCX, ODT, RTF, HTML, MD), images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, AVIF, PSD, SVG, ICO), video (MP4, MKV, MOV, AVI, WEBM) and audio (MP3, WAV, AAC, FLAC, OGG).":
+    "Convertit les documents (PDF, DOCX, ODT, RTF, HTML, MD), les images (JPG, PNG, WEBP, TIFF, BMP, GIF, HEIC, AVIF, PSD, SVG, ICO), la vidéo (MP4, MKV, MOV, AVI, WEBM) et l’audio (MP3, WAV, AAC, FLAC, OGG).",
   "Format": "Format",
   "Status": "État",
   "Remove": "Retirer",
@@ -95,8 +95,8 @@ export const FR_PAGES = {
 
   // ---------------------------------------------------------------- images/compress
   "Compress an image without uploading it · haineaux.com": "Compresser une image sans l’envoyer en ligne · haineaux.com",
-  "Make JPEG, PNG, WebP and AVIF images smaller with MozJPEG, WebP, AVIF and OxiPNG, in your browser. Resize them on the way. Nothing is uploaded.":
-    "Allégez vos images JPEG, PNG, WebP et AVIF avec MozJPEG, WebP, AVIF et OxiPNG, dans votre navigateur. Redimensionnez-les au passage. Rien n’est envoyé en ligne.",
+  "Make JPEG, PNG, WebP, HEIC and AVIF images smaller with MozJPEG and OxiPNG, in your browser. Resize them on the way. Nothing is uploaded.":
+    "Allégez vos images JPEG, PNG, WebP, HEIC et AVIF avec MozJPEG et OxiPNG, dans votre navigateur. Redimensionnez-les au passage. Rien n’est envoyé en ligne.",
   "Compress an image": "Compresser une image",
   "Drop images or folders here": "Déposez des images ou des dossiers ici",
   "Original format": "Format d’origine",
@@ -106,6 +106,7 @@ export const FR_PAGES = {
   "High": "Haute",
   "Balanced": "Équilibrée",
   "Smallest file": "Fichier le plus léger",
+  "HEIC photos become JPEGs.": "Les photos HEIC deviennent des JPEG.",
   "PNG stays lossless: the pixels are kept exactly, only the file gets smaller.":
     "Le PNG reste sans perte : les pixels sont gardés à l’identique, seul le fichier s’allège.",
   "Keep the size": "Garder la taille",
@@ -151,8 +152,8 @@ export const FR_PAGES = {
 
   // ---------------------------------------------------------------- images/remove-metadata
   "Remove metadata from photos (EXIF, GPS) · haineaux.com": "Supprimer les métadonnées des photos (GPS) · haineaux.com",
-  "Remove the GPS position, camera, date and other EXIF, XMP and IPTC data from JPEG, PNG and WebP images, without re-compressing them. Nothing is uploaded.":
-    "Retirez la position GPS, l’appareil, la date et les autres données EXIF de vos images JPEG, PNG et WebP, sans les recompresser. Rien n’est envoyé en ligne.",
+  "Remove the GPS position, camera, date and other EXIF data from JPEG, PNG, WebP, HEIC and AVIF photos. HEIC becomes JPEG. Nothing is uploaded.":
+    "Retirez position GPS, appareil, date et autres données EXIF de vos photos JPEG, PNG, WebP, HEIC et AVIF. Le HEIC devient un JPEG. Rien n’est envoyé en ligne.",
   "Remove metadata": "Supprimer les métadonnées",
   "Remove metadata from photos": "Supprimer les métadonnées des photos",
   "Keep the rotation": "Garder la rotation",
@@ -420,16 +421,15 @@ export const FR_PAGES = {
   "Camera, GPS position, date and comments. Removed by default.": "Appareil, position GPS, date et commentaires. Retirés par défaut.",
   "Keep the metadata": "Garder les métadonnées",
   "Get the Windows app": "Télécharger l’app Windows",
-  "JPEG, PNG, WebP, AVIF": "JPEG, PNG, WebP, AVIF",
+  "JPEG, PNG, WebP, HEIC, AVIF": "JPEG, PNG, WebP, HEIC, AVIF",
   "Check small icons after Compact or Smallest.": "Vérifiez les petites icônes en Compact ou Minimum.",
   "For SVGs a web page styles or animates.": "Pour les SVG stylés ou animés par une page web.",
-  "JPEG, PNG, WebP, AVIF, BMP, GIF → PNG": "JPEG, PNG, WebP, AVIF, BMP, GIF → PNG",
+  "JPEG, PNG, WebP, HEIC, AVIF, BMP, GIF → PNG": "JPEG, PNG, WebP, HEIC, AVIF, BMP, GIF → PNG",
   "Works best on a clear subject. Hair may need touching up.": "Idéal avec un sujet net. Les cheveux peuvent demander une retouche.",
-  "JPEG, PNG, WebP": "JPEG, PNG, WebP",
-  "JPEG, PNG, WebP, GIF, BMP, AVIF": "JPEG, PNG, WebP, GIF, BMP, AVIF",
-  "JPEG, PNG, WebP, GIF, BMP, TIFF, AVIF": "JPEG, PNG, WebP, GIF, BMP, TIFF, AVIF",
+  "JPEG, PNG, WebP, GIF, BMP, HEIC, AVIF": "JPEG, PNG, WebP, GIF, BMP, HEIC, AVIF",
+  "JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC, AVIF": "JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC, AVIF",
   "Missing fonts are replaced by similar ones.": "Les polices absentes sont remplacées par des polices proches.",
-  "PDF, JPEG, PNG, WebP, BMP, GIF, TIFF": "PDF, JPEG, PNG, WebP, BMP, GIF, TIFF",
+  "PDF, JPEG, PNG, WebP, BMP, GIF, TIFF, HEIC, AVIF": "PDF, JPEG, PNG, WebP, BMP, GIF, TIFF, HEIC, AVIF",
   "Tick only the languages in the document.": "Cochez seulement les langues du document.",
   "PDF, one at a time": "PDF, un à la fois",
   "Without it, the file can't be opened. Keep it safe.": "Sans lui, le fichier ne s’ouvre pas. Gardez-le bien.",
@@ -648,7 +648,7 @@ export const FR_PAGES = {
   "Drop an image here": "Déposez une image ici",
   "Choose an image": "Choisir une image",
   "Choose an image…": "Choisir une image…",
-  "JPEG, PNG, WebP, GIF, AVIF, BMP: a photo, a poster, a chart, a screenshot": "JPEG, PNG, WebP, GIF, AVIF, BMP : une photo, une affiche, un graphique, une capture d’écran",
+  "JPEG, PNG, WebP, GIF, HEIC, AVIF, BMP: a photo, a poster, a chart, a screenshot": "JPEG, PNG, WebP, GIF, HEIC, AVIF, BMP : une photo, une affiche, un graphique, une capture d’écran",
   "Simulations": "Simulations",
   "Vision@accessibility/color-vision": "Vision",
   "Show@accessibility/color-vision": "Afficher",
@@ -678,7 +678,7 @@ export const FR_PAGES = {
   "Describe an image": "Décrire une image",
   "Choose images": "Choisir des images",
   "Choose images…": "Choisir des images…",
-  "JPEG, PNG, WebP, GIF, AVIF, BMP": "JPEG, PNG, WebP, GIF, AVIF, BMP",
+  "JPEG, PNG, WebP, GIF, HEIC, AVIF, BMP": "JPEG, PNG, WebP, GIF, HEIC, AVIF, BMP",
   "Description": "Description",
   "Length@accessibility/alt-text": "Longueur",
   "One short sentence": "Une phrase courte",

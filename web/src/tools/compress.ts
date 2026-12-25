@@ -4,6 +4,7 @@ import { INPUTS, inputType, levelNumber, MIME, planFor, type CompressRequest, ty
 import { EXTRAS, extras, orientationOf, strip } from "./strip";
 import { cutNote, inspect, stillNote } from "../inspect";
 import { list, t } from "../i18n";
+import { bitmapOf } from "../picture";
 import { Runner } from "../worker";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,7 +28,9 @@ function cleaned(bytes: Uint8Array, type: string): Blob | null {
 }
 
 const levels = [...level.options].map((option) => ({ option, name: option.text }));
+const heicHint = $("heic-hint");
 let inputs: ImageOut[] = [];
+let heic = false;
 
 /** Each level with its number; none for PNG, which has no quality to choose. */
 function showLevels(): void {
@@ -37,6 +40,7 @@ function showLevels(): void {
   const lossless = !number(level.options[0]);
   level.closest("label")!.hidden = lossless;
   levelHint.hidden = !lossless;
+  heicHint.hidden = !heic || target !== "same";
 }
 format.addEventListener("change", showLevels);
 showLevels();
@@ -48,6 +52,7 @@ mountTool({
   settings: () => ({ target: format.value as ImageOut | "same", level: level.value as Level, maxSide: Number(maxSide.value) }),
   listChanged(files) {
     inputs = files.map((file) => inputType(file.name));
+    heic = files.some((file) => /\.hei[cf]$/i.test(file.name));
     showLevels();
   },
   async check(file) {
@@ -63,7 +68,8 @@ mountTool({
       if (!m.ok) throw new Error(m.error);
       return m.data;
     };
-    const data = await encoder.run({ file, inputType: input, plan }, read, { signal });
+    const picture = await bitmapOf(file);
+    const data = await encoder.run({ picture, plan }, read, { signal, transfer: [picture] });
     const blob = new Blob([data], { type: MIME[plan.format] });
     // Same format and size, and the original is already smaller: keep its picture data.
     const bytes = new Uint8Array(await file.arrayBuffer());

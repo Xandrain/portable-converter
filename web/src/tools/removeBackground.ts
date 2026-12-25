@@ -2,6 +2,7 @@
 import { formatSize, isCached, mountTool, renamed, type ToolOutput } from "../toolkit/tool";
 import type { BgMessage, BgRequest } from "./bgremove.worker";
 import { t } from "../i18n";
+import { readable } from "../picture";
 import { Runner } from "../worker";
 
 declare const __BGREMOVAL_BASE__: string;
@@ -27,7 +28,7 @@ const finder = new Runner<BgRequest, BgMessage>(
 
 const tool = mountTool({
   id: "remove-background",
-  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "avif", "bmp", "gif"],
+  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "heic", "heif", "avif", "bmp", "gif"],
   zipName: "no-background.zip",
   totals: false,
   engine: {
@@ -37,7 +38,7 @@ const tool = mountTool({
     cached: modelCached,
   },
   settings: () => ({ model: model.value as BgRequest["model"] }),
-  run(file, s, progress, signal): Promise<ToolOutput[]> {
+  async run(file, s, progress, signal): Promise<ToolOutput[]> {
     progress(null);
     const read = (m: BgMessage): ToolOutput[] | undefined => {
       if (m.kind === "error") throw new Error(m.error);
@@ -45,7 +46,8 @@ const tool = mountTool({
       if (m.loaded < m.total) progress(m.loaded / m.total, t("Downloading the model: {loaded} of {total}…", { loaded: formatSize(m.loaded), total: formatSize(m.total) }));
       else progress(null, t("Finding the subject…"));
     };
-    return finder.run({ file, model: s.model }, read, { signal });
+    // Before the model is downloaded: a file that does not open needs none.
+    return finder.run({ file: await readable(file), model: s.model }, read, { signal });
   },
   preview: (file) => t("{name}: move the slider to compare.", { name: file.name }),
 });

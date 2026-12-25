@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { organizePlan, unchanged } from "../src/tools/organizePlan";
 import { plainPng } from "../src/tools/plainPng";
 import { explain, notKept, pageRanges } from "../src/tools/qpdf";
-import { isTiff } from "../src/tools/tiff";
+import { isTiff } from "../src/picture";
 import { tiffPages } from "../src/tiff";
 
 describe("page ranges", () => {

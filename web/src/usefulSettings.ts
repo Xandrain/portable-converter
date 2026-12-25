@@ -21,7 +21,7 @@ const VIDEO: Names = ["quality", "resolution"];
 const AUDIO: Record<string, Names> = { mp3: ["quality"], aac: ["quality"], ogg: ["quality"], flac: ["compression"], wav: [] };
 
 /** Pictures that can say where, when and with what they were taken. */
-const TELLING = ["jpg", "png", "webp", "tiff", "heic", "gif"];
+const TELLING = ["jpg", "png", "webp", "tiff", "heic", "avif", "psd", "gif"];
 const TOLD = ["jpg", "png", "webp", "tiff"];
 
 /** `byBrowser`: the browser writes this video itself (engines/media.ts), and has no choice of effort. */

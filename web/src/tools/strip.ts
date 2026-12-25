@@ -67,7 +67,7 @@ function blocks(b: Uint8Array, format: StripFormat): Block[] {
 
 export function strip(b: Uint8Array, o: StripOptions): Uint8Array {
   const format = stripFormat(b);
-  if (!format) throw new Told(t("This file is not a JPEG, PNG or WebP image."));
+  if (!format) throw new Told(t("This file is not a JPEG, PNG, WebP or AVIF image."));
   const out = format === "avif" ? blankAvif(b) : rebuild(b, format, o);
   if (!isClean(out, format)) throw notClean();
   return out;

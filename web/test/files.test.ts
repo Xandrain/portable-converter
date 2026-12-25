@@ -19,6 +19,12 @@ it("recognizes formats from their first bytes", () => {
   expect(sniffBytes(fixture("small.webp"))).toBe("webp");
   expect(sniffBytes(fixture("one-page.pdf"))).toBe("pdf");
   expect(sniffBytes(fixture("clip.webm"))).toBe("webm");
+  expect(sniffBytes(fixture("iphone.heic"))).toBe("heic");
+  expect(sniffBytes(fixture("light-gps.avif"))).toBe("avif");
+  const named = Buffer.from("\0\0\0\x1cftypmif1\0\0\0\0mif1avifmiaf", "latin1");
+  expect(sniffBytes(named)).toBe("avif"); // some programs name its family first
+  expect(sniffBytes(Buffer.from(named.toString("latin1").replace("avif", "heic"), "latin1"))).toBe("heic");
+  expect(sniffBytes(fixture("alpha.psd"))).toBe("psd");
   expect(sniffBytes(fixture("quiet.wav"))).toBe("wav");
   expect(sniffBytes(fixture("quiet.mp3"))).toBe("mp3");
   expect(sniffBytes(fixture("logo.svg"))).toBe("svg");

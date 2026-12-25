@@ -3,7 +3,7 @@
 export type ImageOut = "jpg" | "webp" | "avif" | "png";
 export type Level = "high" | "balanced" | "small";
 
-export const INPUTS = ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "avif"];
+export const INPUTS = ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "heic", "heif", "avif"];
 
 /** Encoder quality for each level. AVIF reaches the same look at lower numbers. */
 const QUALITY: Record<Exclude<ImageOut, "png">, Record<Level, number>> = {
@@ -21,8 +21,7 @@ export interface CompressPlan {
 }
 
 export interface CompressRequest {
-  file: Blob;
-  inputType: ImageOut;
+  picture: ImageBitmap;
   plan: CompressPlan;
 }
 
@@ -30,7 +29,7 @@ export type CompressResult =
   | { ok: true; data: ArrayBuffer; width: number; height: number }
   | { ok: false; error: string };
 
-/** Format of an input file from its extension. */
+/** What a file stays when its format is kept, from its extension. A HEIC becomes a JPEG: no browser writes HEIC. */
 export function inputType(name: string): ImageOut {
   const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
   if (ext === "png" || ext === "webp" || ext === "avif") return ext;

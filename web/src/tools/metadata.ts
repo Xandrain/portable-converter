@@ -1,9 +1,11 @@
 // Remove metadata (images/remove-metadata/): ExifReader says what the file holds, strip.ts
-// cuts it out without re-encoding the picture, and ExifReader reads the result again.
+// cuts it out without re-encoding the picture, and ExifReader reads the result again. A HEIC
+// becomes a new JPEG, which every device opens.
 import ExifReader from "exifreader";
-import { mountTool, type ToolOutput } from "../toolkit/tool";
-import { EXTRAS, extras, notClean, orientationOf, strip } from "./strip";
+import { mountTool, renamed, type ToolOutput } from "../toolkit/tool";
+import { EXTRAS, extras, notClean, orientationOf, strip, stripFormat } from "./strip";
 import { cutNote, inspect } from "../inspect";
+import { asJpeg, isHeif } from "../picture";
 import { list, t } from "../i18n";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -45,7 +47,7 @@ export function found(tags: Tags): string[] {
 
 mountTool({
   id: "remove-metadata",
-  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp"],
+  accepts: ["jpg", "jpeg", "jpe", "jfif", "png", "webp", "heic", "heif", "avif"],
   zipName: "without-metadata.zip",
   totals: false,
   settings: () => ({ keepProfile: keepProfile.checked, keepRotation: keepRotation.checked }),
@@ -53,15 +55,18 @@ mountTool({
   async run(file, s): Promise<ToolOutput[]> {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const what = found(read(bytes));
-    const stripped = strip(bytes, { keepProfile: s.keepProfile, orientation: s.keepRotation ? orientationOf(bytes) : undefined });
+    const heic = isHeif(bytes) && !stripFormat(bytes);
+    const picture = heic ? await asJpeg(file, { quality: 0.95, wide: s.keepProfile }) : bytes;
+    const stripped = strip(picture, { keepProfile: s.keepProfile, orientation: s.keepRotation ? orientationOf(picture) : undefined });
     // Checked by a reader that did not write the file: nothing left but the rotation.
     const { exif, gps, xmp, iptc } = read(stripped);
     if (gps || xmp || iptc || Object.keys(exif ?? {}).some((name) => name !== "Orientation")) throw notClean();
     const more = extras(bytes).map((x) => EXTRAS[x]);
     const notes = [
-      what.length || more.length ? t("Removed: {list}", { list: list(what.length ? what : more) }) : stripped.length < bytes.length ? t("Removed: other metadata") : t("Nothing to remove"),
+      heic ? t("Saved as a JPEG") : "",
+      what.length || more.length ? t("Removed: {list}", { list: list(what.length ? what : more) }) : !heic && stripped.length < bytes.length ? t("Removed: other metadata") : t("Nothing to remove"),
       what.length && more.length ? t("Also removed: {list}", { list: list(more) }) : "",
     ].filter(Boolean);
-    return [{ name: file.name, blob: new Blob([stripped as BlobPart], { type: file.type }), note: notes.join(". ") }];
+    return [{ name: heic ? renamed(file.name, "jpg") : file.name, blob: new Blob([stripped as BlobPart], { type: heic ? "image/jpeg" : file.type }), note: notes.join(". ") }];
   },
 });

@@ -1,7 +1,7 @@
 """Small test files for the end-to-end checks (e2e/run.mjs): one normal file per tool
 and the edge cases (empty, corrupt, wrong extension, no extension, odd name, EXIF/GPS,
-rotated photo, transparency, a PDF page held by the rest of its document). Run once: python3 e2e/make-fixtures.py (needs Pillow and
-ffmpeg). The results are committed, so the checks do not need these tools."""
+rotated photo, transparency, a PDF page held by the rest of its document). Run once: python3 e2e/make-fixtures.py (needs Pillow, pillow-heif
+and ffmpeg). The results are committed, so the checks do not need these tools."""
 import io, os, struct, subprocess, zipfile
 from PIL import Image, ImageDraw
 
@@ -48,6 +48,18 @@ for x in range(0, 320, 3):
     ImageDraw.Draw(stripes).line((x, 0, x + 40, 200), fill=(200, 90, x % 256))
 stripes.save(p("light-gps.jpg"), quality=5, optimize=True, progressive=True, exif=exif.tobytes())
 stripes.save(p("light-gps.avif"), quality=5, exif=exif.tobytes())
+
+# A photo of an iPhone, in HEIC: a quarter turn and pure Display P3 colours (red above, green on
+# the left, blue on the right once upright). A PSD with transparency.
+from iphone_heic import heic
+
+upright = Image.new("RGB", (480, 640))
+d = ImageDraw.Draw(upright)
+for box, colour in (((0, 0, 479, 159), (255, 0, 0)), ((0, 160, 239, 639), (0, 255, 0)), ((240, 160, 479, 639), (0, 0, 255))):
+    d.rectangle(box, fill=colour)
+P3 = open(p("p3.icc"), "rb").read()
+open(p("iphone.heic"), "wb").write(heic(upright.transpose(Image.Transpose.ROTATE_90), icc=P3, turn=3, quality=90))
+subprocess.run(["convert", p("alpha.png"), "-colorspace", "sRGB", "PSD:" + p("alpha.psd")], check=True)
 
 # Animations of 6 frames, and a TIFF of 3 pages with a smaller copy of the first.
 frames = []
@@ -230,6 +242,7 @@ except OSError:
     font = ImageFont.load_default(size=64)
 ImageDraw.Draw(scan).text((40, 100), "Hello scanner 2026", fill="black", font=font)
 scan.save(p("scan.png"))
+open(p("scan.heic"), "wb").write(heic(scan.convert("RGB"), quality=80))
 
 # Three pages in one TIFF, compressed in a way that Tesseract does not read.
 sheets = [Image.new("L", (1000, 300), "white") for _ in range(3)]

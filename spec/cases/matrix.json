@@ -46,6 +46,10 @@
     "outputs": ["jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "pdf"]
    },
    {
+    "inputs": ["avif", "psd", "jpg"],
+    "outputs": []
+   },
+   {
     "inputs": ["svg"],
     "outputs": ["jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "pdf"]
    },
@@ -401,6 +405,8 @@
    "bmp": ["pdf", "jpg", "png", "webp", "tiff", "bmp", "gif", "ico"],
    "gif": ["pdf", "jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "mp4", "webm"],
    "heic": ["pdf", "jpg", "png", "webp", "tiff", "bmp", "gif", "ico"],
+   "avif": ["pdf", "jpg", "png", "webp", "tiff", "bmp", "gif", "ico"],
+   "psd": ["pdf", "jpg", "png", "webp", "tiff", "bmp", "gif", "ico"],
    "svg": ["pdf", "jpg", "png", "webp", "tiff", "bmp", "gif", "ico"],
    "ico": ["pdf", "jpg", "png", "webp", "tiff", "bmp", "gif", "ico"],
    "mp4": ["mp4", "mkv", "mov", "avi", "webm", "agif", "mp3", "wav", "aac", "flac", "ogg"],
@@ -421,6 +427,10 @@
    },
    {
     "inputs": ["heic", "webp", "tiff"],
+    "outputs": ["jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "pdf"]
+   },
+   {
+    "inputs": ["avif", "psd", "jpg"],
     "outputs": ["jpg", "png", "webp", "tiff", "bmp", "gif", "ico", "pdf"]
    },
    {
@@ -632,6 +642,26 @@
     "gif": "image",
     "ico": "image"
    },
+   "avif": {
+    "pdf": "image",
+    "jpg": "image",
+    "png": "image",
+    "webp": "image",
+    "tiff": "image",
+    "bmp": "image",
+    "gif": "image",
+    "ico": "image"
+   },
+   "psd": {
+    "pdf": "image",
+    "jpg": "image",
+    "png": "image",
+    "webp": "image",
+    "tiff": "image",
+    "bmp": "image",
+    "gif": "image",
+    "ico": "image"
+   },
    "svg": {
     "pdf": "svg+image",
     "jpg": "svg+image",
@@ -760,6 +790,8 @@
   "x.htm": "html",
   "clip.gif": "gif",
   "x.heif": "heic",
+  "x.avif": "avif",
+  "x.psd": "psd",
   "a.m4a": "aac",
   "x.unknown": null,
   "noext": null

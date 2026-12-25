@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <!--#head-->
     <title>Compress an image without uploading it · haineaux.com</title>
-    <meta name="description" content="Make JPEG, PNG, WebP and AVIF images smaller with MozJPEG, WebP, AVIF and OxiPNG, in your browser. Resize them on the way. Nothing is uploaded." />
+    <meta name="description" content="Make JPEG, PNG, WebP, HEIC and AVIF images smaller with MozJPEG and OxiPNG, in your browser. Resize them on the way. Nothing is uploaded." />
     <link rel="canonical" href="https://haineaux.com/tools/images/compress/" />
   </head>
   <body>
@@ -16,7 +16,7 @@
     <main class="wrap">
       <div class="workspace">
         <div class="input">
-          <!--#drop title="Drop images or folders here" accepted="JPEG, PNG, WebP, AVIF"-->
+          <!--#drop title="Drop images or folders here" accepted="JPEG, PNG, WebP, HEIC, AVIF"-->
           <figure id="compare" class="compare" hidden></figure>
         </div>
 
@@ -52,6 +52,7 @@
                 </select>
               </label>
             </div>
+            <p id="heic-hint" class="hint" hidden>HEIC photos become JPEGs.</p>
             <p class="hint">Location, camera, date and copyright are removed from the result.</p>
           </section>
           <!--#actions verb="Compress"-->

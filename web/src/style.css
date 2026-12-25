@@ -147,7 +147,7 @@ progress:indeterminate::-moz-progress-bar { background: none; }
 
   /* A file on two lines: its name, its middle cut out, then its size and what became of it. */
   .files { margin-top: 20px; }
-  .files-head .link { min-height: 44px; margin: -8px 0; }
+  .files-head .link { min-height: 44px; margin: -8px 0; padding: 0; }
   #table, #table tbody { display: block; }
   #table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #table tr { display: block; position: relative; padding: 10px 52px 10px 0; border-bottom: 1px solid var(--line); }
@@ -164,6 +164,7 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .state-done > .said::before { content: " → "; }
   #table .row-buttons { position: absolute; top: 4px; right: 0; display: flex; }
   .row-buttons .link { min-width: 44px; min-height: 44px; }
+  .row-buttons .link:last-child { justify-content: flex-end; padding: 0; }
 
   /* The settings: a title, the values chosen, and all of them once opened. */
   .controls { background: none; padding: 0; display: flex; flex-direction: column; }
@@ -206,6 +207,8 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .long { display: none; }
   .short { display: inline; }
 }
+/* The narrowest phones: a menu takes the whole width, to be read to the end. */
+@media (max-width: 359px) { .field:has(> select) { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 /* Room for one line: what is said on the left, the button on the right. */
 @media (min-width: 560px) and (max-width: 880px) {
   #bar { flex-direction: row; align-items: center; justify-content: flex-end; gap: 16px; }

@@ -31,7 +31,7 @@ import { el, fileRow, removeButton, setCaution, setStatus } from "./toolkit/rows
 import { readTimes } from "./toolkit/times";
 import { PAIRS } from "./tools";
 import { onlyUseful, usefulSettings } from "./usefulSettings";
-import { href, list, t, tn, tx } from "./i18n";
+import { formatNumber, href, list, t, tn, tx } from "./i18n";
 
 openPage();
 
@@ -350,7 +350,7 @@ function convert(): void {
         setStatus(row, text, state, details);
         if (isDownload(cause)) notDownloaded = text;
       } else {
-        const far = state === "running" && progress !== null ? ` ${Math.round(progress * 100)}%` : "";
+        const far = state === "running" && progress !== null ? ` ${formatNumber(progress, { style: "percent" })}` : "";
         setStatus(row, made.get(task.id) ?? STATE_LABELS[state] + far, state);
       }
       showCaution(byTask.get(task.id)!);

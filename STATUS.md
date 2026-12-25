@@ -22,6 +22,7 @@ Ce fichier est mis à jour à chaque étape.
 | Images du domaine public | Page `/tools/images/public-domain/` (EN et FR) : liens vers Arkivism et 20 archives d'images libres absentes d'Arkivism, classées par thème, avec ce que chacune demande | En ligne depuis le 24 déc. |
 | Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés | En ligne depuis le 25 déc. |
 | Audit de décembre et lot 1 des corrections | Audit complet de `/tools` (24 déc., rapport tenu hors du dépôt), puis premier lot de corrections : scans blancs, position GPS cachée, messages, transcription, recherche de l'accueil, PDF | En ligne depuis le 25 déc. |
+| Lot 2, barre d'action sur téléphone | L'action, sa progression et le téléchargement restent en bas de l'écran du téléphone, dans tous les outils à fichiers ; le convertisseur attend qu'on télécharge et ne montre que les réglages utiles | Prête sur une branche, attend l'accord d'Alexandre |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
@@ -303,6 +304,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
+- **25 déc. 2026** : lot 2 de l'audit, premier chantier : la barre d'action sur téléphone est prête sur une branche, pas en ligne, voir « Lot 2, barre d'action sur téléphone ».
 - **25 déc. 2026** : réparation pour Safari, mise en ligne avec l'accord d'Alexandre. Un fichier ajouté n'apparaissait pas dans la liste, ni son état, ni ses erreurs : Safari ne remarque pas qu'une liste vide se remplit quand une règle de style s'écrit `:has(:empty)` ([défaut connu](https://bugs.webkit.org/show_bug.cgi?id=239868)). Vu et corrigé dans WebKitGTK 2.52, le moteur de Safari sous Linux. Un test empêche ce défaut de revenir.
 - **25 déc. 2026** : premier usage d'un outil accéléré (cache hors ligne après le moteur), mis en ligne avec l'accord d'Alexandre et mesuré sur haineaux.com, voir « Mentions juridiques et stockage ».
 - **25 déc. 2026** : lot 1 des corrections de l'audit mis en ligne avec l'accord d'Alexandre, vérifié sur haineaux.com, voir « Audit de décembre 2026 et lot 1 des corrections ».
@@ -372,3 +374,29 @@ Audit de tout `/tools` le 24 décembre : fonctions, parcours, téléphones simul
 - **LibreOffice** : le paquet n'est pas modifié. Un script à nous (`web/src/engines/office.start.js`) l'empêche de demander plus de fils d'exécution qu'il n'en a, ce qu'il attendait sans fin.
 - **Reste à décider** : le champ « Password » d'Office vers PDF n'ouvre aucun fichier protégé, même avec le bon mot de passe. C'était déjà le cas avant. Le réparer ou le retirer.
 - **Limites connues** : sur 5 vraies voix luxembourgeoises, 1 texte presque juste, 2 compréhensibles et 2 mauvais. La détection prend le luxembourgeois pour de l'allemand : la page dit de le choisir. Un PNG animé perd toujours son mouvement, avec un avertissement. Une page abîmée empêche de vérifier toutes les images d'un PDF : la page le dit.
+
+## Lot 2, barre d'action sur téléphone
+
+Premier chantier du lot 2 (point 9 du plan de l'audit). **Sur une branche, pas en ligne** : il attend l'accord d'Alexandre.
+
+| Sujet | En ligne aujourd'hui | Sur la branche |
+|---|---|---|
+| Téléphone : l'action | Sous les réglages, hors de l'écran ; la progression aussi | Une barre reste en bas de l'écran, avec le seul bouton utile : l'action, puis Annuler, puis Télécharger. Une ligne dit où en est le travail et le temps qui reste |
+| Téléphone : les réglages | Une colonne à traverser avant le bouton | Repliés en une ligne qui montre les valeurs choisies. Un champ obligatoire (mot de passe, pages, début et fin) reste ouvert |
+| Téléphone : les fichiers | Un titre, deux boutons, un tableau qui coupe les noms | Un gros bouton pour choisir ; chaque fichier sur deux lignes, son nom coupé au milieu, puis sa taille et son résultat |
+| Téléphone : l'en-tête | Deux lignes | Une ligne : retour, langue en lettres, mode nuit |
+| Touche Entrée | Ne faisait rien | Passe au champ suivant, puis lance l'action |
+| Convertisseur : le résultat | Téléchargé tout seul | « Télécharger », « Partager… » sur téléphone, « Ensuite : … », comme les autres outils. La ligne du fichier dit « JPG, 1,2 Mo » |
+| Convertisseur : les réglages | Trois menus, dont certains sans effet | Seulement ceux qui changent le résultat. Un test compare la liste à ce que fait chaque moteur |
+| Convertisseur : une liste mélangée | Un seul format pour tout | Un format par type de fichier |
+| Un réglage changé après un résultat | Rien ne disait que le résultat n'y répondait plus | L'action redevient le bouton principal, le résultat reste à télécharger |
+| Un bouton sans fichier | Grisé, sans explication | Répond « Ajoutez d'abord un fichier. » |
+| Compresser une image | Avant et après de la première photo seulement | Un clic sur une ligne montre l'avant et l'après de cette photo ; la qualité est dite en chiffre |
+| Nettoyer un texte, sur ordinateur | Le résultat sous le texte | Le résultat et « Copier » à côté du texte |
+| Supprimer l'arrière-plan | AVIF, GIF, BMP et fichiers sans type refusés, alors que la page les annonce | Acceptés. Les essais donnaient à tous les fichiers un type passe-partout, ils leur donnent maintenant celui que donne un navigateur |
+
+- **Où** : 20 outils passent par `mountTool()` et partagent la barre, avec le convertisseur et trois pages qui ont leur propre code (décrire une image, lire à voix haute, enregistrement vers partition). Code commun dans `web/src/toolkit/` (`bar.ts`, `fold.ts`, `rows.ts`, `pick.ts`) et `web/shared/partials.mjs`, réglages utiles dans `web/src/usefulSettings.ts`.
+- **iPhone** : la barre tient compte de la marge du bas de l'écran, laisse la place au clavier et ne cache jamais l'élément actif.
+- **Mesure** : sur un iPhone SE simulé avec trois photos, le bouton du convertisseur était 949 pixels sous l'écran, celui de Compresser une image 633. Ils sont maintenant toujours visibles.
+- **Contrôles du 25 décembre** : 370 tests unitaires, et 108 contrôles dans le navigateur sur chacun des quatre écrans simulés (ordinateur, iPhone SE, iPhone 15, Pixel 7), tous réussis. Chaque outil essayé doit montrer l'action, la progression, Annuler et Télécharger sans défiler. Les 20 outils et le convertisseur sont aussi passés dans Firefox 162 et dans WebKitGTK 2.52, le moteur de Safari sous Linux, où LibreOffice et la lecture de la vidéo d'essai manquent. Pas encore essayé sur un vrai téléphone.
+- **Limites connues** : en TIFF, « Garder les métadonnées » garde l'XMP et l'IPTC mais pas l'EXIF (appareil, date, position), comme avant. Un ICO n'a aucun réglage, ses tailles sont fixes.

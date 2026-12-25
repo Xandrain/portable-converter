@@ -111,29 +111,39 @@ describe("LibreOffice that does not answer", () => {
     onerror = null;
     ended = false;
     files = 0;
+    /** It has a job, and says nothing more by itself. */
+    waiting = false;
     readonly way = ways[workers.length] ?? "works";
     constructor() {
       super();
       workers.push(this);
     }
-    say = (data: unknown) => this.onmessage?.({ data });
+    say = (data: { type: string; data?: Uint8Array }) => {
+      if (data.type === "result") this.waiting = false;
+      this.onmessage?.({ data });
+    };
     terminate() {
       this.ended = true;
     }
     async postMessage(job: { type: string }) {
       await Promise.resolve();
       this.say({ type: "progress" });
-      if (job.type === "init") return this.way !== "never starts" && this.say({ type: "ready" });
-      this.files++;
-      if (this.way === "works") this.say({ type: "result", data: new Uint8Array([1, 2, 3]) });
+      if (job.type === "convert") this.files++;
+      if (job.type === "init" && this.way !== "never starts") this.say({ type: "ready" });
+      else if (this.way === "works") this.say({ type: "result", data: new Uint8Array([1, 2, 3]) });
+      else this.waiting = true;
     }
   }
-  /** Lets the files be read and the promises settle; the clock of the page does not move. */
-  const soon = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  /** Until a LibreOffice has a job and says nothing: a file takes longer to read on a busy machine. */
+  const silence = async () => {
+    while (!workers.at(-1)?.waiting || workers.at(-1)!.ended) await pause(5);
+  };
+  /** Then this time goes by, on the clock of the page, which does not move by itself. */
   const wait = async (seconds: number) => {
-    await soon();
+    await silence();
     vi.advanceTimersByTime(seconds * 1000);
-    await soon();
+    await pause(20);
   };
   const convert = async (bytes: Uint8Array = LETTER, signal?: AbortSignal) => {
     const { officeConvert } = await import("../src/engines/office");
@@ -209,7 +219,7 @@ describe("LibreOffice that does not answer", () => {
     ways = ["slow"];
     const cancel = new AbortController();
     const cancelled = convert(LETTER, cancel.signal);
-    await soon();
+    await silence();
     cancel.abort();
     await expect(cancelled).rejects.toHaveProperty("name", "AbortError");
     expect(workers[0].ended).toBe(true);

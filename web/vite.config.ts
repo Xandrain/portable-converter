@@ -318,5 +318,6 @@ export default defineConfig({
   worker: { format: "es", plugins: () => [vtracerGlue(), piperGlue(), dropOrtWasm()] },
   test: {
     environment: "node",
+    testTimeout: 20_000, // the machines of GitHub are slower than a desk
   },
 });

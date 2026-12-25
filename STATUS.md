@@ -23,7 +23,7 @@ Ce fichier est mis à jour à chaque étape.
 | Mentions juridiques et stockage | Phrases sur les pages, marque dans les fichiers WAV, voix luxembourgeoise, liens de source, cache et fichiers déposés | En ligne depuis le 25 déc. |
 | Audit de décembre et lot 1 des corrections | Audit complet de `/tools` (24 déc., rapport tenu hors du dépôt), puis premier lot de corrections : scans blancs, position GPS cachée, messages, transcription, recherche de l'accueil, PDF | En ligne depuis le 25 déc. |
 | Lot 2, barre d'action sur téléphone | L'action, sa progression et le téléchargement restent en bas de l'écran du téléphone, dans tous les outils à fichiers ; le convertisseur attend qu'on télécharge et ne montre que les réglages utiles | En ligne depuis le 25 déc. |
-| Lot 2, photos HEIC et AVIF | Un lecteur d'images commun : les huit outils d'images ouvrent les photos d'iPhone (HEIC) et les AVIF ; le convertisseur accepte aussi AVIF et PSD | Prêt sur sa branche, pas en ligne : attend ton accord |
+| Lot 2, photos HEIC et AVIF | Un lecteur d'images commun : les huit outils d'images ouvrent les photos d'iPhone (HEIC) et les AVIF ; le convertisseur accepte aussi AVIF et PSD | En ligne depuis le 25 déc. |
 | Intégration dans haineaux.com | Comment `/tools` s'imbrique dans le site principal (note de passation du site racine) | Note tenue hors du dépôt |
 
 ## Application Windows
@@ -305,7 +305,7 @@ Demande d'Alexandre : après l'audit d'une galerie fédérée (rapport et CSV de
 
 ## Historique
 
-- **25 déc. 2026** : lot 2 de l'audit, deuxième chantier : les photos HEIC et AVIF dans tous les outils d'images, prêt et testé sur sa branche, voir « Lot 2, photos HEIC et AVIF ».
+- **25 déc. 2026** : lot 2 de l'audit, deuxième chantier : les photos HEIC et AVIF dans tous les outils d'images, mises en ligne avec l'accord d'Alexandre, voir « Lot 2, photos HEIC et AVIF ».
 - **25 déc. 2026** : lot 2 de l'audit, premier chantier : la barre d'action sur téléphone, mise en ligne avec l'accord d'Alexandre, voir « Lot 2, barre d'action sur téléphone ».
 - **25 déc. 2026** : réparation pour Safari, mise en ligne avec l'accord d'Alexandre. Un fichier ajouté n'apparaissait pas dans la liste, ni son état, ni ses erreurs : Safari ne remarque pas qu'une liste vide se remplit quand une règle de style s'écrit `:has(:empty)` ([défaut connu](https://bugs.webkit.org/show_bug.cgi?id=239868)). Vu et corrigé dans WebKitGTK 2.52, le moteur de Safari sous Linux. Un test empêche ce défaut de revenir.
 - **25 déc. 2026** : premier usage d'un outil accéléré (cache hors ligne après le moteur), mis en ligne avec l'accord d'Alexandre et mesuré sur haineaux.com, voir « Mentions juridiques et stockage ».
@@ -406,7 +406,7 @@ Premier chantier du lot 2 (point 9 du plan de l'audit), en ligne depuis le 25 d�
 
 ## Lot 2, photos HEIC et AVIF
 
-Deuxième chantier du lot 2 (point 10 du plan de l'audit). Prêt et testé sur sa branche, pas encore en ligne.
+Deuxième chantier du lot 2 (point 10 du plan de l'audit), en ligne depuis le 25 décembre avec l'accord d'Alexandre.
 
 | Sujet | Avant | Maintenant |
 |---|---|---|

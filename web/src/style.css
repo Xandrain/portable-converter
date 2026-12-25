@@ -30,7 +30,8 @@
 @media (pointer: coarse) { .for-touch { display: inline; } .for-mouse { display: none; } }
 .accepted { margin: 10px 0 0; font-size: 0.88rem; color: var(--muted); }
 /* The button that chooses files says so when the list has some already. */
-.when-filled, .input:has(#table tbody tr) .when-empty { display: none; }
+.when-filled { display: none; }
+.input:has(#table tbody tr) .when-empty { display: none; }
 .input:has(#table tbody tr) .when-filled { display: inline; }
 
 .note { color: var(--muted); font-size: 0.9rem; margin: 8px 0; }
@@ -52,7 +53,7 @@ td .folder { color: var(--muted); font-size: 0.85rem; }
 td .link { font-size: 1rem; min-width: 28px; }
 .narrow { width: 3em; }
 /* Nothing to list yet: the drop zone says what to do. */
-.files:has(tbody:empty) { display: none; }
+.files:not(:has(tbody tr)) { display: none; }
 .state-done { color: var(--accent); font-weight: 600; }
 .state-failed { color: var(--error); font-weight: 600; }
 /* What to know about a file, before and after: an animation that will stop moving... */
@@ -143,7 +144,7 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .input:has(#table tbody tr, .drop.compact) :is(.drop-note, .accepted) { display: none; }
   .input:has(#table tbody tr, .drop.compact) .drop { display: block; padding: 0; border: none; background: none; }
   .input:has(#table tbody tr, .drop.compact) .drop .row { flex-direction: row; }
-  .input:has(#table tbody tr, .drop.compact) .drop :is(#btn-files, #btn-file) { flex: 1; min-height: 44px; font-size: 1rem; background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
+  .input:has(#table tbody tr, .drop.compact) .drop :is(#btn-files, #btn-file) { flex: 1 1 auto; min-height: 44px; font-size: 1rem; white-space: nowrap; background: var(--bg); color: var(--ink); border-color: var(--line-strong); }
 
   /* A file on two lines: its name, its middle cut out, then its size and what became of it. */
   .files { margin-top: 20px; }
@@ -180,9 +181,9 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .fold-head .link::after { content: ""; position: absolute; inset: -10px 0; }
   .fold-now { display: block; grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.95rem; color: var(--muted); }
   #settings + .hint { margin: 8px 0 0; }
-  #settings { display: none; padding-top: 12px; }
-  .fold-head:has([aria-expanded="true"]) + #settings { display: block; }
-  .fold-head:has([aria-expanded="true"]) .fold-now { display: none; }
+  .fold-head.open .fold-now, .fold-head:not(.open) + #settings > :not(.always) { display: none; }
+  .fold-head.open + #settings { padding-top: 12px; }
+  .fold-head:not(.open) + #settings > .always { margin: 6px 0 0; }
   .field select, .field input:not([type="range"]) { min-height: 44px; }
 
   /* Its height is in --bar: the end of the page and the field in use stay above it. */
@@ -199,7 +200,7 @@ progress:indeterminate::-moz-progress-bar { background: none; }
   .action-buttons > * { min-height: 48px; padding: 6px 10px; }
   #bar[data-changed] #btn-run { flex-basis: 100%; }
   /* Without a file there is nothing to do yet, but something may have to be said... */
-  .workspace:has(#table tbody:empty) #bar, #bar[data-idle] #btn-run, #bar[data-idle]:has(#running[hidden]):has(#summary:empty) { display: none; }
+  .workspace:has(#table):not(:has(#table tbody tr)) #bar, #bar[data-idle] #btn-run, #bar[data-idle]:not([data-said]) { display: none; }
   /* ...and once it is done, there is only the result to take. */
   #bar:not(.both, [data-changed]):has(#download:not([hidden])) #btn-run { display: none; }
   /* The keyboard is open: its own key starts the action. */

@@ -1,6 +1,7 @@
 // The settings of a page that works on files. On a phone they are folded in one line that
 // says what is chosen, and open with a tap (#settings in shared/partials.mjs, style.css).
-// A field that must be filled in is never among them: the page leaves it outside.
+// A field that must be filled in is never among them: the page leaves it outside. What must be
+// read in any case has class="always".
 
 type Control = HTMLSelectElement | HTMLInputElement;
 
@@ -25,7 +26,10 @@ export function mountFold(): Fold {
   const settings = document.getElementById("settings");
   if (!settings) return { update() {}, show() {} };
   const button = document.getElementById("btn-settings")!;
-  const open = (yes: boolean) => button.setAttribute("aria-expanded", String(yes));
+  const open = (yes: boolean) => {
+    button.setAttribute("aria-expanded", String(yes));
+    button.closest(".fold-head")!.classList.toggle("open", yes);
+  };
   const update = () => {
     const controls = [...settings.querySelectorAll<Control>("select, input[type=checkbox], input[type=radio]")];
     document.getElementById("settings-now")!.textContent = controls.map(chosen).filter(Boolean).join(" · ");

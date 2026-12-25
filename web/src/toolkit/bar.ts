@@ -45,6 +45,7 @@ export function mountBar(run: () => void, cancel: () => void): Bar {
   function say(text: string, failed = false): void {
     summary.textContent = text;
     summary.classList.toggle("failed", failed);
+    bar.toggleAttribute("data-said", !!text);
   }
 
   function status(text: string): void {

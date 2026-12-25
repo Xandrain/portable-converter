@@ -392,7 +392,7 @@ export const FR_PAGES = {
   "Drop recordings or videos here": "Déposez des enregistrements ou des vidéos ici",
   "Language": "Langue",
   "Detect the language": "Détecter la langue",
-  "For Luxembourgish, choose it in the list.": "Pour le luxembourgeois, choisissez-le dans la liste.",
+  "For Luxembourgish, choose it under Language.": "Pour le luxembourgeois, choisissez-le dans « Langue ».",
   "Subtitles (SRT)": "Sous-titres (SRT)",
   "Subtitles for the web (VTT)": "Sous-titres pour le web (VTT)",
   "Text (TXT)": "Texte (TXT)",

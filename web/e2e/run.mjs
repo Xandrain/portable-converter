@@ -1,16 +1,18 @@
 // End-to-end checks of every tool with the files of e2e/fixtures/ (make-fixtures.py), in
-// Chromium (Playwright). For each case: the time to the result, what came out, and the
-// two privacy rules: no request leaves the site's origin, and the Content-Security-Policy
-// reports no violation. Needs a served build: `npx vite preview --port 4173` after
-// `npm run build`, then `node e2e/run.mjs [filter]`. Engines from R2 come from
-// node_modules (vite.config.ts); the Whisper models are not on npm: transcription is
-// checked when the server has them (MODELS=<folder laid out like R2> npx vite preview).
+// Chromium (Playwright). For each case: the time to the result, what came out, whether the
+// action, its progress and the result could be seen without scrolling, and the two privacy
+// rules: no request leaves the site's origin, and the Content-Security-Policy reports no
+// violation. Needs a served build: `npx vite preview --port 4173` after `npm run build`, then
+// `node e2e/run.mjs [filter]`. Engines from R2 come from node_modules (vite.config.ts); the
+// models that write and speak are not on npm: transcription and reading aloud are checked
+// when the server has them (MODELS=<folder laid out like R2> npx vite preview).
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { WHISPER } from "../shared/whisper.mjs";
+import { BAR_CASES } from "./bar.mjs";
+import { BASE, downloaded, FX, hidden, inView, over, plain, press, runTool, unfold, watchBar } from "./steps.mjs";
 
 // Playwright from the project if installed, else the global one.
 const require = createRequire(import.meta.url);
@@ -22,12 +24,13 @@ const { chromium, devices } = (() => {
   }
 })();
 
-const BASE = process.env.BASE ?? "http://localhost:4173";
 // DEVICE="Pixel 7" or "iPhone 15": the same checks as on that phone (screen, touch, user agent).
 const SCREEN = process.env.DEVICE ? { ...devices[process.env.DEVICE] } : { viewport: { width: 1280, height: 900 } };
-// Given as bytes: Playwright does not pass a file whose path has non-ASCII characters.
-const FX = (name) => ({ name, mimeType: "application/octet-stream", buffer: readFileSync(fileURLToPath(new URL("fixtures/", import.meta.url)) + name) });
 const filter = process.argv[2] ?? "";
+// PART=2/3: one case in three, from the second, to share the work between several runs.
+const [part, parts] = (process.env.PART ?? "1/1").split("/").map(Number);
+let count = 0;
+const mine = (name) => name.includes(filter) && count++ % parts === part - 1;
 
 const jpegHead = (h) => h.startsWith("ffd8ff");
 const pdfHead = (h) => h.startsWith("255044462d"); // %PDF-
@@ -67,7 +70,7 @@ const CASES = [
   ["compress motion photo", "images/compress/", ["motion.jpg"], null, (r) => says(r, /Also removed: the video of the motion photo$/)],
   ["compress cut jpg", "images/compress/", ["cut.jpg"], warned, (r) => says(r, /Incomplete photo: the end of the file is missing\.$/)],
   ["compress animated webp", "images/compress/", ["animated.webp"], warned, (r) => says(r, /^[\d.]+ K?BAnimation: only the first frame is kept\.$/)],
-  ["compress png->jpg alpha", "images/compress/", ["alpha.png"], async (p) => p.selectOption("#cmb-format", "jpg"), (r) => (jpegHead(r.head) ? "" : "not jpeg")],
+  ["compress png->jpg alpha", "images/compress/", ["alpha.png"], async (p) => { await unfold(p); await p.selectOption("#cmb-format", "jpg"); }, (r) => (jpegHead(r.head) ? "" : "not jpeg")],
   ["to-svg", "images/to-svg/", ["alpha.png"], null, (r) => (r.text.includes("<svg") ? "" : "no svg")],
   ["optimize-svg", "images/optimize-svg/", ["logo.svg"], null, (r) => (!r.text.includes("Inkscape") && r.text.includes("<svg") ? "" : "not optimized")],
   ["remove-metadata", "images/remove-metadata/", ["photo-gps.jpg"], null, (r) => (!leaks(r.bytes).length ? "" : `left: ${leaks(r.bytes)}`)],
@@ -93,10 +96,10 @@ const CASES = [
   ["convert heic page jpg->png", "converters/jpg-to-png/", ["photo-gps.jpg"], null, (r) => (r.head.startsWith("89504e47") ? "" : "not png")],
   ["convert jpg->tiff (IM path, exif)", "converters/jpg-to-tiff/", ["photo-gps.jpg"], null, (r) => (!leaks(r.bytes).length ? "" : `metadata left: ${leaks(r.bytes)}`)],
   ["convert png->jpg alpha", "converters/png-to-jpg/", ["alpha.png"], null, (r) => (jpegHead(r.head) ? "" : "not jpeg")],
-  ["convert cut jpg", "converters/jpg-to-png/", ["cut.jpg"], warned, (r) => says(r, /^Done\s*Incomplete photo: the end of the file is missing\.$/)],
-  ["convert gif->webp animated", "converters/gif-to-webp/", ["animated.gif"], null, (r) => (r.text.split("ANMF").length === 7 ? says(r, /^Done$/) : "not 6 frames")],
-  ["convert webp->gif animated", "converters/webp-to-gif/", ["animated.webp"], null, (r) => (Buffer.from(r.bytes).toString("latin1").split("\x21\xf9\x04").length === 7 ? says(r, /^Done$/) : "not 6 frames")],
-  ["convert png->webp animated", "converters/png-to-webp/", ["animated.png"], warned, (r) => says(r, /^Done\s*Animation: only the first frame is kept\.$/)],
+  ["convert cut jpg", "converters/jpg-to-png/", ["cut.jpg"], warned, (r) => says(r, /^PNG, [\d.]+ KBIncomplete photo: the end of the file is missing\.$/)],
+  ["convert gif->webp animated", "converters/gif-to-webp/", ["animated.gif"], null, (r) => (r.text.split("ANMF").length === 7 ? says(r, /^WEBP, [\d.]+ KB$/) : "not 6 frames")],
+  ["convert webp->gif animated", "converters/webp-to-gif/", ["animated.webp"], null, (r) => (Buffer.from(r.bytes).toString("latin1").split("\x21\xf9\x04").length === 7 ? says(r, /^GIF, [\d.]+ KB$/) : "not 6 frames")],
+  ["convert png->webp animated", "converters/png-to-webp/", ["animated.png"], warned, (r) => says(r, /^WEBP, [\d.]+ K?BAnimation: only the first frame is kept\.$/)],
   ["convert tiff->pdf pages", "converters/tiff-to-pdf/", ["pages.tiff"], null, async (r) => {
     const pages = (await (await import("@cantoo/pdf-lib")).PDFDocument.load(r.bytes)).getPageCount();
     return pages === 3 ? "" : `${pages} pages`;
@@ -119,7 +122,7 @@ const CASES = [
 const browser = await chromium.launch();
 const report = [];
 for (const [name, path, files, setup, expect] of CASES) {
-  if (filter && !name.includes(filter)) continue;
+  if (!mine(name)) continue;
   const ctx = await browser.newContext({ acceptDownloads: true, ...SCREEN });
   const page = await ctx.newPage();
   const foreign = [];
@@ -135,6 +138,7 @@ for (const [name, path, files, setup, expect] of CASES) {
     if (m.type() === "error") consoleErrors.push(m.text().slice(0, 200));
     if (/Content Security Policy/i.test(m.text())) cspConsole.push(m.text().slice(0, 200));
   });
+  await page.addInitScript(watchBar);
   await page.addInitScript(() => {
     globalThis.__csp = [];
     addEventListener("securitypolicyviolation", (e) => globalThis.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
@@ -142,40 +146,26 @@ for (const [name, path, files, setup, expect] of CASES) {
   const row = { name, path };
   try {
     await page.goto(`${BASE}/tools/${path}`, { waitUntil: "networkidle" });
-    const converter = path.startsWith("converters/");
     await page.setInputFiles("#pick-files", files.map(FX));
-    if (setup) await setup(page);
-    const t0 = Date.now();
-    const run = converter ? "#btn-convert" : "#btn-run";
-    // The files join the list a moment after they are given, then the button comes on.
-    if (!(await page.waitForSelector(`${run}:not([disabled])`, { timeout: 3000 }).catch(() => null))) {
+    // The files join the list a moment after they are given.
+    if (!(await page.waitForSelector("#table tbody tr", { timeout: 3000 }).catch(() => null))) {
       row.outcome = "not started";
       if (expect) row.check = "not started";
     } else {
-      await page.click(run);
-      await page.waitForFunction(
-        (c) => {
-          const dl = document.getElementById("download");
-          if (dl && !dl.hidden) return true;
-          const s = document.getElementById("summary")?.textContent ?? "";
-          return c ? /failed|cancelled|converted/.test(s) : /done|failed|Done/.test(s);
-        },
-        converter,
-        { timeout: 240_000 },
-      );
+      const action = await inView(page, "btn-run");
+      if (setup) await setup(page);
+      const t0 = Date.now();
+      await page.click("#btn-run");
+      await over(page, 240_000);
       row.ms = Date.now() - t0;
-      const dl = await page.evaluate(async () => {
-        const a = document.getElementById("download");
-        if (!a || a.hidden || !a.href) return null;
-        const buf = new Uint8Array(await (await fetch(a.href)).arrayBuffer());
-        return { name: a.download, size: buf.length, bytes: [...buf] };
-      });
-      if (dl) {
-        const bytes = Uint8Array.from(dl.bytes);
+      row.hidden = await hidden(page, action);
+      const result = await downloaded(page);
+      if (result) {
+        const { name: file, bytes } = result;
         const line = (await page.textContent("#table tbody tr td:nth-child(3)")) ?? "";
-        const r = { name: dl.name, size: dl.size, bytes, line, head: Buffer.from(bytes.slice(0, 8)).toString("hex"), text: Buffer.from(bytes).toString("latin1") };
-        row.output = `${dl.name} (${dl.size} B)`;
-        if (process.env.SAVE) writeFileSync(`${process.env.SAVE}/${name.replace(/[^\w.-]+/g, "_")}-${dl.name.replace(/[^\w.-]+/g, "_")}`, bytes);
+        const r = { name: file, size: bytes.length, bytes, line, head: bytes.subarray(0, 8).toString("hex"), text: bytes.toString("latin1") };
+        row.output = `${file} (${bytes.length} B)`;
+        if (process.env.SAVE) writeFileSync(`${process.env.SAVE}/${name.replace(/[^\w.-]+/g, "_")}-${file.replace(/[^\w.-]+/g, "_")}`, bytes);
         if (expect) row.check = (await expect(r)) || "ok";
       } else {
         row.output = null;
@@ -216,12 +206,11 @@ const brokenWorker = async (p, event) => {
   }, event);
   await p.reload({ waitUntil: "networkidle" });
   await p.setInputFiles("#pick-files", ["photo-gps.jpg", "alpha.png", "scan.png", "jpeg-named.png"].map(FX));
-  await p.click("#btn-convert");
-  await p.waitForFunction(() => /converted/.test(document.querySelector("#summary").textContent), null, { timeout: 30_000 });
+  await press(p);
   const said = await p.textContent("#summary");
   return said.startsWith("3 converted, 1 failed") ? "" : said;
 };
-const transcribe = (p, file, language = "") => runTool(p, "media/transcribe/", [FX(file)], () => p.selectOption("#cmb-language", language));
+const transcribe = (p, file, language = "") => runTool(p, "media/transcribe/", [FX(file)], async () => { await unfold(p); await p.selectOption("#cmb-language", language); });
 /** Transcribes while one file of the engine cannot be downloaded, then again without reloading the page. */
 const cutDownload = async (p, file) => {
   // Without the service worker, whose requests are out of reach here.
@@ -258,22 +247,6 @@ const offlineCopy = async (p) => {
 /** In the page: whether dropped files wait in IndexedDB; and makes them older. */
 const HANDED = `new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onupgradeneeded = () => r.result.createObjectStore("handoff"); r.onsuccess = () => { const g = r.result.transaction("handoff").objectStore("handoff").get("files"); g.onsuccess = () => { r.result.close(); resolve(Boolean(g.result)); }; }; })`;
 const AGE = `(minutes) => new Promise((resolve) => { const r = indexedDB.open("haineaux-tools", 1); r.onsuccess = () => { const s = r.result.transaction("handoff", "readwrite").objectStore("handoff"); const g = s.get("files"); g.onsuccess = () => { s.put({ ...g.result, at: Date.now() - minutes * 60000 }, "files").onsuccess = () => { r.result.close(); resolve(); }; }; }; })`;
-/** Runs a tool on these files; the result (or null), the text of each row, the summary. */
-async function runTool(p, path, files, setup) {
-  await p.goto(`${BASE}/tools/${path}`, { waitUntil: "networkidle" });
-  await p.setInputFiles("#pick-files", files);
-  if (setup) await setup();
-  await p.click("#btn-run");
-  await p.waitForFunction(() => document.getElementById("btn-cancel").hidden && document.getElementById("summary").textContent, null, { timeout: 60_000 });
-  return p.evaluate(async () => {
-    const a = document.getElementById("download");
-    return {
-      bytes: a.hidden ? null : [...new Uint8Array(await (await fetch(a.href)).arrayBuffer())],
-      rows: [...document.querySelectorAll("#table tbody tr")].map((tr) => tr.cells[2].textContent),
-      summary: document.getElementById("summary").textContent.replaceAll("\u00A0", " "),
-    };
-  });
-}
 const TYPED = (...values) => async (p) => { for (const [id, value] of values) await p.fill(id, value); };
 const RANGES = (text) => async (p) => { await p.check('input[name="mode"][value="ranges"]'); await p.fill("#txt-ranges", text); };
 /**
@@ -299,7 +272,6 @@ const WRONG = [
   ["media/trim/", ["clip.webm"], TYPED(["#time-start", "2"], ["#time-end", "1"]), "The end must come after the start.", "La fin doit venir après le début.", "time-end"],
   ["media/trim/", ["clip.webm"], TYPED(["#time-start", "50"], ["#time-end", "60"]), "This file is 0:03 long.", "Ce fichier dure 0:03."],
 ];
-const plain = (text) => text.replaceAll("\u00A0", " ").replaceAll("\u202F", " ").trim();
 /** Each of them on the pages of this language ("" or "fr/"). */
 const wrongTurns = (lang) => async (p) => {
   const both = TYPED(["#txt-password", "s3cret!"], ["#txt-confirm", "s3cret!"]);
@@ -316,12 +288,6 @@ const wrongTurns = (lang) => async (p) => {
     if (got.join("|") !== wanted.join("|") || (field && focused !== field)) problems.push(`${path} ${got.join("|")} (${focused}), expected ${wanted.join("|")}`);
   }
   return problems.join(" ; ");
-};
-/** Presses the button until the end of the run; the first row and the summary. */
-const press = async (p, button) => {
-  await p.click(button);
-  await p.waitForFunction(() => document.getElementById("btn-cancel").hidden && document.getElementById("summary").textContent, null, { timeout: 60_000 });
-  return plain(await p.evaluate(() => `${document.querySelector("#table tbody tr").cells[2].textContent}|${document.getElementById("summary").textContent}`));
 };
 const OFFLINE = "Cet outil n’est pas encore sur cet appareil. Connectez-vous une fois à internet : il marchera ensuite hors ligne.";
 
@@ -340,7 +306,7 @@ const PAGE_CASES = [
     const { rows, summary } = await runTool(p, "fr/pdf/compress/", [FX("three-pages.pdf")]);
     if (plain(rows[0]) !== OFFLINE || plain(summary) !== `1 en échec. ${OFFLINE}`) return `offline: ${rows} ${summary}`;
     await p.context().setOffline(false);
-    const again = await press(p, "#btn-run");
+    const again = await press(p);
     return /1 sur 1 terminé/.test(again) ? "" : `online again: ${again}`;
   }],
   // The connection is cut while the engine comes, then the server is down, then it asks to wait, then all is well.
@@ -351,12 +317,12 @@ const PAGE_CASES = [
     await p.setInputFiles("#pick-files", FX("photo-gps.jpg"));
     for (const [answer, reason] of [[(r) => r.abort(), failed], [refuse(503), failed], [refuse(429), wait]]) {
       await p.context().route(/magick.*\.wasm/, answer);
-      const said = await press(p, "#btn-convert");
+      const said = await press(p);
       if (said !== `${reason}|1 en échec. ${reason}`) return said;
       await p.context().unroute(/magick.*\.wasm/, answer);
     }
-    const again = await press(p, "#btn-convert");
-    return again === "Terminé|1 converti." ? "" : `again: ${again}`;
+    const again = await press(p);
+    return /^TIFF, [\d,]+ Ko\|1 converti\.$/.test(again) ? "" : `again: ${again}`;
   }],
   ["pdf passwords", "pdf/protect/", async (p) => {
     const type = (password, ...ids) => async () => { for (const id of ids) await p.fill(id, password); };
@@ -413,11 +379,11 @@ const PAGE_CASES = [
     if (rows[0] !== "This tool could not be downloaded. Check your connection, then try again.") return `download: ${rows}`;
     await p.context().unroute(/soffice\.data/);
     await p.click("#btn-run");
-    await p.waitForFunction(() => /Starting/.test(document.querySelector("#summary").textContent), null, { timeout: 60_000 });
+    await p.waitForFunction(() => /Starting/.test(document.querySelector("#now").textContent), null, { timeout: 60_000 });
     await p.click("#btn-cancel");
     await p.waitForSelector("#btn-cancel", { state: "hidden" });
     if (!(await p.locator("#download").isHidden())) return "a result after Cancel";
-    const again = await press(p, "#btn-run");
+    const again = await press(p);
     return /1 of 1 done/.test(again) ? "" : `after Cancel: ${again}`;
   }],
   ["ocr tiff", "pdf/ocr/", async (p) => {
@@ -427,7 +393,7 @@ const PAGE_CASES = [
     if (magick) return "ImageMagick loaded for a PNG";
     const pdf = await runTool(p, "pdf/ocr/", [FX("scan-3-pages.tiff")]);
     if (!pdf.bytes || !/^3 pages, 9 words found/.test(pdf.rows[0])) return `pdf: ${pdf.rows}`;
-    const text = await runTool(p, "pdf/ocr/", [FX("scan-3-pages.tiff")], () => p.selectOption("#cmb-output", "txt"));
+    const text = await runTool(p, "pdf/ocr/", [FX("scan-3-pages.tiff")], async () => { await unfold(p); await p.selectOption("#cmb-output", "txt"); });
     const read = Buffer.from(text.bytes ?? []).toString();
     return /First sheet.*\f.*Second sheet.*\f.*Third sheet/s.test(read) ? "" : `text: ${read}`;
   }],
@@ -445,7 +411,7 @@ const PAGE_CASES = [
   }],
   ["clean text", "text/clean/", async (p) => {
     await p.fill("#txt", "He\u200Bllo\u00A0w\u043Erld \u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u{E0041}");
-    await p.waitForFunction(() => !document.getElementById("result").hidden);
+    await p.waitForFunction(() => document.getElementById("out").value);
     const out = await p.inputValue("#out");
     if (out !== "Hello world \u{1F468}\u200D\u{1F469}\u200D\u{1F467}") return `clean text: ${JSON.stringify(out)}`;
     if ((await p.locator("#found-list li").count()) < 4) return "found list";
@@ -486,15 +452,20 @@ const PAGE_CASES = [
   ["unreadable answer", "converters/jpg-to-webp/", (p) => brokenWorker(p, "messageerror")],
   // Cancel ends what is running, and the same files can be converted again.
   ["cancel", "converters/webm-to-mp3/", async (p) => {
-    const over = () => p.waitForFunction(() => /converted|cancelled/.test(document.querySelector("#summary").textContent), null, { timeout: 60_000 });
+    // The engine is still on its way when the person cancels.
+    let arrive;
+    const arrival = new Promise((resolve) => (arrive = resolve));
+    await p.context().route(/ffmpeg.*\.wasm/, async (route) => (await arrival, route.continue()));
     await p.setInputFiles("#pick-files", FX("clip.webm"));
-    await p.click("#btn-convert");
+    await p.click("#btn-run");
+    // Not at once: a second tap on the action, by mistake, lands on Cancel.
+    await p.waitForTimeout(500);
     await p.click("#btn-cancel");
-    await over();
+    await over(p);
+    arrive();
     if ((await p.textContent("#summary")) !== "1 cancelled.") return await p.textContent("#summary");
-    await p.click("#btn-convert");
-    await over();
-    return (await p.textContent("#summary")).startsWith("1 converted") ? "" : await p.textContent("#summary");
+    const again = await press(p);
+    return /^MP3, [\d.]+ KB\|1 converted\.$/.test(again) ? "" : again;
   }],
   // Looking around stores nothing in the browser.
   ["visit stores nothing", "", async (p) => {
@@ -532,7 +503,7 @@ const PAGE_CASES = [
       await route.continue();
     });
     await p.setInputFiles("#pick-files", FX("photo-gps.jpg"));
-    await p.click("#btn-convert");
+    await p.click("#btn-run");
     await p.waitForSelector("#download:not([hidden])", { timeout: 60_000 });
     if (!from) return "the engine was not asked for";
     const during = asked.filter(({ at, path }) => at > from + 500 && at < to && !/magick/.test(path));
@@ -660,8 +631,9 @@ const TRANSCRIBE_CASES = [
 const model = `${BASE}/tools/engines/models/${WHISPER.lb.repo}/${WHISPER.lb.revision}/config.json`;
 if ((await fetch(model, { method: "HEAD" })).ok) PAGE_CASES.push(...TRANSCRIBE_CASES);
 else console.log("The server has no Whisper model: transcription left out.");
+PAGE_CASES.push(...BAR_CASES);
 for (const [name, path, check] of PAGE_CASES) {
-  if (filter && !name.includes(filter)) continue;
+  if (!mine(name)) continue;
   const ctx = await browser.newContext({ ...SCREEN });
   const page = await ctx.newPage();
   const foreign = [];
@@ -671,6 +643,7 @@ for (const [name, path, check] of PAGE_CASES) {
     if (["http:", "https:"].includes(u.protocol) && u.origin !== new URL(BASE).origin) foreign.push(req.url());
   });
   page.on("console", (m) => /Content Security Policy/i.test(m.text()) && cspConsole.push(m.text().slice(0, 200)));
+  await page.addInitScript(watchBar);
   await page.addInitScript(() => {
     globalThis.__csp = [];
     addEventListener("securitypolicyviolation", (e) => globalThis.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
@@ -691,6 +664,6 @@ for (const [name, path, check] of PAGE_CASES) {
 await browser.close();
 const out = process.env.OUT;
 if (out) writeFileSync(out, JSON.stringify(report, null, 1));
-const bad = report.filter((r) => r.error || (r.check && r.check !== "ok") || r.foreign.length || r.csp?.length);
+const bad = report.filter((r) => r.error || (r.check && r.check !== "ok") || r.hidden?.length || r.foreign.length || r.csp?.length);
 console.log(`\n${report.length} cases, ${bad.length} with problems`);
 process.exitCode = bad.length ? 1 : 0;

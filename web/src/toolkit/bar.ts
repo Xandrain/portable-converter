@@ -119,15 +119,17 @@ export function mountBar(run: () => void, cancel: () => void): Bar {
   return { say, start, status, progress, offer, end, changed };
 }
 
-/** Enter in a field, or its key on a phone's keyboard: the next field, or the action (enterkeyhint in the pages). */
+/** Enter in a field, or its key on a phone's keyboard: the next field, or the action, or nothing more (enterkeyhint in the pages). */
 function runWithEnter(action: HTMLButtonElement): void {
   const fields = [...document.querySelectorAll<HTMLInputElement>(".controls input[enterkeyhint]")];
   for (const [i, field] of fields.entries()) {
     field.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || event.isComposing) return;
       event.preventDefault();
-      if (field.getAttribute("enterkeyhint") === "next") return fields[i + 1].focus();
+      const next = field.getAttribute("enterkeyhint");
+      if (next === "next") return fields[i + 1].focus();
       field.blur(); // closes the keyboard
+      if (next === "done") return;
       action.focus({ preventScroll: true });
       action.click();
     });

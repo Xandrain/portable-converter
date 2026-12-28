@@ -16,7 +16,7 @@ This file is generated from `engines.json` by `tools/notices.py`.
 | [FFmpeg](https://www.gyan.dev/ffmpeg/builds/) | 9.1 | GPL-3.0-or-later | Video, audio and animated GIF | <https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz> |
 | [LibreOffice](https://www.libreoffice.org/) | 26.2.7 | MPL-2.0 | Office documents to PDF and between document formats | <https://download.documentfoundation.org/libreoffice/src/26.2.7/> |
 | [Pandoc](https://pandoc.org/) | 3.15 | GPL-2.0-or-later | Markdown | <https://github.com/jgm/pandoc/archive/refs/tags/3.15.tar.gz> |
-| [ImageMagick](https://imagemagick.org/) | 7.1.2-38 | ImageMagick | Raster images, HEIC, ICO | <https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-38.tar.gz> |
+| [ImageMagick](https://imagemagick.org/) | 7.1.2-39 | ImageMagick | Raster images, HEIC, ICO | <https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-39.tar.gz> |
 | [resvg](https://github.com/linebender/resvg) | 0.51.0 | Apache-2.0 OR MIT | SVG rendering | <https://github.com/linebender/resvg/archive/refs/tags/v0.51.0.tar.gz> |
 | [Poppler](https://poppler.freedesktop.org/) | 26.09.0-0 | GPL-2.0-or-later | PDF pages to images, PDF to text | <https://poppler.freedesktop.org/poppler-26.09.0.tar.xz> |
 | [Ghostscript](https://www.ghostscript.com/) | 10.08.1 | AGPL-3.0-or-later | Compress PDF (optional) | <https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10081/ghostscript-10.08.1.tar.gz> |

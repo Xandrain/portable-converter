@@ -103,12 +103,12 @@
     },
     {
       "name": "imagemagick",
-      "version": "7.1.2-38",
-      "url": "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-38/ImageMagick-7.1.2-38-portable-Q16-x64.7z",
-      "sha256": "19fa9c5a02bbcb3f980f47b27d2fc3170dc94839dcd412661526676fd92b37a7",
+      "version": "7.1.2-39",
+      "url": "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-39/ImageMagick-7.1.2-39-portable-Q16-x64.7z",
+      "sha256": "8b84337dbd326ee28c691b53e184c6014c7ec9b977c8001b82d34a0136ffcf4e",
       "license": "ImageMagick",
       "homepage": "https://imagemagick.org/",
-      "source_url": "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-38.tar.gz",
+      "source_url": "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-39.tar.gz",
       "remove": [
         "www/**",
         "images/**",
